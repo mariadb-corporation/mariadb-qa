@@ -263,6 +263,7 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 
 ##### CURRENT BUGS (Search key: Mac) #####
 0|SIGABRT|Item_func_set_user_var::save_item_result|my_var_user::set|select_dumpvar::send_data_to_var_list|select_dumpvar::send_data                                            ## MDEV-42700
+!tmp->m_null_value|SIGABRT|Type_handler_fbt<Inet6, Type_collection_inet>::cmp_item_fbt::compare|cmp_item_row::compare|cmp_row|in_vector::find                                  ## MDEV-42697
 SIGSEGV|Binary_string::ptr|sortcmp|cmp_item_sort_string_in_static::compare|cmp_item_row::compare                                                                               ## MDEV-42697
 SIGSEGV|Binary_string::ptr|sortcmp|cmp_item_row::compare|in_vector::find                                                                                                       ## MDEV-42697
 SIGABRT|Type_handler_composite::make_table_field|Type_handler::make_and_init_table_field|Item::tmp_table_field_from_field_type|Item::create_tmp_field_ex_simple                ## MDEV-42694
