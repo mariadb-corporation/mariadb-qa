@@ -262,6 +262,7 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+SIGABRT|Type_handler_composite::Item_sum_sum_fix_length_and_dec|Item_sum_num::fix_fields|Item::fix_fields_if_needed|Item::fix_fields_if_needed_for_scalar                      ## MDEV-42694
 SIGSEGV|myrocks::Rdb_field_packing::get_field_in_table|myrocks::Rdb_key_def::pack_record|myrocks::Rdb_key_def::pack_index_tuple|myrocks::ha_rocksdb::index_read_map_impl       ## MDEV-42656
 info->state == start_alter_state::REGISTERED|SIGABRT|rpl_pause_for_ftwrl|mysql_execute_command|mysql_parse|dispatch_command                                                    ## MDEV-42489
 info->state == start_alter_state::REGISTERED|SIGABRT|check_and_remove_stale_alter|Format_description_log_event::do_apply_event|Log_event::apply_event|apply_event_and_update_pos_apply ## MDEV-42489
