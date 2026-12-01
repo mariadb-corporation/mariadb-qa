@@ -262,6 +262,10 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+SIGSEGV|Field::is_real_null|myrocks::Rdb_key_def::pack_field|myrocks::Rdb_key_def::pack_record|myrocks::Rdb_key_def::pack_index_tuple                                          ## MDEV-42709
+SIGSEGV|myrocks::Rdb_key_def::pack_record|myrocks::Rdb_key_def::pack_index_tuple|myrocks::ha_rocksdb::index_read_map_impl|handler::ha_index_read_map                           ## MDEV-42709
+SIGSEGV|myrocks::Rdb_key_def::pack_with_make_sort_key|myrocks::Rdb_key_def::pack_field|myrocks::Rdb_key_def::pack_record|myrocks::Rdb_key_def::pack_index_tuple                ## MDEV-42709
+field != nullptr|SIGABRT|myrocks::Rdb_key_def::pack_record|myrocks::Rdb_key_def::pack_index_tuple|myrocks::ha_rocksdb::index_read_map_impl|myrocks::ha_rocksdb::index_read_map ## MDEV-42709
 0|SIGABRT|Item_func_set_user_var::save_item_result|my_var_user::set|select_dumpvar::send_data_to_var_list|select_dumpvar::send_data                                            ## MDEV-42700
 !tmp->m_null_value|SIGABRT|Type_handler_fbt<Inet6, Type_collection_inet>::cmp_item_fbt::compare|cmp_item_row::compare|cmp_row|in_vector::find                                  ## MDEV-42697
 SIGSEGV|Binary_string::ptr|sortcmp|cmp_item_sort_string_in_static::compare|cmp_item_row::compare                                                                               ## MDEV-42697
