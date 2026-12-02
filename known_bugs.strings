@@ -262,6 +262,9 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+SIGSEGV|sp_lex_keeper::validate_lex_and_exec_core|sp_instr_stmt::execute|sp_head::execute|sp_head::execute_trigger                                                             ## MDEV-42737
+m_sp == m_thd->spcont->m_sp|SIGABRT|Item_splocal::this_item|Vers_history_point::check_unit|vers_select_conds_t::check_units|st_select_lex::vers_setup_conds                    ## MDEV-42702
+SIGSEGV|Item_splocal::get_rcontext|Item_splocal::get_variable|Item_splocal::this_item|Vers_history_point::check_unit                                                           ## MDEV-42702
 SIGSEGV|Field::is_real_null|myrocks::Rdb_key_def::pack_field|myrocks::Rdb_key_def::pack_record|myrocks::Rdb_key_def::pack_index_tuple                                          ## MDEV-42709
 SIGSEGV|myrocks::Rdb_key_def::pack_record|myrocks::Rdb_key_def::pack_index_tuple|myrocks::ha_rocksdb::index_read_map_impl|handler::ha_index_read_map                           ## MDEV-42709
 SIGSEGV|myrocks::Rdb_key_def::pack_with_make_sort_key|myrocks::Rdb_key_def::pack_field|myrocks::Rdb_key_def::pack_record|myrocks::Rdb_key_def::pack_index_tuple                ## MDEV-42709
