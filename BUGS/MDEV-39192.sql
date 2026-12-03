@@ -37,3 +37,15 @@ INSERT INTO t1 VALUES (20010101),(20020101),(99999999);
 SELECT MAX(i) FROM t1 WHERE i > DATE'2001-06-01';
 #CLI: NULL; expected 20020101
 #ERR: - (no error)
+
+CREATE TABLE t1 (c VARCHAR(10) COLLATE utf8mb4_general_ci, KEY (c));
+INSERT INTO t1 VALUES ('B'),('a');
+SELECT MIN(c) FROM t1 WHERE c > _utf8mb4'A' COLLATE utf8mb4_bin;
+#CLI: B; expected a (as with IGNORE INDEX (c))
+#ERR: - (no error)
+
+CREATE TABLE t1 (x VARCHAR(20), KEY (x));
+INSERT INTO t1 VALUES ('1'),('13');
+SELECT MIN(x) FROM t1 WHERE x BETWEEN 2 AND 20;
+#CLI: NULL; expected 13 (as with IGNORE INDEX (x))
+#ERR: - (no error)

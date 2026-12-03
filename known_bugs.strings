@@ -37,12 +37,14 @@ MARIADBD_ERROR|mariadbd: Connection was killed  ## SPECIAL-43 (non-issue; simple
 MARIADBD_ERROR|mariadbd: Incorrect information in frm file  ## MDEV-28498
 MARIADBD_ERROR|mariadbd: Incorrect information in frm file  ## MDEV-27771
 #MARIADBD_ERROR|mariadbd: Can't find record in table  ## MDEV-36438 (current, but too generic to be filtered)
+#MARIADBD_ERROR|mariadbd: Can't find record in table  ## MDEV-42540  ## Idem ^
 MARIADBD_ERROR|mariadbd: The table table is full  ## SPECIAL-44 (non-issue; table is simply full)
 MARIADBD_ERROR|mariadbd: Got an error writing communication packets  ## Occassionally seen after shutdown, upon 'Aborted connection x to db': deemed non-issue
 MARIADBD_ERROR|mariadbd: file-key-management-filename is not set  ## SPECIAL-45 (non-issue; attempt to install file_key_management without correct setup)
 MARIADBD_ERROR|mariadbd: Cannot load from mysql.procs_priv. The table is probably corrupted  ## SPECIAL-47 (mysql.* table corruption non-issue)
 MARIADBD_ERROR|mariadbd: Cannot load from mysql.host. The table is probably corrupted  ## SPECIAL-50 (mysql.host table corruption non-issue)
 MARIADBD_ERROR|Table '                                                                                                                                                                                              t1' corrupted: row in wrong partition: (2 != 1) a:3Please REPAIR the table!  ## MDEV-41873
+MARIADBD_ERROR|Table '                                                                                                                                                                                              t1' corrupted: row in wrong partition: (0 != 1) a:2Please REPAIR the table!  ## MDEV-42548
 MARIADB_ERROR_CODE|MariaDB error code: 0     ## MDEV-33359
 MARIADB_ERROR_CODE|MariaDB error code: 1017
 MARIADB_ERROR_CODE|MariaDB error code: 1030  ## MDEV-22936
@@ -205,6 +207,7 @@ INNODB_ERROR|Failed to load table X.X which has a foreign key constraint withX.X
 ERROR. Can.t open and lock privilege tables: Cannot load from mysql.host. The table is probably corrupted ## SPECIAL-48 (non-issue)
 ERROR. mysql_ha_read: Got error 146 when reading table .t1                                               ## MDEV-37523
 MUTEX_ERROR|safe_mutex: Trying to lock uninitialized mutex at storage/spider/spd_conn.cc                 ## MDEV-35375
+MUTEX_ERROR|safe_mutex: Found wrong usage of mutex share->bitmap.bitmap_lock and share->intern_lock      ## MDEV-42541
 MARIADBD_ERROR|mariadbd: innodb_buffer_pool_size change aborted                                          ## MDEV-37149
 OPENTABLE|OpenTable: Invalid flag 0 for column a               ## MDEV-38838
 OPENTABLE|OpenTable: SQLDriverConnect: [unixODBC][Driver Manager]Data source name not found and no default driver specified ## MDEV-38838
@@ -262,6 +265,25 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+len > alloc_length|SIGABRT|Binary_string::realloc_raw|Binary_string::realloc_with_extra|Binary_string::realloc_with_extra_if_needed|Binary_string::append                      ## MDEV-42775
+old_part_id == m_last_part|SIGABRT|ha_partition::update_row|handler::ha_update_row|Sql_cmd_update::update_single_table|Sql_cmd_update::execute_inner                           ## MDEV-27313
+SIGSEGV|ha_partition::create_handler_file|ha_partition::re_create_par_file|ha_partition::get_from_handler_file|ha_partition::initialize_partition                              ## MDEV-42767
+SIGSEGV|ha_partition::create_handlers|ha_partition::setup_engine_array|ha_partition::get_from_handler_file|ha_partition::initialize_partition                                  ## MDEV-42767
+len > alloc_length|SIGABRT|Binary_string::realloc_raw|Binary_string::realloc_with_extra|Binary_string::realloc_with_extra_if_needed|Binary_string::append                      ## MDEV-42762
+(ulonglong) str_length + space_needed < 0xFFFFFFFFUL|SIGABRT|Binary_string::reserve|READ_INFO::read_field|read_sep_field|mysql_load                                            ## MDEV-42762
+(ulonglong) str_length + space_needed < 0xFFFFFFFFL|SIGABRT|Binary_string::reserve|READ_INFO::read_field|read_sep_field|mysql_load                                             ## MDEV-42762
+field->type_handler() == this|SIGABRT|Type_handler_fbt<UUID<false>, Type_collection_uuid>::stored_field_cmp_to_item|stored_field_cmp_to_item|SEL_ARG_LT::SEL_ARG_LT|Field::stored_field_make_mm_leaf ## MDEV-42760
+len > alloc_length|SIGABRT|Binary_string::realloc_raw|Binary_string::realloc_with_extra|Binary_string::realloc_with_extra_if_needed|Binary_string::append                      ## MDEV-42550/MDEV-42449
+len > alloc_length|SIGABRT|Binary_string::realloc_raw|Binary_string::realloc|Binary_string::reserve|st_append_escaped                                                          ## MDEV-42546
+len > alloc_length|SIGABRT|Binary_string::realloc_raw|Binary_string::realloc|Binary_string::reserve|st_append_json                                                             ## MDEV-42546
+len > alloc_length|SIGABRT|Binary_string::realloc_raw|Binary_string::realloc_with_extra|Binary_string::realloc_with_extra_if_needed|Item_func_json_unquote::val_str            ## MDEV-42547
+SIGSEGV|ha_partition::swap_blobs|ha_partition::handle_ordered_index_scan|ha_partition::common_index_read|ha_partition::index_read_map                                          ## MDEV-42545
+SIGSEGV|ha_partition::swap_blobs|ha_partition::handle_ordered_index_scan|handler::ha_index_read_map|QUICK_RANGE_SELECT_GEOM::get_next                                          ## MDEV-42545
+SIGSEGV|DsMrr_impl::dsmrr_next|ha_myisam::multi_range_read_next|ha_partition::handle_ordered_next|ha_partition::multi_range_read_next                                          ## MDEV-23204
+SIGSEGV|Binary_string::is_empty|ha_partition::swap_blobs|ha_partition::return_top_record|ha_partition::handle_ordered_next                                                     ## MDEV-42529
+SIGSEGV|ha_partition::swap_blobs|ha_partition::handle_ordered_index_scan|ha_partition::multi_range_read_next|QUICK_RANGE_SELECT::get_next                                      ## MDEV-42529
+found_tables > 0|SIGABRT|best_extension_by_limited_search|greedy_search|choose_plan|make_join_statistics                                                                       ## MDEV-42520
+SIGSEGV|Item_func_like::turboBM_matches|Item_func_like::val_bool|Item_bool_func::val_int|Type_handler::Item_send_long                                                          ## MDEV-42518
 info->state == start_alter_state::REGISTERED|SIGABRT|rpl_pause_for_ftwrl|mysql_execute_command|mysql_parse|dispatch_command                                                    ## MDEV-42489
 info->state == start_alter_state::REGISTERED|SIGABRT|check_and_remove_stale_alter|Format_description_log_event::do_apply_event|Log_event::apply_event|apply_event_and_update_pos_apply ## MDEV-42489
 SIGSEGV|my_instr_bin|charset_info_st::instr|Item_func_locate::val_int|Type_handler::Item_send_long                                                                             ## MDEV-42479
@@ -287,7 +309,8 @@ SIGSEGV|std::max<unsigned int>|Sql_path::set|Sql_path_instant_set::~Sql_path_ins
 SIGSEGV|std::max<unsigned int>|Sql_path::set|Sql_path_instant_set::~Sql_path_instant_set|Table_triggers_list::check_n_load                                                     ## MDEV-42131
 !(hint_forces_bnl && hint_forces_bka)|SIGABRT|check_join_cache_usage|check_join_cache_usage_for_tables|make_join_readinfo|JOIN::optimize_stage2                                ## MDEV-42124
 0|SIGABRT|ha_partition::can_skip_merging_scans|ha_partition::multi_range_read_next|JOIN_TAB_SCAN_MRR::next|JOIN_CACHE::join_matching_records                                   ## MDEV-42183
-bit < map->n_bits|SIGABRT|bitmap_is_set|ha_partition::handle_ordered_index_scan|ha_partition::multi_range_read_next|JOIN_TAB_SCAN_MRR::next                                    ## MDEV-42183 
+bit < map->n_bits|SIGABRT|bitmap_is_set|ha_partition::handle_ordered_index_scan|ha_partition::multi_range_read_next|JOIN_TAB_SCAN_MRR::next                                    ## MDEV-23204 
+SIGSEGV|DsMrr_impl::dsmrr_next|ha_partition::handle_ordered_next|ha_partition::multi_range_read_next|JOIN_TAB_SCAN_MRR::next                                                   ## MDEV-23204
 0|SIGABRT|btr_search_hash_table_validate|btr_search_validate|ha_innobase::check|handler::ha_check                                                                              ## MDEV-42174
 locale == my_locales[locale->number]|SIGABRT|my_locale_by_number|check_locale|sys_var::check|set_var::check                                                                    ## MDEV-42168
 sp_params->elements == thd->lex->prepared_stmt.param_count()|SIGABRT|Protocol_text::send_out_parameters|Prepared_statement::execute|Prepared_statement::execute_loop|mysql_sql_stmt_execute ## MENT-3217
@@ -1863,6 +1886,7 @@ i < get_width()|SIGABRT|Histogram_binary::get_value|Histogram_binary::find_bucke
 #!my_b_inited(&index_file)|SIGABRT|MYSQL_BIN_LOG::open_index_file|purge_relay_logs|reset_slave|reload_acl_and_cache                                                             ## debug='d,simulate_find_log_pos_error'
 #SIGSEGV|ilist_node<void>::ilist_node|ilist<MDL_ticket, void>::ilist|MDL_lock::Ticket_list::Ticket_list|MDL_lock::MDL_lock                                                      ## debug='+d,simulate_out_of_memory'
 #SIGABRT|my_malloc|ilink::operator new|handle_accepted_socket|handle_connections_sockets                                                                                        ## debug='+d,simulate_out_of_memory'
+#share->tdc->flushed|SIGABRT|close_all_tables_for_name|handle_alter_part_error|fast_alter_partition_table|alter_add_partitions                                                  ## debug_dbug='+d,fail_add_partition_1'
 ### And, 'SIGKILL MYSELF' message is seen after: debug_dbug='d,crash_commit_after', and debug_dbug='+d,crash_dispatch_command_before'
 
 ###### PARTIALLY FIXED BUGS ######
@@ -4001,6 +4025,7 @@ SIGSEGV|ha_maria::get_auto_increment|ha_partition::get_auto_increment|handler::u
 # num_fts_index <= 1|SIGABRT|prepare_inplace_alter_table_dict|ha_innobase::prepare_inplace_alter_table|ha_partition::prepare_inplace_alter_table|mysql_inplace_alter_table       ## Fixed ## MDEV-40915
 # num_fts_index <= 1|SIGABRT|prepare_inplace_alter_table_dict|ha_innobase::prepare_inplace_alter_table|handler::ha_prepare_inplace_alter_table|ha_partition::prepare_inplace_alter_table   ## Fixed ## MDEV-40915
 # table->get_ref_count() == 0|SIGABRT|ut_dbg_assertion_failed|dict_sys_t::remove|trx_t::commit|ha_innobase::commit_inplace_alter_table                                         ## Fixed ## MDEV-40915
+# SIGSEGV|row_log_table_apply|alter_rebuild_apply_log|ha_innobase::commit_inplace_alter_table|ha_partition::commit_inplace_alter_table                                         ## Fixed ## MDEV-40915
 # SIGSEGV|sec_part_shift|Field_time_hires::Field_time_hires|new_Field_time|Type_handler_time2::make_table_field                                                       ## Fixed ## MDEV-41225
 # dec <= 6|SIGABRT|Field_time_with_dec::Field_time_with_dec|Field_time_hires::Field_time_hires|new_Field_time|Type_handler_time2::make_table_field                    ## Fixed ## MDEV-41225
 # partial_join_cost >= -2.2204460492503131e-16|SIGABRT|recompute_join_cost_with_limit|join_limit_shortcut_finalize_plan|choose_plan|make_join_statistics              ## Fixed ## MDEV-41252

@@ -16,3 +16,9 @@ DELETE FROM t1 WHERE c < 9999;
 SELECT COUNT(*) FROM t1;
 #CLI: 2; expected 0
 #ERR: - (no error)
+
+CREATE TABLE t1 (a YEAR, KEY(a));
+INSERT INTO t1 VALUES (1901),(2001),(2069),(2155);
+SELECT a FROM t1 WHERE a < 2156;
+#CLI: no rows; expected 1901, 2001, 2069, 2155
+#ERR: - (no error)

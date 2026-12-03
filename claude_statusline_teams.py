@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 # Claude Code status line: cwd, session, context, session meter, usage bands, model, tokens, session name, clock, account
-# Example: ~/mariadb-qa abc123de 235k 🟢12 5h: 25% 13:10 wk: 23% 07:00 f5: 3%    Fri o55-m ↑1.2M ↓84k ↻96% corlogic-cf 11:02 t1
+# Example: ~/mariadb-qa abc123de 235k 🟢12 5h: 25% 13:10 wk: 23% 07:00 f5: 3%    Fri o55-m ↑1.2M ↓84k ↻96% corlogic-cf 11:02 t1 (t2: 5h:30% wk:20%)
 # The 5h and weekly numbers arrive with every render, in the JSON Claude Code feeds
 # this script, so they cost nothing and are always current. The Fable weekly number
 # is not in that JSON. It is read from GET /api/oauth/usage by a detached background
 # copy of this script and cached. That call spends no tokens, and it is paced because
 # the endpoint is rate limited.
+# With two or more Teams logins saved by claude_accounts.md, the 5h and weekly use of
+# the other ones follows the account, as in t1 (t2: 5h:30% wk:20%). Each read of that
+# endpoint keeps the use of its login in ~/.cache/claude-statusline, and a login that
+# no session uses is read with its newest copy while its access is valid. So the last
+# known use always shows, also after a restart, and a window past its reset shows 0%.
+# The use kept per login also keeps another login's numbers out of the bands after a swap
 # Install in ~/.claude/settings.json:
 #   "statusLine": { "type": "command", "refreshInterval": 30,
 #                   "command": "python3 ~/mariadb-qa/claude_statusline_teams.py" }
@@ -30,6 +36,8 @@ CACHE = f'/tmp/.claude_usage_teams{KEY}.{os.getuid()}.json'
 MARK = CACHE + '.pending'
 SEEN = f'/tmp/.claude_limits_teams{KEY}.{os.getuid()}.json'
 CREDS = os.path.join(STORE, '.credentials.json')
+# the last known 5h and weekly use of each Teams login saved by claude_accounts.md, kept across restarts
+USE = os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache'), 'claude-statusline')
 USAGE_URL = 'https://api.anthropic.com/api/oauth/usage'
 POLL = 300      # seconds between Fable-number reads
 STALE = 900     # seconds before the Fable number is drawn dimmed
@@ -317,6 +325,99 @@ def account():
   return ('t' if m[1] == 'teams' else 'ent') + m[2] if m else ''
 
 
+def teams(login):
+  # for a session on one of two or more Teams logins saved by claude_accounts.md: the name its login is saved
+  # under, and the names of the others, as ('teams1', ['teams2']). Else ('', [])
+  names = [os.path.basename(path)[:-5] for path in glob.glob(os.path.expanduser('~/.claude_accounts/teams*.json'))]
+  names = sorted(name for name in names if re.fullmatch(r'teams\d*', name))
+  mine = 'teams' + login[1:] if login[:1] == 't' else ''
+  if mine not in names or len(names) < 2:
+    return '', []
+  return mine, [name for name in names if name != mine]
+
+
+def kept(name):
+  return f'{USE}/usage_{name}.json'
+
+
+def pending(name):
+  return f'/tmp/.claude_usage_other.{name}.{os.getuid()}.pending'
+
+
+def keep_use(name, usage):
+  # the 5h and weekly use from a read of the usage endpoint, kept under the name the login is saved under
+  keep = {}
+  for _, key in LIMITS:
+    one = usage.get(key) or {}
+    try:
+      keep[key] = {'pct': float(one['utilization']), 'resets': datetime.fromisoformat(one['resets_at']).timestamp()}
+    except (KeyError, TypeError, ValueError):
+      pass
+  if keep:
+    os.makedirs(USE, mode=0o700, exist_ok=True)
+    tmp = f'{USE}/.usage_{name}.{os.getpid()}.tmp'
+    with open(tmp, 'w') as f:
+      json.dump(keep, f)
+    os.replace(tmp, kept(name))
+
+
+def stored(name, key):
+  # one window of the use kept for a login, as {'pct': 30.0, 'resets': <epoch>}, or None
+  one = load(kept(name)).get(key)
+  if isinstance(one, dict) and all(isinstance(one.get(k), (int, float)) for k in ('pct', 'resets')):
+    return one
+  return None
+
+
+def newest(name):
+  # the newest copy of a saved login. Claude Code renews the copy sessions use: the one in ~/.claude when
+  # picked.json names the account, else the one in the folder of its own
+  store = os.path.expanduser('~/.claude_accounts')
+  paths = [f'{store}/{name}.json', f'{store}/home/{name}/.credentials.json']
+  if load(f'{store}/picked.json').get('claude') == name:
+    paths.append(os.path.expanduser('~/.claude/.credentials.json'))
+  found = [load(path).get('claudeAiOauth') for path in paths]
+  return max([one for one in found if isinstance(one, dict)] or [{}], key=lambda one: one.get('expiresAt') or 0)
+
+
+def fetch_other(name):
+  # the 5h and weekly use of a saved login that no session here keeps current. A copy whose access has run out is
+  # left alone, as renewing it is Claude Code's job, so the last known use stays
+  login = newest(name)
+  if (login.get('expiresAt') or 0) / 1000 < time.time() + 60:
+    return
+  req = urllib.request.Request(USAGE_URL, headers={
+    'authorization': f"Bearer {login.get('accessToken')}", 'content-type': 'application/json'})
+  try:
+    with urllib.request.urlopen(req, timeout=15) as r:
+      usage = json.load(r)
+  except Exception:
+    defer(pending(name))
+    return
+  keep_use(name, usage)
+
+
+def others(login):
+  # the last known 5h and weekly use of the other Teams logins: ' (t2: 5h:30% wk:20%)'. A window past its reset
+  # time shows 0%. Sessions on a login keep its use current, so it is read from here only when they do not
+  shown = []
+  for name in teams(login)[1]:
+    try:
+      due = time.time() - os.path.getmtime(kept(name)) >= 2 * POLL
+    except OSError:
+      due = True
+    if due:
+      spawn(pending(name), '--other', name)
+    use = []
+    for label, key in LIMITS:
+      one = stored(name, key)
+      if one:
+        use.append(f"{label}:{round(one['pct'] if one['resets'] > time.time() else 0)}%")
+    if use:
+      shown.append(f"t{name[5:]}: {' '.join(use)}")
+  return f" ({', '.join(shown)})" if shown else ''
+
+
 def cached():
   try:
     age = time.time() - os.path.getmtime(CACHE)
@@ -360,7 +461,7 @@ def limits(rate):
           and (one.get('resets') or 0) > now}
   if fresh:
     try:
-      tmp = SEEN + '.tmp'
+      tmp = f'{SEEN}.{os.getpid()}.tmp'
       with open(tmp, 'w') as f:
         json.dump(keep, f)
       os.replace(tmp, SEEN)
@@ -372,29 +473,66 @@ def limits(rate):
                      if one['resets'] != (keep.get(key) or {}).get('resets')}}
 
 
-def spawn():
+def ours(rate, login):
+  # after a swap, a session shows the numbers of its old login until its next request, and they reach the shared
+  # file too, so a new session can start with them. With two or more Teams logins saved, the use kept for each
+  # tells the logins apart. A login has one window of each kind at a time, so a window that resets at another time
+  # than the one kept for this login is another login's, and the kept one takes its place. With nothing kept for
+  # this login, a window that resets when another login's does is that login's, and goes
+  mine, names = teams(login)
+  if not mine:
+    return rate
+  now = time.time()
   try:
-    if time.time() - os.path.getmtime(MARK) < POLL:
+    at = os.path.getmtime(kept(mine))
+  except OSError:
+    at = 0
+  out = {}
+  for _, key in LIMITS:
+    one = rate.get(key)
+    use = stored(mine, key)
+    if use and use['resets'] > now:
+      if not one or abs(one['resets'] - use['resets']) >= 60:
+        one = {'pct': use['pct'], 'resets': use['resets'], 'seen': at}
+      elif use['pct'] > one['pct']:
+        one = dict(one, pct=use['pct'])
+    elif one and any(theirs and abs(one['resets'] - theirs['resets']) < 60
+                     for theirs in (stored(name, key) for name in names)):
+      one = None
+    if one:
+      out[key] = one
+  return out
+
+
+def spawn(mark=MARK, *how):
+  try:
+    if time.time() - os.path.getmtime(mark) < POLL:
       return
   except OSError:
     pass
-  open(MARK, 'w').close()
-  subprocess.Popen([sys.executable, os.path.realpath(__file__), '--fetch'],
+  open(mark, 'w').close()
+  subprocess.Popen([sys.executable, os.path.realpath(__file__), *(how or ('--fetch',))],
                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL, start_new_session=True)
 
 
-def defer():
+def defer(mark=MARK):
   later = time.time() + BACKOFF - POLL
-  open(MARK, 'w').close()
-  os.utime(MARK, (later, later))
+  open(mark, 'w').close()
+  os.utime(mark, (later, later))
 
 
 def fetch():
+  # the name the login is saved under is taken next to the read of the login, so a swap does not mix the two up
+  mine = teams(account())[0]
   with open(CREDS) as f:
-    token = json.load(f)['claudeAiOauth']['accessToken']
+    login = json.load(f)['claudeAiOauth']
+  # an access token that ran out, such as the one a swap puts in place, is renewed by Claude Code at its next
+  # request. A read before that fails, so the next render tries again instead of waiting out the backoff
+  if login.get('expiresAt') and login['expiresAt'] / 1000 < time.time() + 60:
+    return
   req = urllib.request.Request(USAGE_URL, headers={
-    'authorization': f'Bearer {token}', 'content-type': 'application/json'})
+    'authorization': f"Bearer {login['accessToken']}", 'content-type': 'application/json'})
   try:
     with urllib.request.urlopen(req, timeout=15) as r:
       usage = json.load(r)
@@ -407,14 +545,20 @@ def fetch():
       name = (((limit.get('scope') or {}).get('model') or {}).get('display_name') or '')
       scoped = [SHORT.get(name.lower(), name[:2].lower()), limit.get('percent') or 0]
       break
-  tmp = CACHE + '.tmp'
+  tmp = f'{CACHE}.{os.getpid()}.tmp'
   with open(tmp, 'w') as f:
     json.dump(scoped, f)
   os.replace(tmp, CACHE)
+  if mine:
+    keep_use(mine, usage)
 
 
 if '--fetch' in sys.argv:
   fetch()
+  sys.exit(0)
+
+if '--other' in sys.argv:
+  fetch_other(sys.argv[-1])
   sys.exit(0)
 
 if os.path.exists(os.path.expanduser('~/mariadb-qa/nostatusline')):
@@ -476,7 +620,8 @@ if os.path.exists(meter):
 
 bands = []
 days = []
-rate = limits(data.get('rate_limits') or {})
+login = account()
+rate = ours(limits(data.get('rate_limits') or {}), login)
 for label, key in LIMITS:
   limit = rate.get(key)
   if not limit:
@@ -526,8 +671,7 @@ if name:
 
 parts.append(f'{LINE}{datetime.now().strftime("%H:%M")}{RESET}')
 
-login = account()
 if login:
-  parts.append(f'{LINE}{login}{RESET}')
+  parts.append(f'{LINE}{login}{others(login)}{RESET}')
 
 print(' '.join(parts))

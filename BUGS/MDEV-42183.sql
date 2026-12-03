@@ -7,3 +7,14 @@ INSERT INTO t2 VALUES (1,1),(2,2);
 SELECT a FROM t2 WHERE a > 2;
 SELECT * FROM t2;
 SELECT * FROM t1 LEFT JOIN t2 USING (a);
+
+CREATE TABLE t1 (a INT, b INT, KEY (a)) ENGINE=InnoDB PARTITION BY HASH (b) PARTITIONS 2;
+INSERT INTO t1 VALUES (20, 4);
+CREATE TABLE t2 (a INT, b INT) ENGINE=InnoDB;
+INSERT INTO t2 VALUES (15, 1), (3, 1);
+SET join_cache_level = 6;
+SET optimizer_switch = 'mrr=off';
+SELECT COUNT(*) FROM t1 FORCE INDEX (a) WHERE a IN (1, 5);
+SELECT * FROM t1;
+SET optimizer_switch = 'mrr=on';
+SELECT * FROM t2 LEFT JOIN t1 FORCE INDEX (a) ON (t1.a = t2.a AND t1.b = t2.b AND t1.b > t2.b);

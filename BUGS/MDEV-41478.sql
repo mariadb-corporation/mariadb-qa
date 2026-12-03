@@ -25,3 +25,18 @@ INSERT IGNORE INTO t1 VALUES ('a'),('ä'),('ａ');
 SELECT COUNT(*) FROM t1;
 #CLI: 3; expected 1
 #ERR: - (no error)
+
+SET NAMES utf8mb4;
+CREATE TABLE t1 (c CHAR(4) COLLATE utf8mb4_unicode_nopad_ci);
+INSERT INTO t1 VALUES ('a'),('ä');
+SET join_cache_level=3;
+SELECT COUNT(*) FROM t1 STRAIGHT_JOIN t1 t2 ON t2.c = t1.c;
+#CLI: 2; expected 4 (as with the default join_cache_level)
+#ERR: - (no error)
+
+SET NAMES utf8mb4;
+CREATE TABLE t1 (c CHAR(4) COLLATE utf8mb4_unicode_nopad_ci, b BLOB);
+INSERT INTO t1 VALUES ('a','x'),('ä','x');
+SELECT COUNT(*) FROM (SELECT c, b FROM t1 GROUP BY c, b) d;
+#CLI: 2; expected 1 (as with GROUP BY c)
+#ERR: - (no error)

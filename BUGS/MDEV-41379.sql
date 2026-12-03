@@ -1,0 +1,5 @@
+CREATE TABLE t1 (a INT);
+INSERT INTO t1 VALUES (1),(2),(3),(4);
+SELECT a, SUM(a) OVER (ORDER BY a RANGE BETWEEN CURRENT ROW AND 0.5 FOLLOWING) AS s FROM t1 ORDER BY a;
+#CLI: s = 3, 5, 7, 4; expected 1, 2, 3, 4
+#ERR: - (no error)

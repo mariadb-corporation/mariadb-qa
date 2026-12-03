@@ -20,6 +20,7 @@ The status bar and the session meter are part of mariadb-qa. They also work with
 | Session name | `my-session` | The name of the session, when it has one. |
 | Time | `11:02` | The time. |
 | Account | `t1` | The account in use, when you swap logins with [claude_accounts.md](claude_accounts.md): `t1` for `~/claude_teams1`, `ent` for `~/claude_ent`. |
+| | `t1 (t2: 5h:30% wk:20%)` | With two or more Teams logins saved, the last known use of the 5-hour and weekly limits of the other ones. The use of each login is kept while a session uses it, and read with its saved login while that login is valid. A limit past its reset time shows 0%. |
 
 The other status bar, `claude_statusline.py`, shows the cost of the session in the place of the usage bands, such as `$1.23`.
 
@@ -176,7 +177,7 @@ Your own words and switches for the meter go in `~/.config/mariadb-qa/session_me
 
 ## What stays on your machine
 
-The meter and `claude_statusline.py` send nothing anywhere. `claude_statusline_teams.py` asks `api.anthropic.com` for the usage of the account, at most once in 5 minutes, with the login that Claude Code keeps in `~/.claude`. That request uses no tokens.
+The meter and `claude_statusline.py` send nothing anywhere. `claude_statusline_teams.py` asks `api.anthropic.com` for the usage of the account, at most once in 5 minutes, with the login that Claude Code keeps in `~/.claude`. With two or more Teams logins saved by [claude_accounts.md](claude_accounts.md), it asks the same for each of the other ones that no session uses, with its saved login. These requests use no tokens.
 
 | Place | What it holds |
 |---|---|
@@ -184,7 +185,8 @@ The meter and `claude_statusline.py` send nothing anywhere. `claude_statusline_t
 | `~/.cache/claude-session-meter/` | The counts of the meter for each session. No message text. |
 | `/tmp/.claude_tokens_io.*` | The token counts of each session. |
 | `/tmp/.claude_session_ids.*` | The session id of each Claude Code process. |
-| `/tmp/.claude_usage_teams.*`, `/tmp/.claude_limits_teams.*` | The usage numbers. `claude_statusline_teams.py` only. |
+| `~/.cache/claude-statusline/` | The last known use of each Teams login saved by claude_accounts.md. `claude_statusline_teams.py` only. |
+| `/tmp/.claude_usage_teams.*`, `/tmp/.claude_limits_teams.*`, `/tmp/.claude_usage_other.*` | The usage numbers. `claude_statusline_teams.py` only. |
 
 ## Update and remove
 

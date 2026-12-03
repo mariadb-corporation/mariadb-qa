@@ -1,0 +1,16 @@
+CREATE TABLE t1 (a INT, b INT, KEY k(b, a)) PARTITION BY LIST (a) (PARTITION p0 VALUES IN (5), PARTITION p1 VALUES IN (15));
+INSERT INTO t1 VALUES (5,1),(15,2);
+HANDLER t1 OPEN;
+HANDLER t1 READ k = (1);
+HANDLER t1 READ k NEXT;
+HANDLER t1 CLOSE;
+DROP TABLE t1;
+CREATE TABLE t1 (a INT, b INT, KEY k(b, a)) PARTITION BY LIST (a) (PARTITION p0 VALUES IN (5), PARTITION p1 VALUES IN (15, 25));
+INSERT INTO t1 VALUES (5,1),(15,0),(25,1);
+HANDLER t1 OPEN;
+HANDLER t1 READ k = (1);
+HANDLER t1 READ k PREV;
+HANDLER t1 CLOSE;
+DROP TABLE t1;
+#CLI: READ k NEXT gives 5 again on a debug build, expected 15 (an optimized build gives 15 in a fresh server); READ k PREV gives 25 on both, expected 15
+#ERR: - (no error)

@@ -22,6 +22,10 @@ LSAN|memory leak|mysys/my_malloc.c|malloc|my_malloc|alloc_root|memdup_root  ## M
 #LSAN|memory leak|mysys/my_malloc.c|malloc|my_malloc|get_new_start_alter_info|Query_log_event::handle_split_alter_query_log_event                                               ## MDEV-37770 (needs testcase)
 
 ##### CURRENT BUGS (Search key: Mac) #####
+UBSAN|member access within null pointer of type 'partition_element'|sql/ha_partition.cc|ha_partition::create_handler_file|ha_partition::re_create_par_file|ha_partition::get_from_handler_file|ha_partition::initialize_partition ## MDEV-42767
+ASAN|use-after-poison|sql/ha_partition.cc|ha_partition::create_handlers|ha_partition::setup_engine_array|ha_partition::get_from_handler_file|ha_partition::initialize_partition ## MDEV-42767
+MSAN|use-of-uninitialized-value|sql/ha_partition.cc|ha_partition::handle_ordered_next|handler::ha_index_next|mysql_ha_read|mysql_execute_command                               ## MDEV-42761
+UBSAN|member call on null pointer of type 'Mrr_reader'|sql/multi_range_read.cc|DsMrr_impl::dsmrr_next|ha_partition::handle_ordered_next|ha_partition::multi_range_read_next|JOIN_TAB_SCAN_MRR::next ## MDEV-23204
 UBSAN|member access within null pointer of type 'TABLE'|sql/sql_base.cc|wait_while_table_is_used|fast_alter_partition_table|mysql_alter_table|Sql_cmd_alter_table::execute     ## MDEV-33131
 ASAN|heap-use-after-free|strings/strings_def.h|skip_trailing_space|my_hash_sort_utf8mb3_general1400_as_ci|my_ci_hash_sort|my_hash_sort                                         ## MDEV-42235
 ASAN|heap-use-after-free|strings/strings_def.h|skip_trailing_space|my_hash_sort_utf8mb3|my_ci_hash_sort|my_hash_sort                                                           ## MDEV-42235

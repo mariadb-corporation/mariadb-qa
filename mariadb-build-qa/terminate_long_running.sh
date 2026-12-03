@@ -22,7 +22,7 @@ fi
 
 # Loop through all pquery/mariadbd/mysqld/mariadb/mysqld testing processes and terminate if long-running
 echo "--- Terminating pquery|mariadb|mysql processes which have been live at least ${MAX_RUNTIME} sec"
-ps -eo pid,etimes,comm,args --no-headers | grep --binary-files=text -E 'pquery|mariadb|mysql' | grep --binary-files=text -vEi 'gal' | while read -r pid etimes comm args; do
+ps -eo pid,etimes,comm,args --no-headers | grep --binary-files=text -E 'pquery|mariadb|mysql' | grep --binary-files=text -vEi 'gal|smarterbench' | while read -r pid etimes comm args; do
   if [ ! -z "$(echo "${comm}" | grep --binary-files=text -vEi "${FILTER}" | tr -d ' ')" ]; then  # Filter
     if [ "${etimes}" -gt ${MAX_RUNTIME} -a "${etimes}" != "4123168608" ]; then  # 4123168608: TODO: output bug? added filtering ftm to avoid wrong terminations
       for((l=0;l<3;l++)){

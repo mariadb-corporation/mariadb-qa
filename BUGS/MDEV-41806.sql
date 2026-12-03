@@ -9,3 +9,10 @@ INSERT INTO t1 VALUES (1),(3),(257);
 SELECT COUNT(*) FROM t1 WHERE c BETWEEN 1 AND 257;
 #CLI: 1; expected 3
 #ERR: - (no error)
+
+CREATE TABLE t1 (c TINYINT) PARTITION BY LIST (c) (PARTITION p0 VALUES IN (1,2), PARTITION pdef DEFAULT);
+INSERT INTO t1 VALUES (1),(2),(3),(4);
+DELETE FROM t1 WHERE c BETWEEN 1 AND 4;
+SELECT c FROM t1;
+#CLI: 3 and 4 are left; expected no rows
+#ERR: - (no error)

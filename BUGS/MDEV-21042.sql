@@ -13,3 +13,12 @@ CHECK TABLE t1;
 #CLI: 0; expected 1, or an error on the ALTER
 #CLI: CHECK TABLE t1: Partition p2 returned error; Unknown - internal error 160 during operation
 #ERR: - (no error)
+
+CREATE TABLE t1 (a INT) PARTITION BY LIST (a) (PARTITION p1 VALUES IN (1, NULL), PARTITION p3 VALUES IN (3));
+INSERT INTO t1 VALUES (1), (NULL), (3);
+ALTER TABLE t1 REORGANIZE PARTITION p1 INTO (PARTITION p1 VALUES IN (1));
+SELECT COUNT(*) FROM t1 WHERE a IS NULL;
+CHECK TABLE t1;
+#CLI: 0; expected 1, or an error on the ALTER
+#CLI: CHECK TABLE t1: Partition p1 returned error; Unknown - internal error 160 during operation
+#ERR: - (no error)

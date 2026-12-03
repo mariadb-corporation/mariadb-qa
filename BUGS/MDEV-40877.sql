@@ -13,3 +13,19 @@ INSERT INTO t2 VALUES(1,1),(2,2),(3,3),(9999,9999);
 SELECT * FROM t2 WHERE (c1,c2) NOT IN (SELECT c1,c2 FROM t1);
 #CLI: returns 1 row (9999,9999); expected 0 rows
 #ERR: - (no error)
+
+CREATE TABLE t1 (a INT, KEY(a));
+INSERT INTO t1 VALUES (1),(NULL);
+CREATE TABLE t2 (a DECIMAL(2,1));
+INSERT INTO t2 VALUES (1.5);
+SELECT * FROM t2 WHERE a NOT IN (SELECT a FROM t1);
+#CLI: returns 1 row (1.5); expected 0 rows
+#ERR: - (no error)
+
+CREATE TABLE t1 (a DATE, KEY(a));
+INSERT INTO t1 VALUES ('2001-01-01'),(NULL);
+CREATE TABLE t2 (a INT);
+INSERT INTO t2 VALUES (5);
+SELECT * FROM t2 WHERE a NOT IN (SELECT a FROM t1);
+#CLI: returns 1 row (5); expected 0 rows
+#ERR: - (no error)

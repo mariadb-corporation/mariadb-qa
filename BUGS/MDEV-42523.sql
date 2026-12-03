@@ -1,0 +1,7 @@
+# mysqld options required for replay: --max_allowed_packet=1073741824
+SELECT UNCOMPRESSED_LENGTH(COMPRESS(REPEAT('a',1073741823))), UNCOMPRESSED_LENGTH(COMPRESS(REPEAT('a',1073741824)));
+SELECT LENGTH(UNCOMPRESS(COMPRESS(REPEAT('a',1073741824))));
+SHOW WARNINGS;
+#CLI: 1073741823, 0; expected 1073741823, 1073741824
+#CLI: NULL with warning 1258 (ZLIB: Not enough room in the output buffer); expected 1073741824
+#ERR: - (no error)
