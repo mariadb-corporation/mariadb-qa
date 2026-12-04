@@ -265,6 +265,10 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+len > alloc_length|SIGABRT|Binary_string::realloc_raw|Binary_string::realloc|Protocol::net_store_data|Protocol::store_string_aux                                               ## MDEV-42816
+!in_transaction || thd->in_active_multi_stmt_transaction()|SIGABRT|Wsrep_schema::store_gtid_event|apply_events|wsrep_apply_events|Wsrep_high_priority_service::apply_toi       ## MDEV-42812
+!in_transaction || thd->in_active_multi_stmt_transaction()|SIGABRT|Wsrep_schema::store_gtid_event|wsrep_apply_events|apply_events|Wsrep_high_priority_service::apply_toi       ## MDEV-42812
+!in_transaction || thd->in_active_multi_stmt_transaction()|SIGABRT|Wsrep_schema::store_gtid_event|apply_events|wsrep_apply_events|apply_events                                 ## MDEV-42812
 len > alloc_length|SIGABRT|Binary_string::realloc_raw|Binary_string::realloc_with_extra|Binary_string::realloc_with_extra_if_needed|Binary_string::append                      ## MDEV-42775
 old_part_id == m_last_part|SIGABRT|ha_partition::update_row|handler::ha_update_row|Sql_cmd_update::update_single_table|Sql_cmd_update::execute_inner                           ## MDEV-27313
 SIGSEGV|ha_partition::create_handler_file|ha_partition::re_create_par_file|ha_partition::get_from_handler_file|ha_partition::initialize_partition                              ## MDEV-42767
