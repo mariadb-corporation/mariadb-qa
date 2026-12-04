@@ -1,0 +1,10 @@
+SET @jo= (SELECT JSON_OBJECTAGG(CONCAT('k', seq), seq) FROM seq_1_to_20000);
+SET @t= UNIX_TIMESTAMP(NOW(6));
+SELECT JSON_LENGTH(JSON_EXTRACT(@jo, '$.*')) INTO @n1;
+SET @vals= UNIX_TIMESTAMP(NOW(6)) - @t;
+SET @t= UNIX_TIMESTAMP(NOW(6));
+SELECT JSON_LENGTH(JSON_KEYS(@jo)) INTO @n2;
+SET @keys= UNIX_TIMESTAMP(NOW(6)) - @t;
+SELECT ROUND(@keys / GREATEST(@vals, 0.001)) AS r;
+#CLI: r 414; expected 20 or less (MySQL 8.0.42 gives 1)
+#ERR: - (no error)

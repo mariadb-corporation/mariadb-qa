@@ -39,3 +39,11 @@ INSERT INTO t4 VALUES ('E', 'x');
 SELECT COUNT(*) FROM (SELECT a AS x FROM t4 UNION ALL SELECT b FROM t4) dt WHERE x = 'e';
 #CLI: 0; expected 1
 #ERR: - (no error)
+
+CREATE TABLE t1 (a VARCHAR(10));
+CREATE TABLE t2 (a INT);
+INSERT INTO t1 VALUES ('x');
+INSERT INTO t2 VALUES (-1),(1),(10);
+SELECT a FROM (SELECT a FROM t1 UNION ALL SELECT a FROM t2) dt WHERE a < 'abc';
+#CLI: -1 only; expected -1, 1 and 10
+#ERR: - (no error)

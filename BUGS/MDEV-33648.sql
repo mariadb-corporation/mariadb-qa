@@ -27,3 +27,13 @@ INSERT INTO t1 VALUES (1,'00:00:00'),(2,'01:00:00'),(3,'02:00:00');
 SELECT COUNT(*) FROM t1 FORCE INDEX (tm) WHERE tm = 20010101010000e0;
 #CLI: 0; expected 1 (as with IGNORE INDEX (tm))
 #ERR: - (no error)
+
+SET timestamp= UNIX_TIMESTAMP('2001-01-01 10:20:30');
+CREATE TABLE t1 (a TIME, KEY (a));
+INSERT INTO t1 VALUES ('10:20:30'),('11:00:00');
+SELECT a FROM t1 WHERE a <=> NOW();
+SELECT a FROM t1 WHERE a IN ('2001-01-01 10:20:30', '2001-01-01 11:00:00');
+DELETE FROM t1 WHERE a = NOW();
+SELECT COUNT(*) FROM t1;
+#CLI: a <=> NOW() and the IN list give no rows; expected 10:20:30, and 10:20:30 and 11:00:00. After the DELETE, COUNT(*) gives 2; expected 1
+#ERR: - (no error)

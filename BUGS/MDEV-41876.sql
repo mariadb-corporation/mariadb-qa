@@ -15,3 +15,11 @@ SET join_cache_level=3;
 SELECT COUNT(*) FROM t1 JOIN t2 ON t2.c = t1.c;
 #CLI: 0; expected 2
 #ERR: - (no error)
+
+CREATE TABLE t1 (a VARCHAR(10) COLLATE utf8mb4_bin);
+CREATE TABLE t2 (b VARCHAR(10) COLLATE utf8mb4_bin);
+INSERT INTO t1 VALUES ('a'),('b');
+INSERT INTO t2 VALUES ('a '),('b');
+SELECT /*+ BNL(t2) */ COUNT(*) FROM t1 STRAIGHT_JOIN t2 ON t1.a = t2.b;
+#CLI: 1; expected 2
+#ERR: - (no error)
