@@ -1,0 +1,11 @@
+CREATE TABLE t1 (c VARBINARY(10), KEY (c));
+INSERT INTO t1 VALUES ('05'),('5'),(' 5'),('5.0');
+SELECT COUNT(*) FROM t1 WHERE LEFT(c,2) = 5;
+#CLI: 2; expected 4
+#ERR: - (no error)
+
+CREATE TABLE t2 (c VARCHAR(10) CHARACTER SET latin1, KEY (c));
+INSERT INTO t2 VALUES ('2001-01-01'),('2001-1-1'),('2001/01/01');
+SELECT COUNT(*) FROM t2 WHERE LEFT(c,10) = DATE'2001-01-01';
+#CLI: 1; expected 3
+#ERR: - (no error)

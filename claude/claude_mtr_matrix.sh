@@ -22,13 +22,15 @@ if [ -z "${1}" ]; then
   echo "* ./mtra is used whenever the BASEDIR has it, so the ASAN, UBSAN, MSAN and TSAN"
   echo "  options are set. A BASEDIR without ./mtra falls back to ./mtr."
   echo "* The testcase is copied into every BASEDIR, under a name of its own made with"
-  echo "  mktemp, and the copy is removed after the run. With no suite it goes to the main"
-  echo "  suite; with a suite it goes to that suite's t/ directory, or to the suite"
-  echo "  directory itself for a flat suite such as maria or mariabackup, and MTR is"
-  echo "  called as 'suite.test', which is the only way a non-main test is selected."
+  echo "  mktemp, and the copy is removed after the run. With no suite, or with main, it"
+  echo "  goes to the main suite; with another suite it goes to that suite's t/ directory,"
+  echo "  or to the suite directory itself for a flat suite such as maria or mariabackup,"
+  echo "  and MTR is called as 'suite.test', which is the only way a non-main test is"
+  echo "  selected."
   echo "* A matching .result file beside the testcase is copied to the suite's r/ directory,"
   echo "  or next to the testcase for a flat suite."
-  echo "* A matching .cnf file beside the testcase is copied next to the testcase."
+  echo "* The other files that MTR reads beside a testcase are copied next to it: .cnf, .opt,"
+  echo "  -master.opt, -slave.opt and .combinations."
   echo "* MySQL 8.0 and later have no include/have_innodb.inc, so that line of the copy is"
   echo "  left empty there. They also refuse a test with no .result, so with none they"
   echo "  run with --nocheck-testcases."
@@ -38,11 +40,22 @@ if [ -z "${1}" ]; then
   echo "  fail did not fail, so that build does not have the bug. A 'Yes' carries the line"
   echo "  it failed on, so a row that stopped earlier than the others stands out."
   echo "* Give the testcase a non-generic name so MTR selects one test only."
-  echo "* Each BASEDIR's mysql-test/var is removed before its run, as mtr_testrun.sh does."
+  echo "* Each sweep has a directory of its own, /tmp/mtr_matrix_<10 digits>, which holds the"
+  echo "  MTR var directory of every BASEDIR. The var directory in a BASEDIR is not used, so"
+  echo "  sweeps can run at the same time, and beside an MTR run in a BASEDIR. MySQL is the"
+  echo "  exception: its MTR removes the var directory in the BASEDIR when it is given"
+  echo "  another one."
+  echo "* That directory is removed when the sweep ends. A sweep that is stopped first ends"
+  echo "  the MTR runs it still has."
   echo "* Set WSREP_PROVIDER before running a galera-suite test."
   echo "* Default parallel jobs is 48, capped at the number of BASEDIRs, so a normal"
-  echo "  sweep runs in one wave. Each job asks MTR for a free port range, so the jobs"
-  echo "  do not collide with each other nor with another MTR run on this box."
+  echo "  sweep runs in one wave."
+  echo "* Each job has 30 ports of its own, from 5020 to 8979, under a lock that all sweeps"
+  echo "  and all claude_mtr_run.sh runs share. So the jobs do not collide with each other,"
+  echo "  with another sweep, with such a run, nor with another MTR run on this box. These"
+  echo "  ports are below the ones that the kernel gives to client connections, so no such"
+  echo "  connection can keep a server from starting."
+  echo "* To run MTR in one BASEDIR only, use claude_mtr_run.sh."
   exit 1
 elif [ ! -r "${1}" ]; then
   echo "Assert: ${1} could not be read by this script"
@@ -55,10 +68,9 @@ fi
 TESTFILE="$(readlink -f "${1}")"
 TEST="$(basename "${TESTFILE}" .test)"
 SUITE="${2}"
+[ "${SUITE}" = main ] && SUITE=    # the main suite is the one that takes no suite name
 GENOPT="${3}"
 JOBS="${4:-48}"
-RESULTFILE="${TESTFILE%.test}.result"
-CNFFILE="${TESTFILE%.test}.cnf"
 REPORT="${PWD}/report.log"
 
 if [ -z "${SUITE}" ]; then MTRTEST="${TEST}"; else MTRTEST="${SUITE}.${TEST}"; fi
@@ -66,11 +78,50 @@ if [ -z "${SUITE}" ]; then MTRTEST="${TEST}"; else MTRTEST="${SUITE}.${TEST}"; f
 export MTR_PRINT_CORE=no    # skip MTR's slow inline gdb; the matrix stage uses ~/t on saved cores
 export DEBUGINFOD_URLS=     # Ubuntu sets this system-wide; llvm-symbolizer then stalls per SAN report
 
-WORK="$(mktemp -d)"
+# The lists, the MTR output and the MTR var directories of a sweep go below WORK, a
+# directory of its own with a random name, so a sweep shares none of them with another
+# one. It is in /tmp whatever TMPDIR is, as a server does not start on a socket path of
+# over 107 characters. The name holds digits only: ~/t and the version helper read the
+# build from the path they run in, and a random letter sequence such as MD or SAN would
+# be read as part of it.
+WORK="/tmp/mtr_matrix_$("${HOME}/mariadb-qa/random" --digits 10)"
+if ! mkdir -m 700 "${WORK}"; then
+  echo "Assert: ${WORK} could not be created"
+  exit 1
+fi
 # Every copy made in a BASEDIR is listed in copies, so a sweep that is stopped part way
-# removes them as well.
+# removes them as well. Such a sweep first ends the runs it still has, as their var
+# directories go with WORK. A server needs a moment to go after its MTR is gone, and it
+# writes until then, so WORK is removed once no process names a var directory in it.
 : > "${WORK}/copies"
-trap 'while read -r F; do rm -f "${F}"; done < "${WORK}/copies"; rm -rf "${WORK}"' EXIT
+cleanup() {
+  local RUNNING F WAITED=0
+  RUNNING="$(jobs -p)"
+  if [ -n "${RUNNING}" ]; then
+    kill ${RUNNING} 2>/dev/null
+    wait
+    while [ "${WAITED}" -lt 100 ] && pgrep -f -- "${WORK}/[0-9]+/var/" > /dev/null; do
+      sleep 0.1
+      WAITED=$((WAITED + 1))
+    done
+  fi
+  while read -r F; do rm -f "${F}"; done < "${WORK}/copies"
+  rm -rf "${WORK}"
+}
+trap cleanup EXIT
+
+# The port blocks, the copy of the testcase into a BASEDIR and the directories of an MTR
+# run come from the helper, which claude_mtr_run.sh uses as well
+HELPER="$(dirname "$(readlink -f "${0}")")/claude_mtr_helper.source"
+if [ ! -r "${HELPER}" ]; then
+  echo "Assert: ${HELPER} could not be read by this script. It is required."
+  exit 1
+fi
+source "${HELPER}"
+if ! mtr_port_setup; then
+  echo "Assert: ${MTR_PORTDIR} is not a directory of this user"
+  exit 1
+fi
 
 # gendirs.sh lists with a relative ls and reads REGEX_EXCLUDE from the current directory,
 # so it has to run in /test.
@@ -90,12 +141,16 @@ echo "BASEDIRs   : $(grep -c '' "${WORK}/blist") (gendirs.sh '${GENOPT}')"
 BCOUNT="$(grep -c '' "${WORK}/blist")"
 [ "${JOBS}" -gt "${BCOUNT}" ] && JOBS="${BCOUNT}"
 echo "Parallel   : ${JOBS}"
+echo "Work dir   : ${WORK}, removed when the sweep ends"
 echo
 
-# One build. SLOT only keeps the per-build output files apart; the ports come from MTR.
+# One build. SLOT keeps the output files and the run directories of the builds apart.
 run_one() {
   local LINE="$1" SLOT="$2"
   local MTRDIR=
+  # A sweep that is stopped sends TERM here. timeout passes it on to MTR and to all that
+  # MTR started, so the run ends with it.
+  trap 'kill $(jobs -p) 2>/dev/null; wait; exit' TERM
   # The test directory is mariadb-test on newer MariaDB and mysql-test on older
   # MariaDB and on every MySQL build, so both names are checked.
   if [ -d "/test/${LINE}/mariadb-test" ]; then MTRDIR="/test/${LINE}/mariadb-test"
@@ -115,65 +170,24 @@ run_one() {
   local RUNNER=./mtr
   [ -x "${MTRDIR}/mtra" ] && RUNNER=./mtra
 
-  local TDIR RDIR
-  if [ -z "${SUITE}" ]; then
-    TDIR="${MTRDIR}/main"; RDIR="${MTRDIR}/main"
-    if [ ! -d "${TDIR}" ] && [ -d "${MTRDIR}/t" ]; then TDIR="${MTRDIR}/t"; RDIR="${MTRDIR}/r"; fi
-  else
-    TDIR="${MTRDIR}/suite/${SUITE}/t"; RDIR="${MTRDIR}/suite/${SUITE}/r"
-    # A flat suite, maria and mariabackup among them, keeps its .test and .result
-    # files directly in suite/<name>, with no t/ and r/ below it.
-    if [ ! -d "${TDIR}" ] && [ -d "${MTRDIR}/suite/${SUITE}" ]; then
-      TDIR="${MTRDIR}/suite/${SUITE}"; RDIR="${TDIR}"
-    fi
-    # A plugin's own suite, spider/bugfix among them, sits under
-    # plugin/<plugin>/ instead of suite/.
-    if [ ! -d "${TDIR}" ]; then
-      for PDIR in "${MTRDIR}"/plugin/*/"${SUITE}"; do
-        if [ -d "${PDIR}/t" ]; then TDIR="${PDIR}/t"; RDIR="${PDIR}/r"; break; fi
-      done
-    fi
+  # The testcase goes into the BASEDIR under a name of its own, with the files that MTR
+  # reads beside it. They are listed in copies as well, for a sweep that is stopped
+  if ! mtr_test_copy "${MTRDIR}" "${SUITE}" "${TESTFILE}" "${WORK}/copies"; then
+    echo "SKIP ${LINE} (${MTR_TEST_ERROR})"; return
   fi
-  if [ ! -d "${TDIR}" ]; then echo "SKIP ${LINE} (no ${TDIR})"; return; fi
-
-  # The copy gets a name of its own, so it cannot overwrite a test of the build, and a
-  # sweep that runs beside this one cannot use it.
-  local COPY NAME MTRNAME EXTRA=
-  if ! COPY="$(mktemp -p "${TDIR}" --suffix=.test "${TEST}_XXXXXX")"; then
-    echo "SKIP ${LINE} (cannot create a file in ${TDIR})"; return
-  fi
-  echo "${COPY}" >> "${WORK}/copies"
-  NAME="$(basename "${COPY}" .test)"
-  MTRNAME="${NAME}"
-  [ -n "${SUITE}" ] && MTRNAME="${SUITE}.${NAME}"
-  cp "${TESTFILE}" "${COPY}"
-  if [ -r "${RESULTFILE}" ] && [ -d "${RDIR}" ]; then
-    # On a result mismatch MTR can write a .reject beside the .result.
-    printf '%s\n' "${RDIR}/${NAME}.result" "${RDIR}/${NAME}.reject" >> "${WORK}/copies"
-    cp "${RESULTFILE}" "${RDIR}/${NAME}.result"
-  elif grep -q 'Either create a result file or disable check-testcases' \
-      "${MTRDIR}/mysql-test-run.pl" 2>/dev/null; then
-    EXTRA=--nocheck-testcases
-  fi
-  if [ -r "${CNFFILE}" ]; then
-    echo "${TDIR}/${NAME}.cnf" >> "${WORK}/copies"
-    cp "${CNFFILE}" "${TDIR}/${NAME}.cnf"
-  fi
-  # InnoDB is always there in MySQL 8.0 and later, and the include is not. The line is
-  # left empty, not removed, so a failing line number still matches the testcase.
-  if [ ! -r "${MTRDIR}/include/have_innodb.inc" ]; then
-    sed -i -E 's@^[[:space:]]*(--)?source[[:space:]]+include/have_innodb\.inc;?[[:space:]]*$@@' "${COPY}"
-  fi
-
-  # Each BASEDIR has its own var/, so parallel builds do not share it. MTR_BUILD_THREAD
-  # is left on auto: MTR then takes a free port range under its own lock file, which is
-  # what keeps this sweep apart from any other MTR run on this box. A hand-picked thread
-  # number does not, as auto starts at 300 as well.
-  local VAR="${MTRDIR}/var"
-  rm -rf "${VAR}"
+  # MTR gets a var directory of its own below WORK, so this run shares none with another
+  # sweep, nor with an MTR run that uses the var directory in the BASEDIR. RUNDIR is the
+  # directory in which ~/t, stack.sh and the version helper work on that var directory
+  mtr_run_dir "${MTRDIR}" "${WORK}/${SLOT}"
+  local VAR="${MTR_VAR_DIR}" RUNDIR="${MTR_RUN_DIR}"
+  # The run claims a port block, and waits for one when all are taken. MTR and the servers
+  # hold the claim for as long as one of them lives
+  mtr_port_claim 1
   local OUT="${WORK}/out.${SLOT}.${LINE}"
-  ( cd "${MTRDIR}" && MTR_BUILD_THREAD=auto timeout 900 "${RUNNER}" ${EXTRA} "${MTRNAME}" ) > "${OUT}" 2>&1
-  rm -f "${COPY}" "${RDIR}/${NAME}.result" "${RDIR}/${NAME}.reject" "${TDIR}/${NAME}.cnf"
+  ( cd "${MTRDIR}" && exec timeout 900 "${RUNNER}" ${MTR_TEST_EXTRA} --port-base="$(mtr_port_base "${MTRDIR}")" --vardir="${VAR}" "${MTR_TEST_NAME}" ) > "${OUT}" 2>&1 &
+  wait
+  mtr_port_release
+  rm -f "${MTR_TEST_FILES[@]}"
 
   # Verdict. A passing run is 'No' whatever the error log holds - a galera run always
   # logs a WSREP_WARNING at startup, and ~/t would report that as a UniqueID.
@@ -181,10 +195,8 @@ run_one() {
   if ! grep -q 'Completed: All' "${OUT}"; then
     local STR= FAIL
     # ~/t exits 0 only when it produced a UniqueID, so the exit code is the gate here.
-    # A replica logs error 2003 (Can't connect) while its primary is down, for example when
-    # a test restarts the primary, so that string is dropped as well
-    if STR="$(cd "${MTRDIR}" && ~/t 2>/dev/null)"; then
-      STR="$(echo "${STR}" | grep -vEi 'no error log|no core file found|no relevant strings were found|no parsable frames|please add a typed prefix rule|^Assert:|^WSREP_WARNING\||^MARIADB_ERROR_CODE\|MariaDB error code: 2003$' | head -n1)"
+    if STR="$(cd "${RUNDIR}" && ~/t 2>/dev/null)"; then
+      STR="$(echo "${STR}" | grep -vEi 'no error log|no core file found|no relevant strings were found|no parsable frames|please add a typed prefix rule|^Assert:|^WSREP_WARNING\|' | head -n1)"
     else
       STR=
     fi
@@ -196,28 +208,39 @@ run_one() {
     # A crash carries a real UniqueID, and that is registrable with kb, so it is shown
     # in full. A die is not a UniqueID, so the cell stays a plain Yes, with the line it
     # failed on: a row that failed on a different line than the others never reached the
-    # gate, so its Yes says nothing about the bug.
-    if [ -n "${STR}" ]; then
+    # gate, so its Yes says nothing about the bug. A string from ~/t that is not a crash,
+    # assert or sanitizer UniqueID comes from a server error log line, such as the error 2003
+    # a replica logs when MTR stops its primary after the test failed. It is shown only when
+    # the MTR output has no failing line
+    if echo "${STR}" | grep -qE -e '^(ASSERT|ASAN|UBSAN|LSAN|TSAN|MSAN)[|]' -e '(^|[|])SIG[A-Z]+[|]'; then
       VERDICT="${STR}"
     elif echo "${FAIL}" | grep -q 'succeeded - should have failed'; then
       # The statement the gate expects to fail did not fail, so the bug is not present.
       VERDICT="No (gate did not trigger, line ${LINENO_FAIL})"
     elif [ -n "${FAIL}" ]; then
       VERDICT="Yes (line ${LINENO_FAIL})"
+    elif [ -n "${STR}" ]; then
+      VERDICT="${STR}"
     else
       VERDICT='TBD'
     fi
   fi
 
-  # Matrix row, from the framework's own version helper, run where MTR ran.
-  ( cd "${MTRDIR}"
+  # Matrix row, from the framework's own version helper.
+  ( cd "${RUNDIR}"
     source "${HOME}/mariadb-qa/version_chk_helper.source" 2>/dev/null
     printf "%-3s %-6s %-4s %-7s %-41s %s\n" "${SVR}" "$(echo "${SERVER_VERSION}" | grep -o '[0-9]\+\.[0-9]\+')" "${BUILD_TYPE_SHORT}" "${BUILD_DATE_SHORT}" "${SOURCE_CODE_REV}" "${VERDICT}"
   ) | sed 's|[[:space:]]*$||' >> "${WORK}/matrix"
   # A real UniqueID (crash, assert, sanitizer) earns a representative stack in the report.
+  # stack.sh reads it from the var directory of the first run that showed that UniqueID.
+  # No other run is read again, so its directory goes at once, cores included.
   case "${VERDICT}" in
-    'No'|'No ('*|'Yes'|'Yes ('*|'TBD') ;;
-    *) printf '%s\t%s\n' "${VERDICT}" "${MTRDIR}" >> "${WORK}/crash" ;;
+    'No'|'No ('*|'Yes'|'Yes ('*|'TBD') rm -rf "${WORK}/${SLOT}" ;;
+    *) if mkdir "${WORK}/uid.$(echo "${VERDICT}" | md5sum | cut -d' ' -f1)" 2>/dev/null; then
+         printf '%s\t%s\n' "${VERDICT}" "${RUNDIR}" >> "${WORK}/crash"
+       else
+         rm -rf "${WORK}/${SLOT}"
+       fi ;;
   esac
   echo "DONE ${LINE} -> ${VERDICT}"
 }

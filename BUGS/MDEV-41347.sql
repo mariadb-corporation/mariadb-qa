@@ -1,0 +1,31 @@
+CREATE TABLE n(c INT UNIQUE) ENGINE=MyISAM;
+INSERT INTO n VALUES (NULL), (NULL);
+SELECT (SELECT COUNT(*) FROM n z WHERE z.c <=> x.k) AS scalar_count FROM (SELECT NULL AS k) x;
+SELECT COUNT(*) AS direct_count FROM n WHERE c IS NULL;
+DROP TABLE n;
+#CLI: 1 and 2; expected 2 and 2
+#ERR: - (no error)
+
+CREATE TABLE t0 (c INT UNIQUE);
+INSERT INTO t0 VALUES (NULL), (NULL);
+SELECT z.c FROM (SELECT NULL AS k) x JOIN t0 z ON z.c <=> x.k;
+DROP TABLE t0;
+#CLI: 1 row (NULL); expected 2 rows
+#ERR: - (no error)
+
+CREATE TABLE t1 (c INT DEFAULT NULL, UNIQUE KEY c (c));
+INSERT INTO t1 VALUES (NULL),(NULL),(NULL);
+SELECT COUNT(*) FROM t1 WHERE c IS NULL;
+SELECT COUNT(*) FROM t1 WHERE ((1 - INTERVAL '1' YEAR) <=> c);
+SELECT c FROM t1 WHERE ((1 - INTERVAL '1' YEAR) <=> c);
+DROP TABLE t1;
+#CLI: 3, 1 and 1 row (NULL); expected 3, 3 and 3 rows
+#ERR: - (no error)
+
+CREATE TABLE t1 (a INT, UNIQUE KEY (a));
+INSERT INTO t1 VALUES (NULL), (NULL);
+SET @v= NULL;
+SELECT COUNT(*) FROM t1 WHERE a <=> @v;
+DROP TABLE t1;
+#CLI: 1; expected 2
+#ERR: - (no error)

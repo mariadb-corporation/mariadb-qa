@@ -16,6 +16,7 @@ task matches its description.
   and builds nothing, then copy the tested files into place.
 - `claude-basedir-fix-copy-setup` - copy a built `/test` basedir to `/tmp` and re-bake the
   path-baked helpers so the copy runs as a standalone server without touching the original.
+  An MTR run needs no copy: `../claude/claude_mtr_run.sh` runs it in the `/test` build.
 - `claude-code` - how to get authoritative Claude Code information and how to run Claude
   Code headless (for example from cron).
 - `email` - send a plain-text email from this box via direct-to-MX SMTP, no local MTA or
@@ -32,12 +33,13 @@ task matches its description.
   file the MDEV bug after approval.
 - `mtr_matrix_claude` - run one `.test` against every build `gendirs.sh` lists (plain, `SAN`,
   `MSAN`, `TSAN`, `VAL`, `GAL`, `MDEV`, `ALL`) in parallel and write a Bug Detection Matrix.
+  Sweeps run side by side, from any number of sessions.
 - `mtr_testcase` - craft and verify a `.test` from a CLI/pquery repro of any bug class: engine
   guards, `--error` coverage, reverse-gating with `--die`, and run-in-place verification.
 - `qa-build` - build durable MariaDB basedirs in `/test` from a source tree (`ba`/`bas`/`bam`/`bat`
   = opt+dbg, UBASAN, MSAN, TSAN); feature/ticket trees get the `MDEV-..._`/`MENT-..._` rename.
 - `verify-fix` - end-to-end fix verification: draft the diff, build the fix, run the test
-  across each affected version, record the results.
+  on it and on each affected version with no basedir copies, record the results.
 
 ## Shared and support files
 

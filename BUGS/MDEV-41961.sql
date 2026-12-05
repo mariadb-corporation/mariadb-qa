@@ -21,3 +21,10 @@ INSERT INTO t1 VALUES ('0000-00-00 00:00:00'),('2020-05-15 10:00:00');
 SELECT COUNT(*) FROM t1 WHERE YEAR(ts) = 0;
 #CLI: 0; expected 1
 #ERR: - (no error)
+
+CREATE TABLE t1 (c DATE, KEY (c));
+INSERT INTO t1 VALUES ('2001-00-00'),('2001-01-00'),('2001-06-15');
+DELETE FROM t1 WHERE YEAR(c) = 2001;
+SELECT c FROM t1;
+#CLI: 2001-00-00 and 2001-01-00 are left; expected no rows
+#ERR: - (no error)

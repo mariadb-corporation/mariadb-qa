@@ -2,6 +2,10 @@
 # Claude Code status line: cwd, session, context, session meter, cost, model, tokens,
 # session name, clock, account. The same line as claude_statusline_teams.py, with the
 # session cost in the place of its usage bands
+# After a swap from a Teams login, the cost counts from the swap on: claude_statusline_teams.py
+# notes the part of the cost spent on Teams
+# The cost of each session, and the 5h and weekly use on a plan that has those limits, are kept per account
+# in ~/.cache/claude-statusline, for c, the session list in mariadb-qa
 # Example: ~/mariadb-qa abc123de 235k 🟢12 $1.23 o55-m ↑1.2M ↓84k ↻96% corlogic-cf 11:02 ent
 # Install in ~/.claude/settings.json:
 #   "statusLine": { "type": "command", "refreshInterval": 30,
@@ -18,6 +22,9 @@ from datetime import datetime
 
 # the folder this session reads its login from
 REAL = os.path.realpath(os.environ.get('CLAUDE_SECURESTORAGE_CONFIG_DIR') or os.path.expanduser('~/.claude'))
+CREDS = os.path.join(REAL, '.credentials.json')
+# the last known 5h and weekly use of each account, for c
+USE = os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache'), 'claude-statusline')
 CWD = 19        # width the current directory is cut back to
 NAME = 16       # width the session name is cut back to
 FAMILY = {'opus': 'o', 'sonnet': 's', 'haiku': 'h', 'fable': 'f', 'mythos': 'm'}
@@ -266,6 +273,69 @@ def account():
   return ('t' if m[1] == 'teams' else 'ent') + m[2] if m else ''
 
 
+def keep(login, rate, transcript):
+  # the 5h and weekly use in this render, kept per account for c, the session list in mariadb-qa. The numbers
+  # came with the last reply of the session, so the copy from the newest reply stays. A reply from before the
+  # login last changed, by a swap or a renewal, can be from another login, so it is not kept
+  if not isinstance(rate, dict) or not rate or not transcript:
+    return
+  path = f"{USE}/rate_limits{'_' + login if login else ''}.json"
+  try:
+    at = os.path.getmtime(transcript)
+    if at < (os.path.getmtime(CREDS) if os.path.exists(CREDS) else 0) or at < (load(path).get('at') or 0):
+      return
+    os.makedirs(USE, mode=0o700, exist_ok=True)
+    tmp = f'{path}.{os.getpid()}.tmp'
+    with open(tmp, 'w') as f:
+      json.dump({'at': at, 'rate_limits': rate}, f)
+    os.replace(tmp, path)
+  except OSError:
+    pass
+
+
+def teams_cost(session, cost, team):
+  # the part of the session cost spent on a Teams login, kept for each claude process, as each one counts its own
+  # cost. The cost added since the last render goes to the login that render was on, so after a swap from a Teams
+  # login claude_statusline.py shows the cost from the swap on. A cost lower than the last one starts the count over
+  p = claude_pid()
+  path = f"/tmp/.claude_cost.{os.getuid()}.{session[:8]}{f'.{p}' if p else ''}.json"
+  last = load(path)
+  if cost < (last.get('cost') or 0):
+    last = {}
+  part = last.get('teams') or 0
+  if last.get('team', team):
+    part += cost - (last.get('cost') or 0)
+  try:
+    tmp = f'{path}.{os.getpid()}.tmp'
+    with open(tmp, 'w') as f:
+      json.dump({'cost': cost, 'teams': part, 'team': team}, f)
+    os.replace(tmp, path)
+  except OSError:
+    pass
+  return part
+
+
+def spend(login, session, cost):
+  # the cost of this session on this login, as this line shows it, kept per account for c, the session list in
+  # mariadb-qa, which shows the total. Each claude process keeps an entry of its own, so an entry that another
+  # process wrote over at the same time comes back at the next render
+  p = claude_pid()
+  path = f"{USE}/cost{'_' + login if login else ''}.json"
+  key = f"{session}{f'.{p}' if p else ''}"
+  kept = load(path)
+  if kept.get(key) == cost:
+    return
+  kept[key] = cost
+  try:
+    os.makedirs(USE, mode=0o700, exist_ok=True)
+    tmp = f'{path}.{os.getpid()}.tmp'
+    with open(tmp, 'w') as f:
+      json.dump(kept, f)
+    os.replace(tmp, path)
+  except OSError:
+    pass
+
+
 if os.path.exists(os.path.expanduser('~/mariadb-qa/nostatusline')):
   sys.exit(0)
 
@@ -325,6 +395,8 @@ if os.path.exists(meter):
 
 cost = (data.get('cost') or {}).get('total_cost_usd')
 if cost is not None:
+  if session_id:
+    cost = max(cost - teams_cost(session_id, cost, False), 0)
   parts.append(f'{LINE}${cost:.2f}{RESET}')
 
 named = (data.get('model') or {}).get('display_name') or ''
@@ -354,6 +426,9 @@ if name:
 parts.append(f'{LINE}{datetime.now().strftime("%H:%M")}{RESET}')
 
 login = account()
+keep(login, data.get('rate_limits'), data.get('transcript_path'))
+if session_id and cost is not None:
+  spend(login, session_id, cost)
 if login:
   parts.append(f'{LINE}{login}{RESET}')
 

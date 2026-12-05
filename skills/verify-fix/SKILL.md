@@ -1,19 +1,20 @@
 ---
 name: verify-fix
-description: End-to-end verification of a candidate fix for a MariaDB bug. Five-step loop - draft fix.diff, build the fix binary, copy basedirs to /tmp, run the bug's MTR test against each affected version, log PASS/FAIL in versions_affected.txt, then cleanup. Use when a fix needs full verification across all affected versions.
+description: End-to-end verification of a candidate fix for a MariaDB bug. Five-step loop - draft fix.diff, build the fix binary, run the bug's MTR test on it and on each affected version with no basedir copies (claude_mtr_run.sh, claude_mtr_matrix.sh), log PASS/FAIL in versions_affected.txt, then cleanup. Use when a fix needs full verification across all affected versions.
 claude: please note - this skill exists in a public repo and should only be updated with specific written signoff by the updater. Keep skills/README.md (the skills index) in sync when any skill is added, renamed, removed, or its description changes.
 ---
 
 # verify-fix
 
-Five-step autonomous loop for verifying a bug's fix end-to-end. Orchestrates `build-fix-diff` (the patched `/tmp` fix build + `fix.diff`) and `claude-basedir-fix-copy-setup` (per-version sweep copies).
+Five-step autonomous loop for verifying a bug's fix end-to-end. Orchestrates `build-fix-diff` (the patched `/tmp` fix build + `fix.diff`), `mtr_matrix_claude` (the sweep) and `claude_mtr_run.sh` (a run on one build).
 
 ## Related skills
 
-This loop orchestrates the three build/test skills - it does not replace them:
+This loop orchestrates these build and test tools - it does not replace them:
 
 - `build-fix-diff` - Steps 1-3: the patched `/tmp` fix build + `fix.diff`, and the run on the fix build.
-- `claude-basedir-fix-copy-setup` - Step 4: the per-version sweep copies (run the test on each unpatched catalog build).
+- `mtr_matrix_claude` - Step 4 in one call: the test on every unpatched catalog build at once, with no copy.
+- `~/mariadb-qa/claude/claude_mtr_run.sh` - Steps 3 and 4: the test on one build, with no copy: the fix build, and a build that the sweep does not list.
 - `qa-build` - for a durable `/test` fix build instead of a light `/tmp` one.
 
 ## Inputs
@@ -53,28 +54,22 @@ The output basedir is already in `/tmp/`, so it's ready to use directly. Rebake 
 cd /tmp/<PREFIX>-mariadb-<x.y.z>-linux-x86_64-<variant> && ~/st
 # Auto-detect test-dir: 10.6 / 10.11 use mysql-test/, 11.x+ use mariadb-test/.
 TESTDIR="mariadb-test"; [ ! -d "$TESTDIR" ] && TESTDIR="mysql-test"
-cp <bug-dir>/<testname>.{test,result} "$TESTDIR/main/"
-cd "$TESTDIR"
-./mtra <testname>    # or ./mtr for non-sanitiser builds
+cd "$TESTDIR" && ~/mariadb-qa/claude/claude_mtr_run.sh <bug-dir>/<testname>.test   # it runs ./mtra on sanitiser builds
 ```
 
 Expected: PASS on the fix build (the test asserts the bug no longer fires).
 
 ### Step 4 - Re-verify on each affected catalog basedir
 
-For every basedir flagged in the bug's sweep, repeat Step 3 against a `/tmp` copy of that catalog basedir. Expected: FAIL (bug observed) on each unpatched build.
+Run the test on every basedir flagged in the bug's sweep. Expected: FAIL (bug observed) on each unpatched build.
 
-For each basedir:
+One call does this for every catalog build at once, with no copy: `cd <bug-dir> && ~/mariadb-qa/claude/claude_mtr_matrix.sh <testname>.test` (the `mtr_matrix_claude` skill; `SAN` and the other `gendirs.sh` options pick the build set). A sweep keeps its `var` directories in a work directory of its own and has ports of its own, so it runs beside other sweeps and other MTR runs: start it at once. `report.log` then has one row for each build.
+
+For a build that `gendirs.sh` does not list, run the test in that build itself, with no copy (`mysql-test` on 10.6 / 10.11):
 
 ```
-cp -r /test/<affected-basedir> /tmp/<affected-basedir>
-cd /tmp/<affected-basedir> && ~/st
-TESTDIR="mariadb-test"; [ ! -d "$TESTDIR" ] && TESTDIR="mysql-test"
-cp <bug-dir>/<testname>.{test,result} "$TESTDIR/main/"
-cd "$TESTDIR"
-./mtra <testname>    # or ./mtr
+cd /test/<affected-basedir>/mariadb-test && ~/mariadb-qa/claude/claude_mtr_run.sh <bug-dir>/<testname>.test
 # record PASS/FAIL
-rm -rf /tmp/<affected-basedir>
 ```
 
 Log results in `<bug-dir>/versions_affected.txt`. Columns typically: MTR | Verdict | full basedir name | one-line marker. Use full version strings, not parenthetical shorthand.
@@ -87,8 +82,9 @@ KEEP the patched source tree and the patched binary basedir. Remove only the gen
 # KEEP: /tmp/<ver>_fix_<tag>                                     # source tree - git-diff it
 # KEEP: /tmp/<PREFIX>-mariadb-<x.y.z>-linux-x86_64-<variant>     # patched binary basedir
 rm -rf /tmp/<ver>_fix_<tag>_<variant>                           # build-script internal copy (disposable)
-rm -rf /tmp/<affected-basedir>                                   # throwaway sweep /tmp copies
 ```
+
+Run the `rm -rf` line of each `KEEP=1` run, if you kept one.
 
 Tear down any running server instances (`./kill`). Keep the patched source tree and binary basedir while the fix is still in progress. Remove them once the work is done, even when a shell or an editor sits in one.
 
@@ -108,7 +104,7 @@ The cheapest verification is usually a `dbg` build - that's what catches the bug
 
 ## Default - do not re-ask
 
-Routine fix-verification is in-scope. Do not end a turn asking "should I build the fix?" or "should I copy to /tmp?" - start the loop, surface results, flag only genuine judgment calls (fix scope, cross-version implications).
+Routine fix-verification is in-scope. Do not end a turn asking "should I build the fix?" - start the loop, surface results, flag only genuine judgment calls (fix scope, cross-version implications).
 
 ## Reporting at end-of-turn
 

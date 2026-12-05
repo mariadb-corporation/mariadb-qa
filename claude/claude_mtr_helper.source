@@ -1,0 +1,168 @@
+#!/bin/bash
+# Created by Roel Van de Paar, MariaDB
+
+# This helper script is sourced by claude_mtr_matrix.sh and claude_mtr_run.sh. It holds
+# what an MTR run of either script needs: ports of its own, a copy of the testcase in the
+# build, and a directory of its own to run in. Both scripts take these from here, so their
+# runs share the port blocks and treat a testcase in the same way.
+# As it is sourced rather than executed, it does not need +x
+
+# Every MTR worker gets a block of 30 ports of its own: MTR_PORT_FIRST, MTR_PORT_FIRST + 30
+# and so on, up to MTR_PORT_LAST. A server cannot start on a port that a client connection
+# holds, nor for a minute after that connection ended, and MTR does not see such a port as
+# in use. So the blocks are below the ports that the kernel gives to client connections:
+# from 32768 by default, and from 9000 on a box that was set up for Oracle. They are also
+# clear of MTR on auto (13000 to 28089), init_empty_port() (10001 to 13000) and reducer.sh
+# (13001 to 47001). A run claims a block with a lock on the file of that block in
+# MTR_PORTDIR, which all runs of this user share. The lock ends when the run and all that
+# it started have ended, so no claim outlives its run, and no file in MTR_PORTDIR is ever
+# removed
+MTR_PORT_FIRST=5020
+MTR_PORT_LAST=8950
+MTR_PORTDIR="/tmp/.mtr_matrix_ports.${UID}"
+# MariaDB's MTR reads the number of ports of a worker from here. It is the size of a block
+export MTR_PORT_GROUP_SIZE=30
+
+# Makes MTR_PORTDIR. False when it is not a directory of this user
+mtr_port_setup() {
+  mkdir -p -m 700 "${MTR_PORTDIR}" 2>/dev/null
+  [ -d "${MTR_PORTDIR}" ] && [ -O "${MTR_PORTDIR}" ]
+}
+
+# True when each of the 30 ports from $1 can be bound, as a server binds it
+mtr_ports_free() {
+  perl -MSocket -e 'for $p ($ARGV[0] .. $ARGV[0] + 29) {
+    socket($s, PF_INET, SOCK_STREAM, 0) && setsockopt($s, SOL_SOCKET, SO_REUSEADDR, 1)
+      && bind($s, pack_sockaddr_in($p, INADDR_ANY)) or exit 1 }' "$1"
+}
+
+# Claims $1 blocks in a row, one for each MTR worker: the first ones that no other run
+# holds and that have no port in use. With none free it waits for them. MTR_PORT is then
+# the first port of the first block. MTR and the servers get the descriptors of the locks
+# as well, so the blocks stay claimed for as long as one of them lives. False when $1 is
+# more than the number of blocks
+mtr_port_claim() {
+  local COUNT="${1:-1}" FIRST I FD
+  local LAST=$(( MTR_PORT_LAST - (COUNT - 1) * 30 ))
+  [ "${LAST}" -ge "${MTR_PORT_FIRST}" ] || return 1
+  MTR_PORT_FDS=()
+  while :; do
+    for FIRST in $(seq "${MTR_PORT_FIRST}" 30 "${LAST}"); do
+      for (( I = 0; I < COUNT; I++ )); do
+        exec {FD}>> "${MTR_PORTDIR}/$(( FIRST + I * 30 ))" || break
+        MTR_PORT_FDS+=("${FD}")
+        flock -n "${FD}" && mtr_ports_free "$(( FIRST + I * 30 ))" || break
+      done
+      if [ "${I}" -eq "${COUNT}" ]; then MTR_PORT="${FIRST}"; return 0; fi
+      mtr_port_release
+    done
+    sleep 1
+  done
+}
+
+# Ends the claim in this shell. A block stays claimed while a process that got the
+# descriptor of its lock lives
+mtr_port_release() {
+  local FD
+  for FD in "${MTR_PORT_FDS[@]}"; do exec {FD}>&-; done
+  MTR_PORT_FDS=()
+}
+
+# Prints the --port-base value that makes the mtr in test directory $1 start at MTR_PORT.
+# MTR turns a port base into its first port as (base / 10 - 1000) * N + 10000, where N is
+# the number of ports of a worker: 30 on MariaDB, and 10 on MySQL, which has no
+# MTR_PORT_GROUP_SIZE
+mtr_port_base() {
+  if grep -q MTR_PORT_GROUP_SIZE "$1/mtr"; then
+    echo $(( (MTR_PORT - 10000) / 3 + 10000 ))
+  else
+    echo "${MTR_PORT}"
+  fi
+}
+
+# Copies testcase $3 into the test directory $1 of a build, for suite $2, which is empty
+# for the main suite. The copy gets a name of its own made with mktemp, so it cannot
+# overwrite a test of the build, and no other run can use it. The files that MTR reads
+# beside a testcase go with it. Every file made is added to MTR_TEST_FILES, and to the
+# file $4 when that is given, so the caller can remove them after the run.
+# MTR_TEST_NAME is then the name by which MTR selects the copy, and MTR_TEST_EXTRA an MTR
+# option that the copy needs. On failure MTR_TEST_ERROR holds the reason
+mtr_test_copy() {
+  local MTRDIR="$1" SUITE="$2" TESTFILE="$3" LIST="${4:-/dev/null}"
+  local TEST TDIR RDIR PDIR COPY NAME EXT
+  TEST="$(basename "${TESTFILE}" .test)"
+  MTR_TEST_FILES=()
+  MTR_TEST_NAME=
+  MTR_TEST_EXTRA=
+  MTR_TEST_ERROR=
+  if [ -z "${SUITE}" ]; then
+    TDIR="${MTRDIR}/main"; RDIR="${MTRDIR}/main"
+    if [ ! -d "${TDIR}" ] && [ -d "${MTRDIR}/t" ]; then TDIR="${MTRDIR}/t"; RDIR="${MTRDIR}/r"; fi
+  else
+    TDIR="${MTRDIR}/suite/${SUITE}/t"; RDIR="${MTRDIR}/suite/${SUITE}/r"
+    # A flat suite, maria and mariabackup among them, keeps its .test and .result
+    # files directly in suite/<name>, with no t/ and r/ below it
+    if [ ! -d "${TDIR}" ] && [ -d "${MTRDIR}/suite/${SUITE}" ]; then
+      TDIR="${MTRDIR}/suite/${SUITE}"; RDIR="${TDIR}"
+    fi
+    # A plugin's own suite, spider/bugfix among them, sits under
+    # plugin/<plugin>/ instead of suite/
+    if [ ! -d "${TDIR}" ]; then
+      for PDIR in "${MTRDIR}"/plugin/*/"${SUITE}"; do
+        if [ -d "${PDIR}/t" ]; then TDIR="${PDIR}/t"; RDIR="${PDIR}/r"; break; fi
+      done
+    fi
+  fi
+  if [ ! -d "${TDIR}" ]; then MTR_TEST_ERROR="no ${TDIR}"; return 1; fi
+  if ! COPY="$(mktemp -p "${TDIR}" --suffix=.test "${TEST}_XXXXXX")"; then
+    MTR_TEST_ERROR="cannot create a file in ${TDIR}"; return 1
+  fi
+  NAME="$(basename "${COPY}" .test)"
+  MTR_TEST_FILES+=("${COPY}")
+  echo "${COPY}" >> "${LIST}"
+  cp "${TESTFILE}" "${COPY}"
+  MTR_TEST_NAME="${NAME}"
+  [ -n "${SUITE}" ] && MTR_TEST_NAME="${SUITE}.${NAME}"
+  if [ -r "${TESTFILE%.test}.result" ] && [ -d "${RDIR}" ]; then
+    # On a result mismatch MTR can write a .reject beside the .result
+    MTR_TEST_FILES+=("${RDIR}/${NAME}.result" "${RDIR}/${NAME}.reject")
+    printf '%s\n' "${RDIR}/${NAME}.result" "${RDIR}/${NAME}.reject" >> "${LIST}"
+    cp "${TESTFILE%.test}.result" "${RDIR}/${NAME}.result"
+  elif grep -q 'Either create a result file or disable check-testcases' \
+      "${MTRDIR}/mysql-test-run.pl" 2>/dev/null; then
+    # MySQL 8.0 and later refuse a test with no .result
+    MTR_TEST_EXTRA=--nocheck-testcases
+  fi
+  for EXT in .cnf .opt -master.opt -slave.opt .combinations; do
+    if [ -r "${TESTFILE%.test}${EXT}" ]; then
+      MTR_TEST_FILES+=("${TDIR}/${NAME}${EXT}")
+      echo "${TDIR}/${NAME}${EXT}" >> "${LIST}"
+      cp "${TESTFILE%.test}${EXT}" "${TDIR}/${NAME}${EXT}"
+    fi
+  done
+  # InnoDB is always there in MySQL 8.0 and later, and the include is not. The line is
+  # left empty, not removed, so a failing line number still matches the testcase
+  if [ ! -r "${MTRDIR}/include/have_innodb.inc" ]; then
+    sed -i -E 's@^[[:space:]]*(--)?source[[:space:]]+include/have_innodb\.inc;?[[:space:]]*$@@' "${COPY}"
+  fi
+  return 0
+}
+
+# Makes the directories of one MTR run below $2, for the test directory $1 of a build.
+# MTR_VAR_DIR is the var directory for MTR. With it the run shares no var directory with
+# another run, nor with an MTR run that uses the var directory in the BASEDIR. ~/t,
+# stack.sh and the version helper read ./var and ../bin of the directory they run in, and
+# the build from its name. MTR_RUN_DIR is that directory: it has the name of the test
+# directory, below the name of the BASEDIR, with every entry of the BASEDIR linked beside
+# it and var linked inside it
+mtr_run_dir() {
+  local MTRDIR="$1" DIR="$2" BASEDIR ENTRY
+  BASEDIR="$(dirname "${MTRDIR}")"
+  MTR_VAR_DIR="${DIR}/var"
+  MTR_RUN_DIR="${DIR}/$(basename "${BASEDIR}")/$(basename "${MTRDIR}")"
+  mkdir -p "${MTR_RUN_DIR}"
+  for ENTRY in "${BASEDIR}"/*; do
+    [ "${ENTRY}" = "${MTRDIR}" ] || ln -s "${ENTRY}" "${MTR_RUN_DIR%/*}/"
+  done
+  ln -s "${MTR_VAR_DIR}" "${MTR_RUN_DIR}/var"
+}

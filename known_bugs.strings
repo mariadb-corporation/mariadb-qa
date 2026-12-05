@@ -179,6 +179,7 @@ GOT_ERROR|Got error 159|when reading table X                                    
 GOT_ERROR|Got error 175|when reading table X                                                                                                                                   ## MDEV-34230
 GOT_ERROR|Got error 188|when reading table X                                                                                                                                   ## Presumed non-issue (Operation was interrupted, max_statement_time)
 GOT_FATAL_ERROR|Got fatal error 1236                           ## MDEV-33445 or SPECIAL-24 / MDEV-33291, or presumed non-issue (mysql.gtid_slave_pos renamed/deleted, or RESET MASTER was executed, breaking the replication chain)
+# GOT_FATAL_ERROR|Got fatal error 1236                                                                                                                                         ## MDEV-42832  ## Idem ^
 INNODB_ERROR|Table mysql.innodb_table_stats not found          ## SPECIAL-30 (non-issue)
 INNODB_ERROR|The table X doesnt have a corresponding tablespace, it was discarded                                                                                              ## SPECIAL-33 (non-issue)
 INNODB_ERROR|User stopword table X does not exist                                                                                                                              ## Non-issue (ref rfi)
@@ -265,6 +266,21 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+state() == s_executing || state() == s_preparing || state() == s_prepared || state() == s_must_abort || state() == s_aborting || state() == s_cert_failed || state() == s_must_replay|SIGABRT|wsrep::transaction::before_rollback|wsrep::client_state::before_rollback|wsrep_before_rollback|ha_rollback_trans  ## MDEV-42891
+state() == s_executing || state() == s_preparing || state() == s_prepared || state() == s_must_abort || state() == s_aborting || state() == s_cert_failed || state() == s_must_replay|SIGABRT|wsrep::transaction::before_rollback|ha_rollback_trans|ha_commit_trans|trans_commit_stmt  ## MDEV-42891
+# MARIADBD_ERROR|mariadbd: Error writing file (errno: 1950 "Unknown error 1950")                                                                                               ## MDEV-42891  ## Idem ^
+SIGSEGV|__memcmp_evex_movbe|Item_func_json_contains::check_contains|Item_func_json_contains::val_bool|Item_bool_func::val_int                                                  ## MDEV-42890
+SIGSEGV|__memcmp_evex_movbe|json_string_compare|Item_func_json_contains::check_contains|Item_func_json_contains::val_bool                                                      ## MDEV-42890
+SIGSEGV|__memcmp_evex_movbe|check_contains|Item_func_json_contains::val_bool|Item_bool_func::val_int                                                                           ## MDEV-42890
+SIGSEGV|__memcmp_evex_movbe|json_find_overlap_with_scalar|check_overlaps|Item_func_json_overlaps::val_bool                                                                     ## MDEV-42890
+SIGSEGV|__memcmp_evex_movbe|json_string_compare|json_find_overlap_with_scalar|check_overlaps                                                                                   ## MDEV-42890
+SIGSEGV|THD::is_error|TABLE::verify_constraints|copy_data_between_tables|mysql_alter_table                                                                                     ## MDEV-42884
+SIGSEGV|copy_data_between_tables|mysql_alter_table|Sql_cmd_alter_table::execute|mysql_execute_command                                                                          ## MDEV-42884
+0|SIGABRT|Type_handler_composite::Item_update_null_value|Item_subselect::is_null|Item_bool_func2::is_null|Item::remove_eq_conds                                                ## MDEV-24634
+0|SIGABRT|Type_handler_composite::Item_update_null_value|Item::update_null_value|Item_subselect::is_null|Item_bool_func2::is_null                                              ## MDEV-24634
+0|SIGABRT|Type_handler_row::Item_update_null_value|Item::update_null_value|Item_subselect::is_null|Item_bool_func2::is_null                                                    ## MDEV-24634
+info->state == start_alter_state::ROLLBACK_ALTER|SIGABRT|write_bin_log_start_alter_rollback|mysql_alter_table|Sql_cmd_alter_table::execute|mysql_execute_command               ## MDEV-42861
+0|SIGABRT|Protocol::end_statement|dispatch_command|do_command|do_handle_one_connection                                                                                         ## MDEV-42206
 len > alloc_length|SIGABRT|Binary_string::realloc_raw|Binary_string::realloc|Protocol::net_store_data|Protocol::store_string_aux                                               ## MDEV-42816
 !in_transaction || thd->in_active_multi_stmt_transaction()|SIGABRT|Wsrep_schema::store_gtid_event|apply_events|wsrep_apply_events|Wsrep_high_priority_service::apply_toi       ## MDEV-42812
 !in_transaction || thd->in_active_multi_stmt_transaction()|SIGABRT|Wsrep_schema::store_gtid_event|wsrep_apply_events|apply_events|Wsrep_high_priority_service::apply_toi       ## MDEV-42812

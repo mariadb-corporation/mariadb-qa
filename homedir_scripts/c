@@ -1,1 +1,459 @@
-screen -d -r $1; screen -ls
+#!/usr/bin/env python3
+# Created by Roel Van de Paar, MariaDB
+# c: one boxed table of every live Claude Code session, redrawn every 5 seconds. It makes no model calls
+#   c               show the table. It is printed once when the output is not a terminal
+#   c <screen pid>  attach that screen
+# Waiting, blocked and busy rows show the newest action, the other rows the last prompt typed. A busy
+# session that wrote nothing for 30 minutes is stale. The footer shows the 5-hour and weekly use of each Teams
+# account, and the total cost of an Enterprise account, as the status lines keep them (claude_statusline*.py)
+
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import unicodedata
+from datetime import datetime
+
+HOME = os.path.expanduser('~')
+USE = os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.join(HOME, '.cache'), 'claude-statusline')
+TAIL = 262144      # bytes read from the end of each transcript
+EVERY = 5          # seconds between redraws
+STALE = 1800       # seconds a busy session can be silent before it shows as stale
+PAGE = os.sysconf('SC_PAGE_SIZE')
+ORDER = ('blocked', 'busy', 'stale', 'waiting', 'idle')  # the order of the rows
+COUNTED = ('blocked', 'waiting', 'busy', 'stale', 'idle')  # the order of the counts in the top edge
+INK = {'blocked': '\033[31m', 'busy': '\033[32m', 'stale': '\033[34m', 'waiting': '\033[33m', 'idle': '\033[90m'}
+LINE = '\033[90m'  # the box
+TITLE = '\033[37m'  # the title in the top edge
+BOLD = '\033[1m'
+RESET = '\033[0m'
+# the usage bands of the footer, drawn as claude_statusline_teams.py draws them, in the 256 colours GNU screen has
+BAR = 13                  # width of a band
+BARBG = '\033[48;5;234m'  # the empty part of a band
+INBAR = '\033[38;5;243m'  # text in a band
+FADED = '\033[38;5;239m'  # text in a band whose numbers are over 15 minutes old
+DARK = '\033[38;5;233m'   # text on a yellow fill
+SHELLS = ('bash', 'sh', 'dash', 'zsh', 'ksh', 'fish', 'tcsh', 'csh')
+HEAD = ('DIR', 'SCR PID', 'ATT', 'CLAUDE SID', 'STATE', 'SH', 'SEEN', 'GB', 'TASK')
+RIGHT = ('SCR PID', 'SEEN')
+FLEX = {'DIR': (20, 6)}  # widest and narrowest; the task takes the rest
+INJECTED = re.compile(r'<([a-z]+(?:-[a-z]+)+)\b[^>]*>.*?</\1>', re.S)
+WANTED = re.compile(rb'"type":\s*"(?:assistant|user|last-prompt)"')  # the records read once the newest time is known
+PATHS = {}  # session id -> its transcript
+READ = {}   # transcript -> (size and time it had, what was read from it)
+
+
+def cells(text):
+  # the terminal cells a text takes: emoji and CJK take two, combining and joining marks none
+  n = last = 0
+  for ch in text:
+    if ch == '\ufe0f':  # emoji presentation: the character before it is drawn wide
+      n += 1 if last == 1 else 0
+      last = 2
+    elif unicodedata.category(ch) not in ('Mn', 'Me', 'Cf'):
+      last = 2 if unicodedata.east_asian_width(ch) in ('W', 'F') else 1
+      n += last
+  return n
+
+
+def fit(text, width, right=False, tail=False):
+  # the text cut or padded to exactly width cells. A cut is marked with an ellipsis at the end, or at the
+  # start for a path, which keeps its last part
+  if cells(text) > width:
+    kept, n = [], 0
+    for ch in reversed(text) if tail else text:
+      if n + cells(ch) > width - 1:
+        break
+      kept.append(ch)
+      n += cells(ch)
+    text = '…' + ''.join(reversed(kept)) if tail else ''.join(kept) + '…'
+  room = ' ' * (width - cells(text))
+  return room + text if right else text + room
+
+
+def flat(text):
+  # one line of plain text: control characters and runs of white space become one space
+  return ' '.join(re.sub(r'[\x00-\x1f\x7f-\x9f]', ' ', str(text)).split())[:500]
+
+
+def home(text):
+  return '~' if text == HOME else text.replace(HOME + '/', '~/')
+
+
+def load(path):
+  try:
+    with open(path) as f:
+      got = json.load(f)
+  except (OSError, ValueError):
+    return {}
+  return got if isinstance(got, dict) else {}
+
+
+def ago(sec):
+  sec = max(0, int(sec))
+  for unit, size in (('d', 86400), ('h', 3600), ('m', 60)):
+    if sec >= size:
+      return f'{sec // size}{unit}'
+  return f'{sec}s'
+
+
+def stamp(text):
+  try:
+    return datetime.fromisoformat(str(text).replace('Z', '+00:00')).timestamp()
+  except ValueError:
+    return None
+
+
+def blocks(rec):
+  # the content blocks of a transcript record. A plain string is one text block
+  msg = rec.get('message')
+  body = msg.get('content') if isinstance(msg, dict) else None
+  if isinstance(body, str):
+    return [{'type': 'text', 'text': body}]
+  return [b for b in body if isinstance(b, dict)] if isinstance(body, list) else []
+
+
+def doing(rec):
+  # what Claude did last: the text it wrote, or the tool it called with the file or command it gave
+  for block in reversed(blocks(rec)):
+    if block.get('type') == 'text' and str(block.get('text') or '').strip():
+      return flat(block['text'])
+    if block.get('type') == 'tool_use':
+      args = block.get('input') if isinstance(block.get('input'), dict) else {}
+      what = next((args[k] for k in ('file_path', 'notebook_path', 'path', 'command')
+                   if isinstance(args.get(k), str) and args[k]), '')
+      name = str(block.get('name') or 'tool')
+      return flat(f'{name}: {home(what)}' if what else name)
+  return ''
+
+
+def asked(rec):
+  # the prompt a person typed. Tool results, notices, task and peer messages are not prompts, nor is the
+  # context Claude Code adds in tags such as <system-reminder>. A slash command counts, with its arguments
+  origin = rec.get('origin') if isinstance(rec.get('origin'), dict) else {}
+  if rec.get('isMeta') or rec.get('isCompactSummary') or origin.get('kind', 'human') != 'human':
+    return ''
+  parts = blocks(rec)
+  if any(b.get('type') == 'tool_result' for b in parts):
+    return ''
+  text = '\n'.join(str(b.get('text') or '') for b in parts if b.get('type') == 'text')
+  command = re.search(r'<command-name>(.*?)</command-name>', text, re.S)
+  if command:
+    args = re.search(r'<command-args>(.*?)</command-args>', text, re.S)
+    text = command[1] + ' ' + (args[1] if args else '')
+  text = flat(INJECTED.sub(' ', text))
+  return '' if text.startswith('[Request interrupted by user') else text
+
+
+def transcript(sid):
+  path = PATHS.get(sid)
+  if not path or not os.path.exists(path):
+    found = glob.glob(f'{HOME}/.claude/projects/*/{glob.escape(sid)}.jsonl') if re.fullmatch(r'[\w-]+', sid) else []
+    path = PATHS[sid] = found[0] if found else ''
+  return path
+
+
+def tail(path):
+  # the newest record time, the newest action and the last prompt, from the last 256 KB of a transcript.
+  # Sidechain records are skipped. When a long turn has pushed the prompt out of those 256 KB, the prompt
+  # Claude Code records as the last one is taken. A transcript is read again only when it changed
+  try:
+    st = os.stat(path)
+    if path in READ and READ[path][0] == (st.st_size, st.st_mtime_ns):
+      return READ[path][1]
+    with open(path, 'rb') as f:
+      f.seek(max(0, st.st_size - TAIL))
+      lines = f.read(TAIL).split(b'\n')
+  except OSError:
+    return None, '', ''
+  if st.st_size > TAIL:
+    lines = lines[1:]
+  last, action, prompt, typed = None, '', '', ''
+  for line in reversed(lines):
+    if last and action and prompt:
+      break
+    if last and not WANTED.search(line):
+      continue
+    try:
+      rec = json.loads(line)
+    except ValueError:
+      continue
+    if not isinstance(rec, dict) or rec.get('isSidechain'):
+      continue
+    if last is None:
+      last = stamp(rec.get('timestamp'))
+    if rec.get('type') == 'assistant' and not action:
+      action = doing(rec)
+    elif rec.get('type') == 'user' and not prompt:
+      prompt = asked(rec)
+    elif rec.get('type') == 'last-prompt' and not typed:
+      typed = flat(rec.get('lastPrompt') or '')
+  READ[path] = ((st.st_size, st.st_mtime_ns), (last, action, prompt or typed))
+  return READ[path][1]
+
+
+def agents():
+  # every live session, interactive and background, as Claude Code lists them. None when that fails
+  try:
+    run = subprocess.run(['claude', '--settings', '{"disableAgentView":false}', 'agents', '--json'],
+                         capture_output=True, text=True, timeout=30)
+    listed = json.loads(run.stdout)
+  except (OSError, ValueError, subprocess.SubprocessError):
+    return None
+  return [x for x in listed if isinstance(x, dict)] if isinstance(listed, list) else None
+
+
+def processes():
+  # pid -> (parent pid, command name, resident pages) of every process
+  procs = {}
+  for pid in os.listdir('/proc'):
+    if not pid.isdigit():
+      continue
+    try:
+      with open(f'/proc/{pid}/stat') as f:
+        stat = f.read()
+      with open(f'/proc/{pid}/statm') as f:
+        rss = int(f.read().split()[1])
+      procs[int(pid)] = (int(stat[stat.rfind(')') + 2:].split()[1]), stat[stat.find('(') + 1:stat.rfind(')')], rss)
+    except (OSError, ValueError, IndexError):
+      continue
+  return procs
+
+
+def screens():
+  # screen pid -> (name, attached) of every GNU screen of this user
+  try:
+    out = subprocess.run(['screen', '-ls'], capture_output=True, text=True, timeout=10).stdout
+  except (OSError, subprocess.SubprocessError):
+    return {}
+  found = {}
+  for line in out.splitlines():
+    m = re.match(r'\t(\d+)\.([^\t]+)', line)
+    if m:
+      found[int(m[1])] = (m[2], bool(re.search(r'\((Multi, )?[Aa]ttached\)', line)))
+  return found
+
+
+def screen_of(pid, procs, found):
+  # the screen a process runs in: its own pid or the first parent that is a screen
+  for _ in range(50):
+    if pid not in procs or pid <= 1:
+      return None
+    if pid in found:
+      return pid
+    pid = procs[pid][0]
+  return None
+
+
+def ram(pid, procs, kids):
+  # resident memory of a process and all that runs below it, in GB
+  total, todo, done = 0, [pid], set()
+  while todo:
+    p = todo.pop()
+    if p in done or p not in procs:
+      continue
+    done.add(p)
+    total += procs[p][2]
+    todo += kids.get(p, [])
+  return total * PAGE / 2 ** 30
+
+
+def state(x, seen, now):
+  if x.get('status') == 'waiting':
+    return 'waiting'
+  if x.get('state') == 'blocked':
+    return 'blocked'
+  if x.get('status') == 'busy' or x.get('state') == 'working':
+    return 'stale' if now - seen >= STALE else 'busy'
+  return 'idle'
+
+
+def band(label, pct, hhmm, stale, color):
+  # one usage band, as plain text and as drawn: label and use on the left, the reset time on the right, and a
+  # fill as wide as the use. The fill is grey, yellow above 77.5% and red above 90%
+  head = f'{label}: {round(pct)}%'
+  if not hhmm:  # with no time to sit on the right, the use goes there
+    head, hhmm = f'{label}:', f'{round(pct)}%'
+  text = head + ' ' * (BAR - len(head) - len(hhmm)) + hhmm
+  if not color:
+    return text, text
+  n = max(0, min(BAR, round(BAR * pct / 100)))
+  ink = FADED if stale else INBAR
+  if pct > 90:
+    bg, lit = '\033[48;5;52m', ink
+  elif pct > 77.5:
+    bg, lit = '\033[48;5;58m', DARK
+  else:
+    bg, lit = f'\033[48;5;{232 + round((34 + 28 * max(pct, 0) / 77.5 - 8) / 10)}m', ink
+  return text, f'{lit}{bg}{text[:n]}{ink}{BARBG}{text[n:]}{RESET}'
+
+
+def usage(now, color):
+  # the use of each account, as plain text and as drawn, as the status lines keep it. A Teams login shows its 5h
+  # and weekly use as bands, from the last reply a session got and, for a login saved by claude_accounts.md, from
+  # the usage endpoint. Of two copies of a window, the one that resets later is newer, and in one window the
+  # higher number is newer, as use only climbs. A window past its reset time shows 0%, and numbers over 15
+  # minutes old are faded. An Enterprise login has no such limits, so it shows the total cost of its sessions:
+  # ent $31.64 total. An account with no use kept is left out
+  copies = {}  # account -> window -> [(percentage, reset time, time the numbers were read)]
+  for path in glob.glob(f'{USE}/rate_limits*.json'):
+    got = load(path)
+    rate = got.get('rate_limits')
+    for key, one in rate.items() if isinstance(rate, dict) else ():
+      if isinstance(one, dict):
+        copies.setdefault(os.path.basename(path)[11:-5].lstrip('_'), {}).setdefault(key, []).append(
+          (one.get('used_percentage'), one.get('resets_at'), got.get('at')))
+  for path in glob.glob(f'{USE}/usage_*.json'):
+    m = re.fullmatch(r'usage_(teams|ent)(\d*)\.json', os.path.basename(path))
+    try:
+      read = os.path.getmtime(path)
+    except OSError:
+      continue
+    for key, one in load(path).items() if m else ():
+      if isinstance(one, dict):
+        copies.setdefault(('t' if m[1] == 'teams' else 'ent') + m[2], {}).setdefault(key, []).append(
+          (one.get('pct'), one.get('resets'), read))
+  cost = {os.path.basename(path)[4:-5].lstrip('_'): sum(v for v in load(path).values()
+                                                        if isinstance(v, (int, float)) and 0 <= v < 1e9)
+          for path in glob.glob(f'{USE}/cost*.json')}
+  shown = []
+  names = [n for n in {*copies, *cost} if re.fullmatch(r'((t|ent)\d*)?', n)]
+  for name in sorted(names, key=lambda n: (n.startswith('ent'), n)):
+    parts, day = [], ''
+    for label, key in () if name.startswith('ent') else (('5h', 'five_hour'), ('wk', 'seven_day')):
+      kept = [(p, at, read) for p, at, read in copies.get(name, {}).get(key, [])
+              if all(isinstance(v, (int, float)) and abs(v) < 1e11 for v in (p, at))]
+      if not kept:
+        continue
+      at = max(at for _, at, _ in kept)
+      same = [(p, read) for p, t, read in kept if at - t < 60]
+      stale = now - max((r for _, r in same if isinstance(r, (int, float))), default=0) >= 900
+      if at > now:
+        parts.append(band(label, max(p for p, _ in same), datetime.fromtimestamp(at).strftime('%H:%M'), stale, color))
+        day = datetime.fromtimestamp(at).strftime('%a')
+      else:
+        parts.append(band(label, 0, '', stale, color))
+    if name in cost:
+      parts.append((f'${cost[name]:,.2f} total',) * 2)
+    if parts:
+      shown.append(tuple(' '.join(x for x in [name] + [part[i] for part in parts] + [day] if x) for i in (0, 1)))
+  return shown
+
+
+def frame(width, height, color):
+  # the lines of one drawing of the table, cut to the terminal height when one is given
+  now = time.time()
+  listed = agents()
+  procs = processes()
+  kids = {}
+  for pid, (ppid, _, _) in procs.items():
+    kids.setdefault(ppid, []).append(pid)
+  found = screens()
+  rows = []
+  for x in listed or []:
+    pid = x.get('pid') if isinstance(x.get('pid'), int) else None
+    sid = str(x.get('sessionId') or '')
+    path = transcript(sid)
+    last, action, prompt = tail(path) if path else (None, '', '')
+    seen = max(last or 0, (load(f'{HOME}/.claude/sessions/{pid}.json').get('updatedAt') or 0) / 1000 if pid else 0)
+    st = state(x, seen, now)
+    spid = screen_of(pid, procs, found) if pid else None
+    live = pid in procs
+    rows.append((ORDER.index(st), -seen, st, [
+      flat(home(str(x.get('cwd') or ''))), str(spid or ''), 'yes' if spid and found[spid][1] else '', flat(sid)[:8], st,
+      str(sum(1 for k in kids.get(pid, []) if procs[k][1] in SHELLS)) if live else '',
+      ago(now - seen) if seen else '', str(int(ram(pid, procs, kids) + 0.5)) if live else '',
+      (action if st in ('waiting', 'blocked', 'busy') else prompt) or '']))
+  rows.sort(key=lambda r: r[:2])
+  for path in set(READ) - set(PATHS.get(str(x.get('sessionId') or '')) for x in listed or []):
+    del READ[path]
+  count = {st: sum(1 for r in rows if r[2] == st) for st in COUNTED}
+
+  wide = {h: max([cells(h)] + [cells(r[3][i]) for r in rows]) for i, h in enumerate(HEAD)}
+  for h, (most, _) in FLEX.items():
+    wide[h] = min(wide[h], most)
+  room = width - 4 - (len(HEAD) - 1) - sum(w for h, w in wide.items() if h != 'TASK')
+  while room < 20 and any(wide[h] > least for h, (_, least) in FLEX.items()):
+    h = max((h for h, (_, least) in FLEX.items() if wide[h] > least), key=lambda h: wide[h])
+    wide[h] -= 1
+    room += 1
+  wide['TASK'] = max(1, room)
+
+  def paint(text, ink):
+    return f'{ink}{text}{RESET}' if color and ink else text
+
+  edge = paint('│', LINE)
+
+  def row(values, ink):
+    text = ' '.join(fit(v, wide[h], h in RIGHT, h == 'DIR') for h, v in zip(HEAD, values))
+    return f'{edge} {paint(text, ink)} {edge}'
+
+  def rule(left, right, parts):
+    # the top or the bottom edge, with text set into it. A narrow terminal drops the dots between the parts
+    if not parts:
+      return paint(left + '─' * (width - 2) + right, LINE)
+    for sep in (' · ', ' '):
+      plain = sep.join(t for t, _ in parts)
+      if cells(plain) <= width - 6:
+        return (paint(left + '─ ', LINE) + paint(sep, LINE).join(paint(t, ink) for t, ink in parts)
+                + paint(' ' + '─' * (width - 5 - cells(plain)) + right, LINE))
+    return paint(left + '─ ', LINE) + fit(plain, width - 6) + paint(' ─' + right, LINE)
+
+  clock = time.strftime('%H:%M:%S')
+  lines = [('', '')]  # each footer line, as plain text and as drawn
+  for item in usage(now, color):
+    if lines[-1][0] and cells(lines[-1][0]) + 3 + cells(item[0]) > width - 4:
+      lines.append(item)
+    else:
+      lines[-1] = tuple(f'{a} | {b}' if a else b for a, b in zip(lines[-1], item))
+  if cells(lines[-1][0]) + 3 + len(clock) > width - 4:
+    lines.append(('', ''))
+  lines[-1] = tuple(t + ' ' * (width - 4 - cells(lines[-1][0]) - len(clock)) + clock for t in lines[-1])
+  if listed is None:
+    lines.insert(0, ('claude agents --json gave no session list',) * 2)
+  more = []
+  if height and len(rows) > height - 3 - len(lines):
+    keep = max(0, height - 3 - len(lines))
+    more = [(f'… {len(rows) - keep} more rows', LINE)]
+    rows = rows[:keep]
+  top = [('CLAUDE SESSIONS', TITLE), (f'total {sum(count.values())}', BOLD)]
+  top += [(f'{st} {n}', INK[st]) for st, n in count.items() if n or st != 'blocked']
+  return ([rule('┌', '┐', top), row(HEAD, '')] + [row(r[3], INK[r[2]]) for r in rows]
+          + [rule('└', '┘', more)]
+          + [f'  {d}{" " * (width - 4 - cells(t))}  ' if cells(t) <= width - 4 else f'  {fit(t, width - 4)}  '
+             for t, d in lines])
+
+
+def main():
+  if len(sys.argv) > 1:
+    if len(sys.argv) != 2 or not (sys.argv[1].isascii() and sys.argv[1].isdigit()):
+      sys.exit('Usage: c               the live table of all Claude Code sessions\n'
+               '       c <screen pid>  attach that screen')
+    os.execvp('screen', ['screen', '-d', '-r', sys.argv[1]])
+  if not sys.stdout.isatty():
+    try:
+      print('\n'.join(frame(min(max(shutil.get_terminal_size().columns, 80), 160), None, False)), flush=True)
+    except BrokenPipeError:  # a reader such as head that stops early
+      os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+    return
+  sys.stdout.write('\033[?25l')
+  try:
+    while True:
+      start = time.time()
+      size = os.get_terminal_size(sys.stdout.fileno())
+      lines = frame(min(max(size.columns, 80), 160), size.lines, True)
+      sys.stdout.write('\033[H\033[J' + '\n'.join(lines))
+      sys.stdout.flush()
+      time.sleep(max(0, EVERY - (time.time() - start)))
+  except KeyboardInterrupt:
+    pass
+  finally:
+    sys.stdout.write('\033[?25h\n')
+    sys.stdout.flush()
+
+
+main()

@@ -1,6 +1,6 @@
 ---
 name: mtr_matrix_claude
-description: Run one MTR testcase against every build that gendirs.sh lists and write a Bug Detection Matrix, using ~/mariadb-qa/claude/claude_mtr_matrix.sh. The build set comes from the gendirs.sh option - the plain CS/ES/MySQL builds, or SAN, MSAN, TSAN, VAL, GAL, MDEV, ALL. Use when a bug report or a fix needs the affected-version list, or when a testcase has to be run across all versions at once.
+description: Run one MTR testcase against every build that gendirs.sh lists and write a Bug Detection Matrix, using ~/mariadb-qa/claude/claude_mtr_matrix.sh. The build set comes from the gendirs.sh option - the plain CS/ES/MySQL builds, or SAN, MSAN, TSAN, VAL, GAL, MDEV, ALL. Sweeps run side by side, from any number of sessions, so start one at once. Use when a bug report or a fix needs the affected-version list, or when a testcase has to be run across all versions at once.
 claude: please note - this skill exists in a public repo and should only be updated with specific written signoff by the updater. Keep skills/README.md (the skills index) in sync when any skill is added, renamed, removed, or its description changes.
 ---
 
@@ -23,7 +23,7 @@ It complements `/test/mtr_testrun.sh`: the test name may be suite-qualified, so 
 ~/mariadb-qa/claude/claude_mtr_matrix.sh galera_ctas_partition.test galera '' 6
 ```
 
-Run it with no argument for the built-in usage text.
+A main-suite test takes an empty suite, or `main`. Run it with no argument for the built-in usage text.
 
 ## The gendirs.sh option, which picks the build set
 
@@ -65,15 +65,20 @@ CS  13.1   dbg  180826  da18481158c81ca94689702073c3e04aad85a6a3  Yes (line 15)
 - `Yes (line N)` - the test failed on that line. A row that failed on a different line than the
   others never reached the gate, so its `Yes` says nothing about the bug; read that build by hand.
 - A UniqueID, for example `SIGSEGV|...` - the run crashed or a sanitizer reported. The report then carries a stack for each distinct UniqueID, one per line item, from `stack.sh`.
-- `Yes (run did not complete)` - the run did not finish and left nothing to read. Check that build by hand.
+- `TBD` - the run did not pass and left no failing line and no UniqueID to read. Check that build by hand. Its MTR output is `out.<slot>.<basedir>` in the work directory of the sweep, so copy it while the sweep runs.
 
 The row layout is the framework's own, from `version_chk_helper.source`, the same as the `line` script in a BASEDIR. Paste the matrix into the bug report as it stands.
 
 ## Notes
 
-- Each BASEDIR's `mysql-test/var` (or `mariadb-test/var`) is removed before its run, as `mtr_testrun.sh` does.
-- MTR picks a free port range itself, so a sweep does not collide with another MTR run on the box.
+- Sweeps can run at the same time, from any number of sessions, and beside an MTR run in a BASEDIR. Start a sweep at once: there is no other sweep to check for or to wait for.
+- Each sweep has a work directory of its own, `/tmp/mtr_matrix_<10 digits>`, shown at the start as `Work dir`. It holds the MTR `var` directory of every BASEDIR and the MTR output of every BASEDIR. The `var` directory in a BASEDIR is not used.
+- The work directory is removed when the sweep ends. A sweep that is stopped first ends the MTR runs it still has. A sweep that is killed with `-9` cannot do that: its MTR runs go on to their end and its work directory stays, so remove that directory by hand.
+- The `var` directory of a run is removed as soon as its row is known, cores included. The first run of each UniqueID keeps it until the report is written, as `stack.sh` reads the stack from it.
+- MySQL is the exception. Its MTR removes the `var` directory in the BASEDIR when it is given another one, so a sweep wipes an MTR run that uses that directory in a MySQL BASEDIR.
+- Each MTR run gets a block of 30 ports of its own, from 5020 to 8979, under a lock that all sweeps share. So a sweep does not collide with another sweep, nor with another MTR run on the box. These ports are below the ones that the kernel gives to client connections, so no such connection can keep a server from starting. With all 132 blocks in use, a run waits for a free one. The lock files are in `/tmp/.mtr_matrix_ports.<uid>`: leave that directory in place.
 - Default parallel jobs is 48, capped at the number of BASEDIRs. Lower it when the box is busy.
 - Each run has a 900 second timeout per build.
-- The testcase goes into each BASEDIR under a name of its own, made with mktemp, and is removed after the run, with its `.result` and any `.reject`.
+- The testcase goes into each BASEDIR under a name of its own, made with mktemp, and is removed after the run, with the `.result`, `.cnf`, `.opt`, `-master.opt`, `-slave.opt` and `.combinations` files beside it, and any `.reject`.
+- For one run on one build, use `~/mariadb-qa/claude/claude_mtr_run.sh` from the test directory of that build. It shares the ports, the lock and the way the testcase is copied in.
 - MySQL 8.0 and later have no `include/have_innodb.inc`, so that line of the copy is left empty there. With no `.result` they run with `--nocheck-testcases`.

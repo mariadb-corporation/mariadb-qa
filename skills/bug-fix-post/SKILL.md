@@ -271,14 +271,18 @@ bytes, so the binary you tested is the one the diff describes.
   the test body passed. Put it in the plugin's own suite instead, copy the setup and
   teardown from a neighbouring test there, and name it after the ticket. For Spider that
   is `storage/spider/mysql-test/spider/bugfix/t/mdev_<number>.test`, and in a basedir the
-  suite sits under `mysql-test/plugin/spider/spider/`, so it runs as
-  `./mtr spider/bugfix.mdev_<number>`.
+  suite sits under `mysql-test/plugin/spider/spider/`, so `claude_mtr_run.sh` runs it as
+  `spider/bugfix.mdev_<number>`.
 
 #### The four gates
 
 The test that goes in the ticket comment is the one that went through these gates, byte
-for byte. Put every ticket testcase in one MTR test, copy the `.test` into both
-basedirs, and run all four. Verify it in the main suite as `main/test_claude`.
+for byte. Put every ticket testcase in one MTR test, copy the `.test` into `main/` of both
+basedirs under a name of this ticket, and run all four with
+`~/mariadb-qa/claude/claude_mtr_run.sh` and that name, from the test directory. The script gives
+MTR a var directory and ports of its own. Pick a name that no test of the build has, never a
+shared one such as `test_claude`, and short enough that each gate line fits in 80 characters.
+The copies stay until the comment is posted, for gate 3, then remove them.
 
 Never use a `.result` file. Do not record one, do not copy one, do not gate on one, do not
 deliver one. MTR runs a test without one and prints its output, so the `--die` gates in
@@ -292,11 +296,11 @@ fixed tree.
    MTR summary read to the end.
 3. Same test on both sides. Diff the `.test` between the two basedirs. It must be empty.
    Without this a silent copy failure reads as a fix, and a comment that shows a test
-   other than the one that ran proves nothing.
+   other than the one that ran proves nothing. Gate 3 is inactive at the moment.
 
 ```
-diff <baseline basedir>/mysql-test/main/test_claude.test \
-     <patched basedir>/mysql-test/main/test_claude.test
+diff <baseline basedir>/mysql-test/main/<name>.test \
+     <patched basedir>/mysql-test/main/<name>.test
 ```
 
 4. Same base on both sides. The baseline and the patched build must come from the same
@@ -444,17 +448,17 @@ never on `\` lines: a space the copy adds after a `\` breaks the command.
 ```bash
 # Original (gate 1, must fail):
 S=<baseline basedir>
-cd $S/mysql-test && ./mtr main.test_claude
+cd $S/mysql-test && ~/mariadb-qa/claude/claude_mtr_run.sh main.<name>
 
 # Fixed (gate 2, must pass):
 F=<patched basedir>
-cd $F/mysql-test && ./mtr main.test_claude
+cd $F/mysql-test && ~/mariadb-qa/claude/claude_mtr_run.sh main.<name>
 L="<the relevant tests>"
-cd $F/mysql-test && ./mtr --parallel=<n> --force $L
-cd $F/mysql-test && ./mtr --parallel=<n> --force --ps-protocol $L
+~/mariadb-qa/claude/claude_mtr_run.sh --parallel=<n> --force $L
+~/mariadb-qa/claude/claude_mtr_run.sh --parallel=<n> --force --ps-protocol $L
 
 # Diff (gate 3, must be empty):
-T=mysql-test/main/test_claude.test
+T=mysql-test/main/<name>.test
 diff <baseline basedir>/$T \
      <patched basedir>/$T
 
@@ -470,23 +474,23 @@ echo "$SERVER_VERSION $SOURCE_CODE_REV"
 The test directory is `mariadb-test` on 11.4 and newer and `mysql-test` on 10.11, so use the
 one the basedir has.
 
-Under each `./mtr` command, quote the line that decides its verdict as a `#` comment, as it
+Under each run command, quote the line that decides its verdict as a `#` comment, as it
 came out: the `--die` text or `Completed: All 1 tests were successful.` for gates 1 and 2,
 the summary line for a regression run. Under gate 4, one `#` line with the version and the
 revision. A quoted line longer than 80 characters goes over two `#` lines.
 
 For a suite test, the path is `mysql-test/suite/<suite>/t/<test>.test`. A galera test needs
 `WSREP_PROVIDER` set, and in a command block handed to the user it goes on its own line, with
-`export`, never as an inline prefix on the `./mtr` line:
+`export`, never as an inline prefix on the run line:
 
 ```bash
 cd <basedir>/mysql-test
 export WSREP_PROVIDER=<provider .so>
-./mtr galera.<test>
+~/mariadb-qa/claude/claude_mtr_run.sh galera.<test>
 ```
 
 A long inline-prefix line wraps in the terminal, and the pasted second line then reads as a
-plain shell assignment, which `./mtr` does not inherit. The run reports
+plain shell assignment, which the run does not inherit. The run reports
 `[ skipped ]  No wsrep provider library`, and a skip reads as a clean pass. Check the run said
 `[ fail ]` or `[ pass ]` and not `[ skipped ]`.
 
@@ -686,8 +690,10 @@ When a matrix is genuinely wanted, drive it from `./gendirs.sh` (or `./gendirs.s
 prove the testcase actually detects the bug first. For a test that lives in a suite rather
 than `main`, use `~/mariadb-qa/claude/claude_mtr_matrix.sh <test> <suite>` instead:
 `mtr_testrun.sh` calls `./mtr <bare test name>`, which never selects a suite test, so every
-row reads clean. A test that passes on a broken build
-reports every version as clean.
+row reads clean. Use `claude_mtr_matrix.sh` as well while another session runs MTR: it keeps
+its `var` directories in a work directory of its own and has ports of its own, so sweeps run
+side by side, where `mtr_testrun.sh` removes `var/` in every basedir. A test that passes on a
+broken build reports every version as clean.
 
 Check first whether the `eb` file already exists and is tracked. When it does, add only
 what is missing. Do not restyle what is there, even when the house style differs from

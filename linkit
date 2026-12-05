@@ -236,7 +236,7 @@ echo "
 alias a='./all'      # Start kill>wipe>start>cl in current BASEDIR
 alias all='./all'    # Idem
 alias cl='${HOME}/cl &'    # Run ${HOME}/mariadb-qa/pquery-clean-known.sh for the current (pquery) workdir, in background (it is slow)
-alias c='cat '       # cat (display) a file (pass file name)
+alias c='${HOME}/c'        # Claude Code sessions: live table of all sessions, redrawn every 5s; 'c <screen pid>' attaches that screen
 alias k='clear'      # Clear screen
 alias ck='cd ${HOME};clear'   # Clear screen and jump to homedir
 alias crt='${HOME}/crt'    # Changes to /data and shows all current runs (according to /data/results.list i.e. 'vr') testcases

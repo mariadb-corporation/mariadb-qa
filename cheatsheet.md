@@ -274,6 +274,7 @@ Confirm the bad endpoint reproduces first. Narrow the range using the old builds
 | `sren <old> <new>` | Rename a screen. Old can be part of the name, or the PID |
 | `sg <text>` | List screens matching a pattern |
 | `sc` | Am I inside a screen, and in which window |
+| `c` | Live table of all Claude Code sessions, redrawn every 5 seconds. `c <screen pid>` attaches the screen of one |
 
 | Prefix | Owner |
 |---|---|

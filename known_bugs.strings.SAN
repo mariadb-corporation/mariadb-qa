@@ -22,6 +22,9 @@ LSAN|memory leak|mysys/my_malloc.c|malloc|my_malloc|alloc_root|memdup_root  ## M
 #LSAN|memory leak|mysys/my_malloc.c|malloc|my_malloc|get_new_start_alter_info|Query_log_event::handle_split_alter_query_log_event                                               ## MDEV-37770 (needs testcase)
 
 ##### CURRENT BUGS (Search key: Mac) #####
+UBSAN|member call on null pointer of type 'THD'|sql/table.cc|TABLE::verify_constraints|copy_data_between_tables|mysql_alter_table|Sql_cmd_alter_table::execute                 ## MDEV-42884
+UBSAN|member access within null pointer of type 'THD'|sql/sql_class.h|handler::increment_statistics|handler::ha_write_row|copy_data_between_tables|mysql_alter_table           ## MDEV-42884
+ASAN|heap-use-after-free|sql/log_event_server.cc|Query_log_event::handle_split_alter_query_log_event|Query_log_event::do_apply_event|Log_event::apply_event|apply_event_and_update_pos_apply ## MDEV-42861
 UBSAN|member access within null pointer of type 'partition_element'|sql/ha_partition.cc|ha_partition::create_handler_file|ha_partition::re_create_par_file|ha_partition::get_from_handler_file|ha_partition::initialize_partition ## MDEV-42767
 ASAN|use-after-poison|sql/ha_partition.cc|ha_partition::create_handlers|ha_partition::setup_engine_array|ha_partition::get_from_handler_file|ha_partition::initialize_partition ## MDEV-42767
 MSAN|use-of-uninitialized-value|sql/ha_partition.cc|ha_partition::handle_ordered_next|handler::ha_index_next|mysql_ha_read|mysql_execute_command                               ## MDEV-42761

@@ -1,0 +1,7 @@
+CREATE TABLE t1 (y YEAR, KEY (y));
+INSERT INTO t1 VALUES (0), (2000);
+CREATE TABLE t2 (v VARCHAR(10));
+INSERT INTO t2 VALUES ('0');
+SELECT COUNT(*) FROM t2 JOIN t1 ON t1.y = t2.v;
+#CLI: 0; expected 1 (as with IGNORE INDEX (y))
+#ERR: - (no error)

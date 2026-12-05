@@ -22,7 +22,7 @@ The status bar and the session meter are part of mariadb-qa. They also work with
 | Account | `t1` | The account in use, when you swap logins with [claude_accounts.md](claude_accounts.md): `t1` for `~/claude_teams1`, `ent` for `~/claude_ent`. |
 | | `t1 (t2: 5h:30% wk:20%)` | With two or more Teams logins saved, the last known use of the 5-hour and weekly limits of the other ones. The use of each login is kept while a session uses it, and read with its saved login while that login is valid. A limit past its reset time shows 0%. |
 
-The other status bar, `claude_statusline.py`, shows the cost of the session in the place of the usage bands, such as `$1.23`.
+The other status bar, `claude_statusline.py`, shows the cost of the session in the place of the usage bands, such as `$1.23`. After a swap from a Teams login, the cost counts from the swap on.
 
 ## Install with Claude Code
 
@@ -185,7 +185,8 @@ The meter and `claude_statusline.py` send nothing anywhere. `claude_statusline_t
 | `~/.cache/claude-session-meter/` | The counts of the meter for each session. No message text. |
 | `/tmp/.claude_tokens_io.*` | The token counts of each session. |
 | `/tmp/.claude_session_ids.*` | The session id of each Claude Code process. |
-| `~/.cache/claude-statusline/` | The last known use of each Teams login saved by claude_accounts.md. `claude_statusline_teams.py` only. |
+| `/tmp/.claude_cost.*` | The part of the cost of each session that was spent on a Teams login. |
+| `~/.cache/claude-statusline/` | The last known 5-hour and weekly use of each account, and the cost of each session as `claude_statusline.py` shows it, for `c` in mariadb-qa. `claude_statusline_teams.py` also keeps the use of each Teams login saved by claude_accounts.md. |
 | `/tmp/.claude_usage_teams.*`, `/tmp/.claude_limits_teams.*`, `/tmp/.claude_usage_other.*` | The usage numbers. `claude_statusline_teams.py` only. |
 
 ## Update and remove

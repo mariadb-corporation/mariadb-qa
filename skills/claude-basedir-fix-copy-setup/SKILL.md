@@ -1,6 +1,6 @@
 ---
 name: claude-basedir-fix-copy-setup
-description: Copy a built MariaDB basedir from /test to /tmp and re-run ~/st to rebake path-baked helpers (start, anc, cl, test, kill, wipe, mtra, init_empty_port.sh, gencerts.sh), giving Claude its own standalone server for Claude Code based tests, evaluations, bug reproduction, and fix verification - without touching the canonical /test basedir. Drive the copy only via its standard baked helpers (~/st then ./anc / ./cl / ./test / ./mtr[a] / ./kill), never a hand-rolled mariadbd. This skill copies, it does not build. A plain MTR run does NOT need this - drop the .test/.result under a new name into /test/<basedir>/mariadb-test/main and run ./mtr in place.
+description: Copy a built MariaDB basedir from /test to /tmp and re-run ~/st to rebake path-baked helpers (start, anc, cl, test, kill, wipe, mtra, init_empty_port.sh, gencerts.sh), giving Claude its own standalone server for Claude Code based tests, evaluations, bug reproduction, and fix verification - without touching the canonical /test basedir. Drive the copy only via its standard baked helpers (~/st then ./anc / ./cl / ./test / ./mtr[a] / ./kill), never a hand-rolled mariadbd. This skill copies, it does not build. An MTR run does NOT need this - run it in the /test basedir with ~/mariadb-qa/claude/claude_mtr_run.sh, which gives MTR a test copy, a var directory and ports of its own. One MTR testcase on every build does not need it either - use mtr_matrix_claude.
 claude: please note - this skill exists in a public repo and should only be updated with specific written signoff by the updater. Keep skills/README.md (the skills index) in sync when any skill is added, renamed, removed, or its description changes.
 ---
 
@@ -14,16 +14,17 @@ Copies a BUILT MariaDB basedir from `/test` to `/tmp` and re-runs `~/st` to reba
 - For building a light patched fix binary in `/tmp` and capturing `fix.diff`, see `build-fix-diff` instead.
 - For the full multi-version fix-verification loop, see `verify-fix` instead.
 
-## When you do NOT need this (plain MTR run)
+## When you do NOT need this (MTR run)
 
-A pure MTR run does not need a copy or `~/st`. MTR manages its own vardir and does not disturb the server data, so drop the test under a new name straight into the canonical basedir's suite and run it in place:
+An MTR run needs no copy and no `~/st`. Run it in the `/test` basedir with `~/mariadb-qa/claude/claude_mtr_run.sh`, from its test directory. The script copies the test in under a name of its own and removes it after the run, and gives MTR a var directory in `/tmp/mtr_run_<10 digits>` and ports of its own, so it needs no check that the basedir is free:
 
 ```
-cp <dir>/<testname>.{test,result} /test/<basedir>/mariadb-test/main/   # mysql-test/main on 10.6 / 10.11
-cd /test/<basedir>/mariadb-test && ./mtr <testname>      # ./mtra for sanitiser builds
+cd /test/<basedir>/mariadb-test && ~/mariadb-qa/claude/claude_mtr_run.sh <dir>/<testname>.test   # mysql-test on 10.6 / 10.11
 ```
 
-Clean up the copied `main/<testname>.*` afterwards. Use this skill only when you need a standalone SERVER - `./anc` / `./start`, CLI probing, running an `in.sql` testcase, or an ad-hoc script.
+It runs `./mtra` on a sanitiser build, else `./mtr`. `KEEP=1` keeps the var directory for `~/t`, `~/tt` and `~/stack`: the last two output lines give it and its `rm -rf` line. The `mtr_testcase` skill, under "Verify in place", has the rest. A matrix sweep (the `mtr_matrix_claude` skill) shares the ports and runs beside it.
+
+Use this skill only when you need a standalone SERVER - `./anc` / `./start`, CLI probing, running an `in.sql` testcase, or an ad-hoc script.
 
 ## Inputs
 
@@ -74,9 +75,7 @@ If not provided, ask the user.
 
    ```
    TESTDIR="mariadb-test"; [ ! -d "$TESTDIR" ] && TESTDIR="mysql-test"
-   cp <dir>/<testname>.{test,result} "$TESTDIR/main/"
-   cd "$TESTDIR"
-   ./mtra <testname>    # for sanitiser builds; ./mtr otherwise
+   cd "$TESTDIR" && ~/mariadb-qa/claude/claude_mtr_run.sh <dir>/<testname>.test   # it runs ./mtra on sanitiser builds
    ```
 
 5. Cleanup when done:
@@ -95,7 +94,9 @@ If not provided, ask the user.
 
 ## Version sweep
 
-To run one testcase across several builds (e.g. an affected-version sweep), copy each `/test` basedir to `/tmp` in turn, `~/st`, run, record, then `rm -rf` before the next. `verify-fix` automates this.
+To run one MTR testcase on every build (e.g. an affected-version sweep), use the `mtr_matrix_claude` skill (`~/mariadb-qa/claude/claude_mtr_matrix.sh`). It needs no copy: it runs the `/test` builds at the same time, with its `var` directories in a work directory of its own and ports of its own. So start it at once, also while other sweeps or other MTR runs are active.
+
+For a CLI testcase or a server run, copy each basedir to `/tmp` in turn, `~/st`, run, record, then `rm -rf` before the next. An MTR test on a build that `gendirs.sh` does not list needs no copy: run `claude_mtr_run.sh` in that build, as `verify-fix` does.
 
 ## Why /tmp
 
@@ -120,7 +121,8 @@ Every per-basedir helper bakes the basedir's absolute path into `--basedir=`, `-
 
 ## Notes
 
-- A plain MTR run needs no copy - run it in place in `/test/<basedir>/mariadb-test`.
+- An MTR run needs no copy - run it in `/test/<basedir>/mariadb-test` with `claude_mtr_run.sh`.
+- `Address already in use` at server start in a plain `./mtr` run is a port clash, not a result of the test: a client connection held a port that MTR picked. `claude_mtr_run.sh` and a matrix sweep have ports of their own, below those of client connections, and do not get it.
 - Drive the server only via baked helpers (`./anc` / `./cl` / `./test` / `./mtr[a]`); never hand-roll `./bin/mariadbd --socket=...` plus a guessed `./bin/mariadb -S ...`.
 - Sanitiser basedirs (`UBASAN_*`, `MSAN_*`, `TSAN_*`) need `./mtra` (applies suppressions), not `./mtr`.
 - Do not run experiments directly in `gendirs.sh`-listed basedirs; copy to `/tmp` first.

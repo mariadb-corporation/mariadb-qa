@@ -1,0 +1,12 @@
+CREATE TABLE t (c1 DOUBLE);
+INSERT INTO t VALUES (0.0001);
+SELECT -f2 AS f1 FROM (SELECT (BINARY c1) AS f2 FROM t) AS t1;
+SELECT -f2 AS f1 FROM (SELECT DISTINCT (BINARY c1) AS f2 FROM t) AS t1;
+#CLI: the first SELECT gives -0.; expected -0.0001, as the second SELECT gives
+#ERR: - (no error)
+
+CREATE TABLE t1 (s VARCHAR(10));
+INSERT INTO t1 VALUES ('1.49'),('1.51');
+SELECT COUNT(*) FROM t1 WHERE CAST(s AS CHAR) = 1.5;
+#CLI: 2; expected 0
+#ERR: - (no error)

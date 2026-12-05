@@ -6,12 +6,16 @@
 # is not in that JSON. It is read from GET /api/oauth/usage by a detached background
 # copy of this script and cached. That call spends no tokens, and it is paced because
 # the endpoint is rate limited.
+# Each render keeps the 5h and weekly numbers per account in ~/.cache/claude-statusline,
+# for c, the session list in mariadb-qa
 # With two or more Teams logins saved by claude_accounts.md, the 5h and weekly use of
 # the other ones follows the account, as in t1 (t2: 5h:30% wk:20%). Each read of that
 # endpoint keeps the use of its login in ~/.cache/claude-statusline, and a login that
 # no session uses is read with its newest copy while its access is valid. So the last
 # known use always shows, also after a restart, and a window past its reset shows 0%.
 # The use kept per login also keeps another login's numbers out of the bands after a swap
+# Each render notes the part of the session cost spent on Teams, so after a swap to another
+# login, claude_statusline.py shows the cost from the swap on
 # Install in ~/.claude/settings.json:
 #   "statusLine": { "type": "command", "refreshInterval": 30,
 #                   "command": "python3 ~/mariadb-qa/claude_statusline_teams.py" }
@@ -325,6 +329,48 @@ def account():
   return ('t' if m[1] == 'teams' else 'ent') + m[2] if m else ''
 
 
+def keep(login, rate, transcript):
+  # the 5h and weekly use in this render, kept per account for c, the session list in mariadb-qa. The numbers
+  # came with the last reply of the session, so the copy from the newest reply stays. A reply from before the
+  # login last changed, by a swap or a renewal, can be from another login, so it is not kept
+  if not isinstance(rate, dict) or not rate or not transcript:
+    return
+  path = f"{USE}/rate_limits{'_' + login if login else ''}.json"
+  try:
+    at = os.path.getmtime(transcript)
+    if at < (os.path.getmtime(CREDS) if os.path.exists(CREDS) else 0) or at < (load(path).get('at') or 0):
+      return
+    os.makedirs(USE, mode=0o700, exist_ok=True)
+    tmp = f'{path}.{os.getpid()}.tmp'
+    with open(tmp, 'w') as f:
+      json.dump({'at': at, 'rate_limits': rate}, f)
+    os.replace(tmp, path)
+  except OSError:
+    pass
+
+
+def teams_cost(session, cost, team):
+  # the part of the session cost spent on a Teams login, kept for each claude process, as each one counts its own
+  # cost. The cost added since the last render goes to the login that render was on, so after a swap from a Teams
+  # login claude_statusline.py shows the cost from the swap on. A cost lower than the last one starts the count over
+  p = claude_pid()
+  path = f"/tmp/.claude_cost.{os.getuid()}.{session[:8]}{f'.{p}' if p else ''}.json"
+  last = load(path)
+  if cost < (last.get('cost') or 0):
+    last = {}
+  part = last.get('teams') or 0
+  if last.get('team', team):
+    part += cost - (last.get('cost') or 0)
+  try:
+    tmp = f'{path}.{os.getpid()}.tmp'
+    with open(tmp, 'w') as f:
+      json.dump({'cost': cost, 'teams': part, 'team': team}, f)
+    os.replace(tmp, path)
+  except OSError:
+    pass
+  return part
+
+
 def teams(login):
   # for a session on one of two or more Teams logins saved by claude_accounts.md: the name its login is saved
   # under, and the names of the others, as ('teams1', ['teams2']). Else ('', [])
@@ -618,9 +664,14 @@ if os.path.exists(meter):
   if said:
     parts.append(f'{LINE}{said}{RESET}')
 
+cost = (data.get('cost') or {}).get('total_cost_usd')
+if session_id and cost is not None:
+  teams_cost(session_id, cost, True)
+
 bands = []
 days = []
 login = account()
+keep(login, data.get('rate_limits'), data.get('transcript_path'))
 rate = ours(limits(data.get('rate_limits') or {}), login)
 for label, key in LIMITS:
   limit = rate.get(key)

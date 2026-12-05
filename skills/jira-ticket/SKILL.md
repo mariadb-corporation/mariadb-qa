@@ -38,7 +38,7 @@ Verify with `~/jira --whoami`.
 ## Hard rules (read first)
 
 - NEVER submit before explicit user approval of `log_jira_ticket.txt` (step 8).
-- **Never run MTR in a `/test` basedir.** An MTR run drops and recreates `mariadb-test/var/` in the basedir it runs in, so it destroys the cores and error logs an earlier run left there, the ones this report is built from included. Copy the basedir to `/tmp` and run there, from the first run onwards - see step 6 for the copy commands.
+- **Run MTR through `~/mariadb-qa/claude/claude_mtr_run.sh`, never a plain `./mtr` in a `/test` basedir.** A plain run drops and recreates `mariadb-test/var/` in the basedir it runs in, so it destroys the cores and error logs an earlier run left there, the ones this report is built from included. The script runs in the build with a var directory, ports and a test copy of its own, so no `/tmp` copy is needed - see step 6.
 - **Never hand-roll. Use the framework tool for every step.** This skill is a sequence of framework tool calls, not a place to write new tooling. Concretely: the repro cycle is `./all_no_cl` + `./test` + `~/t` (and `./multirun_loop` when a loop is needed) - no wrapper, driver, or batch script around them, and no reading the error log as a stand-in for a UniqueID; the stack is `~/stack` (it also runs inside `mariadb-test`/`mysql-test` dirs); the report body is `~/b` (`~/bs`/`~/br`/`~/bm`/`~/bt`); the prettified testcase is `~/tcp`; the UniqueID and dedup URLs are `~/t`/`~/tt`; filing, commenting, linking and version edits are `~/jira`. Take each tool's output as emitted: never trim, re-indent, re-title, retype, or reassemble a stack or report block by hand, and never reconstruct one from memory. If a step seems to need something the tools do not provide, say so and ask - do not build it. There is NO exception for the sanitizer block: `~/stack` emits the assert block plus exactly ONE stack, each already wrapped in its own `{noformat:title=<version banner>}`. **A *SAN or Valgrind report wins over the core backtrace** - on a sanitizer build you get the sanitizer block and no gdb output, because that backtrace usually shows only the abort path and not the offending code. Never post two stacks for one bug. So never hand-assemble a stack or a sanitizer block out of `log/master.err`, and never build a `{noformat:title=...}` line yourself from `~/myver`. `~/stack` needs no core for the sanitizer block - a UBSAN runtime error that does not abort is still emitted. It covers UBSAN, ASAN, MSAN, TSAN and Valgrind. Version coverage goes in the Affects and Affects ES fields (step 7). The body carries no Bug Detection Matrix, no version list and no build count such as "all 21 builds, debug and optimized": those builds are local, so a count tells the reader nothing. Run the matrix anyway. It fills the version fields, and it stays in the trial dir as evidence. A comment on a ticket somebody else filed names the versions in one sentence (step 3).
 - **A CLOSED ticket is NEVER reopened.** If a closed/fixed bug still reproduces - an incomplete fix, a missed variant, a regression - that is a NEW bug: file it in the standard format (full `~/b` body, testcase, stacks, matrix, derived fields) and link it to the old one as `Relates` (step 10). Do NOT comment asking for a reopen, do NOT add Affects/Fix versions to the closed ticket, and do NOT treat "the fix is incomplete" as a reason to keep the discussion on the old ticket. Reference the old key in the new ticket's description AND create the actual Jira issue link - both are required, the description mention alone is not enough: `~/jira --link MDEV-<new> --relates MDEV-<closed>` (step 10), verified afterwards via `GET /issue/MDEV-<new>?fields=issuelinks`. Commenting on the closed ticket is only for a pure cross-reference once the new key exists.
 - Dedup EARLY (step 3, before `~/b`/MTR), because it decides WHICH deliverable you build - a new ticket, or a comment plus a version-field edit on the existing one. It does not decide WHETHER you build one. A duplicate still needs the reduced testcase, the verified MTR and the matrix, because the comment and the Affects edit are both read off them.
@@ -250,7 +250,7 @@ Likely cause: a change between CS X.Y.A and X.Y.B, in the range <full SHA>..<ful
 {noformat}
 ```
 
-When MySQL does not have the feature, say so in one sentence. The same values set the `upstream-X.Y` labels (step 7). For a crash, the MySQL rows of the matrix set them.
+When MySQL does not have the feature, or gives no result to compare, leave MySQL out. The same values set the `upstream-X.Y` labels (step 7). For a crash, the MySQL rows of the matrix set them.
 
 **Gate:** a well-formed report with a real stack (not "DID NOT CRASH") and a Bug Detection Matrix that shows the bug present in at least one row.
 
@@ -299,7 +299,7 @@ Every report needs an MTR testcase alongside the CLI one. If the exact CLI SQL r
 - Server options: a `# mysqld options required for replay: <opt>` header becomes inline `SET` where possible (`--sql_mode=` -> `SET sql_mode='';`), else a `<name>.opt`/`.cnf`, `--mysqld=--<opt>`, or `$restart_parameters`.
 - One SQL statement per line. Plain `test` db is fine for a functional crash repro.
 
-Reproduce the SAME failure as the CLI testcase (fail / inverse gate): a crash kills the server; an error-message bug is gated with `--error`. Do NOT `--record` buggy output. Drop `<name>.test` into the reproducing dbg basedir's `mariadb-test/main/` and run `./mtr <name>` there.
+Reproduce the SAME failure as the CLI testcase (fail / inverse gate): a crash kills the server; an error-message bug is gated with `--error`. Do NOT `--record` buggy output. Run it on the reproducing dbg basedir: `cd <basedir>/mariadb-test && KEEP=1 ~/mariadb-qa/claude/claude_mtr_run.sh <path>/<name>.test`.
 
 #### The four gates
 
@@ -307,9 +307,25 @@ Gate 1 is part of every filing. A proposed fix is optional. When one is made, bu
 it with these four gates, and draft `comment_fix.txt` (step 8a) before the overview goes out.
 When no fix holds after three tries, say so in the bottom line of the overview.
 
-Put every testcase in one MTR test, name it `test_claude`, copy the `.test` into both
-basedirs, and run all four gates in this order. The test that goes in the report is the one
-that went through the gates, byte for byte.
+With no fix, gate 1 runs the test from its own file, so nothing stays in the build. `T=` holds
+its full path, on more `T=$T/<rest>` lines, split at a `/`, when it does not fit in 80
+characters:
+
+```bash
+# Original (gate 1, must fail):
+S=<affected basedir>
+T=<full path of the .test>
+cd $S/mariadb-test && ~/mariadb-qa/claude/claude_mtr_run.sh $T
+# main.<name>_<6 characters>               [ fail ]
+# <the --die text, or the assert or signal of a crash>
+```
+
+With a fix, put every testcase in one MTR test, copy the `.test` into `main/` of both basedirs
+under a name of this bug, and run all four gates in this order, with `claude_mtr_run.sh` and
+that name. Pick a name that no test of the build has, never a shared one such as `test_claude`,
+and short enough that each gate line fits in 80 characters. The copies stay until the filing,
+for gate 3, then remove them. The test that goes in the report is the one that went through the
+gates, byte for byte.
 
 1. Original must fail. The test on the affected build has to fail there, on the symptom the
    report describes: the stack, the error, the wrong result, the hang. A pass here means the
@@ -319,7 +335,7 @@ that went through the gates, byte for byte.
    check, so the last line alone is not the verdict.
 3. Same test on both sides. Diff the `.test` between the two basedirs; it must be empty.
    Without this a silent copy failure reads as a pass, and a block showing a test other than
-   the one that ran proves nothing.
+   the one that ran proves nothing. Gate 3 is inactive at the moment.
 4. Same base on both sides. Gate 2 runs on the build you patched, so both builds must come
    from the same source, differing only by `fix.diff`. The
    version string alone does not settle it: two basedirs can both say `11.8.9-6` and be
@@ -398,22 +414,22 @@ lines: a space the copy adds after a `\` breaks the command.
 ```bash
 # Original (gate 1, must fail):
 S=<affected basedir>
-cd $S/mariadb-test && ./mtr main.test_claude
-# main.test_claude                         [ fail ]
+cd $S/mariadb-test && ~/mariadb-qa/claude/claude_mtr_run.sh main.<name>
+# main.<name>                              [ fail ]
 # <the --die text, or the assert or signal of a crash>
 
 # Fixed (gate 2, must pass):
 F=<patched basedir>
-cd $F/mariadb-test && ./mtr main.test_claude
-# main.test_claude                         [ pass ]
+cd $F/mariadb-test && ~/mariadb-qa/claude/claude_mtr_run.sh main.<name>
+# main.<name>                              [ pass ]
 L="main.<test> main.<test> <suite>.<test>"
-cd $F/mariadb-test && ./mtr --parallel=8 --force $L
+~/mariadb-qa/claude/claude_mtr_run.sh --parallel=8 --force $L
 # Completed: All 3 tests were successful.
-cd $F/mariadb-test && ./mtr --parallel=8 --force --ps-protocol $L
+~/mariadb-qa/claude/claude_mtr_run.sh --parallel=8 --force --ps-protocol $L
 # Completed: All 3 tests were successful.
 
 # Diff (gate 3, must be empty):
-T=mariadb-test/main/test_claude.test
+T=mariadb-test/main/<name>.test
 diff <affected basedir>/$T \
      <patched basedir>/$T
 # (no output)
@@ -433,7 +449,7 @@ In the reply, the result of each command goes on `#` lines right under it, so th
 show green: the `[ fail ]` line with the failure text, the `[ pass ]` line, the `Completed:`
 line of each regression run, `(no output)` for gate 3, and the version line of each side for
 gate 4. Gate 2 also runs a handful of existing tests of the area, once as they are and once
-with `--ps-protocol`, with the test names on the `./mtr` lines.
+with `--ps-protocol`, with the test names in `L`.
 
 The test directory is `mariadb-test` on 11.4 and newer and `mysql-test` on 10.11, so use the
 one the basedir has.
@@ -457,16 +473,17 @@ something at that rate.
 
 For a suite test the path is `mariadb-test/suite/<suite>/t/<test>.test`. A galera test needs
 `WSREP_PROVIDER` set, and in a command block handed to the user it goes on its own line, with
-`export`, never as an inline prefix on the `./mtr` line:
+`export`, never as an inline prefix on the run line:
 
 ```bash
 cd <basedir>/mariadb-test
 export WSREP_PROVIDER=<provider .so>
-./mtr galera.<test>
+SUITE=galera ~/mariadb-qa/claude/claude_mtr_run.sh <path>/<test>.test
 ```
 
 A long inline-prefix line wraps in the terminal, and the pasted second line then reads as a
-plain shell assignment, which `./mtr` does not inherit. The run reports
+plain shell assignment, which the run does not inherit. `SUITE=` is the exception: it stays a
+prefix, as an exported `SUITE` would send each later run to that suite. The run reports
 `[ skipped ]  No wsrep provider library`, and a skip reads as a clean pass. Check the run said
 `[ fail ]` or `[ pass ]` and not `[ skipped ]`.
 
@@ -478,7 +495,9 @@ bug. Once the ticket or comment is posted, later replies leave the block out as 
 
 Never a `.result` file: do not record one, do not gate on one, do not deliver one.
 
-**Run on your own copy of the basedir, never on one another session may be using.** An MTR run wipes and rebuilds `mariadb-test/var/`, and a server run wipes `data/`, so two sessions in one basedir clobber each other's datadirs and logs. Take a fresh copy before the first run:
+**An MTR run goes through `claude_mtr_run.sh`, in the `/test` build.** It gives MTR a var directory, ports and a test copy of its own, so its runs go side by side with those of other sessions and leave `mariadb-test/var/` of the basedir alone. Run it with no argument for the full text. `KEEP=1` keeps the var directory: the last two output lines give the directory for `~/t`, `~/tt` and `~/stack`, and the `rm -rf` line to run when done. `SUITE=<suite>` in front of the call puts the copy in that suite, and every other argument goes to MTR as it is. `--record` does not work on a test given as a file.
+
+**A server run goes in your own copy of the basedir, never in one another session may be using.** A server run (`./anc`, `./test`) wipes `data/`, so two sessions in one basedir clobber each other's datadirs and logs. Take a fresh copy before the first server run:
 
 ```bash
 B=/tmp/<short-name>
@@ -486,12 +505,12 @@ rsync -a --exclude=data --exclude=tmp --exclude=log /test/<basedir>/ "$B"/
 cd "$B" && ~/st          # re-bake the path-baked helpers; without this every path still points at /test
 ```
 
-Then work in `$B`. The same holds for a pre-existing `/tmp` basedir left by earlier work - it belongs to that session, so copy it rather than run in it. The `~/b` matrix sweep and `claude_mtr_matrix.sh` are the exception: they read the `/test` basedirs by design and start their own servers there.
+Then work in `$B`. The same holds for a pre-existing `/tmp` basedir left by earlier work - it belongs to that session, so copy it rather than run a server in it. The `~/b` matrix sweep and `claude_mtr_matrix.sh` are the exception: they read the `/test` basedirs by design and start their own servers there. `claude_mtr_matrix.sh` shares its ports and its kind of var directory with `claude_mtr_run.sh`, so its sweeps run side by side and leave `mariadb-test/var/` of every basedir alone.
 
 **A sporadic issue needs many runs, not one.** A sporadic issue, like a race, reproduces on some runs and not others, so a single green run proves nothing. Run the test many times:
 
 ```bash
-./mtr --force --repeat=200 <test_name>
+~/mariadb-qa/claude/claude_mtr_run.sh --force --repeat=200 <path>/<test>.test
 ```
 
 `--repeat=200` runs the test that many times. Check the count in the summary line: on a
@@ -499,7 +518,7 @@ current mtr, repeating ONE name gives one test on one worker, so `--parallel` do
 it and the `<name>{,,,}` brace form collapses back to a single test instead of multiplying
 it. Copy the test to distinct names when you do want several workers. Watch what the failure is. For a wrong result or an error-message bug, add `--force` or mtr stops at the first failure and the set reports 1 of 1. For a CRASH this form cannot count hits at all: mtr aborts the whole run with `Server [mysqld.1 ...] failed during test run`, and `--force`, `--retry=0` and `--max-test-fail=0` make no difference - so run one invocation per attempt there, and keep `--repeat` for the side that is expected to pass. Use the same form for a Galera test (with `WSREP_PROVIDER` set). Where you do run galera tests in parallel, keep the count low - each worker starts a whole cluster, and a high count gives port conflicts. Report the hit rate you saw, for example "3 of 2000 runs", and treat a testcase as not reproducing only after a run of this size comes back clean.
 
-**`~/tt` works INSIDE `mariadb-test/`**: after the run, `cd mariadb-test && ~/tt` and confirm the UniqueID equals the original - a different UniqueID means the MTR test hits a DIFFERENT bug (fix the test, do not ship it).
+**`~/tt` works in the directory that a `KEEP=1` run prints**: after the run, `cd <that directory> && ~/tt` and confirm the UniqueID equals the original - a different UniqueID means the MTR test hits a DIFFERENT bug (fix the test, do not ship it).
 
 Fold into the body's testcase section, replacing the single `{code:sql}` block:
 

@@ -137,18 +137,21 @@ DROP TABLE t1,t2;
 
 ## Verify in place (mandatory)
 
-Drop the test into the reproducing basedir's `mariadb-test/main/` (or `mysql-test/main/` on older versions where that is the binary test dir) and run it THERE - no /tmp copy. ALWAYS place it in the MAIN suite under a distinct claude-owned name, e.g. `main/test_claude.test`. Never call it `test.test` (that clobbers the tester's own scratch) and never leave it only under `suite/rpl/` or another suite the tester will not run - the tester verifies with `./mtr test_claude` in the main suite, so a test filed elsewhere can pass for you yet never be run by them (a master-slave.inc test runs fine from the main suite).
+Run the test in the reproducing basedir itself, with `~/mariadb-qa/claude/claude_mtr_run.sh` from its test directory - no `/tmp` copy, and no check that the basedir is free. The script copies the test into the build under a name of its own, with the `.result`, `.cnf`, `.opt`, `-master.opt`, `-slave.opt` and `.combinations` files beside it, and removes the copy after the run. It gives MTR a var directory of its own in `/tmp/mtr_run_<10 digits>`, and ports of its own (5020 to 8979, under the lock of the matrix tool), so it runs beside other sessions, matrix sweeps and a hand-run `./mtr`. It runs `./mtra` when the test directory has it, so a SAN build gets the SAN suppressions, else `./mtr`, and it exits with the exit code of MTR. Run it with no argument for the full text.
 
 ```bash
 cd /test/<basedir>/mariadb-test      # or /test/<basedir>/mysql-test on older versions
-cp <name>.test main/test_claude.test
-./mtr test_claude        # plain dbg/opt build
-./mtra test_claude       # SAN build (applies SAN suppressions; use for ASAN/UBSAN/MSAN repros)
+KEEP=1 ~/mariadb-qa/claude/claude_mtr_run.sh /path/to/<name>.test
 ```
+
+- The copy goes to the MAIN suite, where the tester runs it; a master-slave.inc test runs fine from there. `SUITE=<suite>` in front of the call puts it in another suite, for a test that runs only there, such as a galera test.
+- `KEEP=1` keeps the var directory. The last two output lines give the directory in which `~/t`, `~/tt` and `~/stack` work, and the `rm -rf` line to run when done. Without `KEEP=1` the directory goes at the end of the run.
+- Every other argument goes to MTR as it is: an option, or the name of a test of the build.
+- `--record` does not work on a test given as a file, nor does an option that reads from the terminal, such as `--gdb`. MTR refuses `--mem` beside the var directory of the script.
 
 NEVER put a backtick in a test you output. The cause is SOLELY the Claude Code TUI: it renders a backtick span as colored inline code and does not display the literal backtick characters, so they are absent from what the TUI shows and therefore from the test the tester ends up with. The test then has a let-capture line with no backticks, so the query is not executed, the variable holds a truthy literal string, every if (!$var) gate is skipped, and the test PASSES while proving nothing. This has silently defeated a reverse-gate more than once. Never use a backtick-captured let. Two shapes carry no backtick at all, so the TUI cannot strip them: for an error the server should give, --error 0,<ER_NAME> on the statement then if (!$mysql_errno) { --die <plain sentence> }, because mysqltest sets $mysql_errno itself; for a value, query_get_value(SELECT ..., <col_or_alias>, 1) then --die on the wrong value. Prefer either over anything that captures. Grep the file for a backtick and remove any before shipping.
 
-Confirm it reproduces (server crash / `Lost connection` for a crash bug; the expected `--error` for an error bug) and that `~/tt` reports the SAME UniqueID as the original. Ship the EXACT file you verified (verify-as-shipped) and clean the scratch (`main/<name>.test`, `<name>-master.opt`, `var/log/main.<name>`) when done.
+Confirm it reproduces (server crash / `Lost connection` for a crash bug; the expected `--error` for an error bug) and that `~/tt`, run in the directory that the `KEEP=1` run printed, reports the SAME UniqueID as the original. Ship the EXACT file you verified (verify-as-shipped), and run the `rm -rf` line when done.
 
 ## Common failure signatures and fixes
 
@@ -156,8 +159,10 @@ Confirm it reproduces (server crash / `Lost connection` for a crash bug; the exp
 - `Unknown storage engine 'InnoDB'` (only with a `-master.opt`) -> a bare `-master.opt` restart can drop the InnoDB plugin in some QA configs; prefer the `have_innodb.inc` guard over `-master.opt --partition`.
 - `Could not open 'include/have_X.inc'` -> that include does not exist (e.g. Mroonga); drop the guard line and load the engine via `INSTALL SONAME`.
 - Test "passes" with `--disable_abort_on_error` but should crash -> a required statement silently errored (wrong engine, missing table, strict sql_mode); check the per-statement output.
+- `Failed to start mysqld.1` with `Can't start server: Bind on TCP/IP port` and `Address already in use`, in a run without the script -> a port clash, not a result of the test. A client connection held a port that MTR picked, and MTR's own port check does not see that. Run it again with `claude_mtr_run.sh`, whose ports are below those that client connections get.
 
 ## Related
 
 - `~/mariadb-qa/skills/_shared/jira_markup.md` - Jira wiki markup for the CLI/MTR blocks when they go into a bug report.
-- `claude-basedir-fix-copy-setup` - a plain MTR verification runs in place in `/test/<basedir>/mariadb-test` and needs no copy; use that skill only when a standalone server is required.
+- `claude-basedir-fix-copy-setup` - a standalone server of your own in a `/tmp` copy, for `./anc`, `./cl` and `./test`. An MTR verification needs no copy.
+- `mtr_matrix_claude` - run the verified test on every build at once, for the affected-version list. Sweeps run side by side, and beside a run of `claude_mtr_run.sh` or an MTR run in a basedir.

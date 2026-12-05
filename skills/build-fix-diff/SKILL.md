@@ -71,8 +71,7 @@ If not provided in the invocation, ask the user.
 
    ```
    TESTDIR="mariadb-test"; [ ! -d "$TESTDIR" ] && TESTDIR="mysql-test"
-   cp <out-dir>/<testname>.{test,result} "$TESTDIR/main/"
-   cd "$TESTDIR" && ./mtra <testname>    # ./mtr for non-sanitiser builds
+   cd "$TESTDIR" && ~/mariadb-qa/claude/claude_mtr_run.sh <out-dir>/<testname>.test   # it runs ./mtra on sanitiser builds
    ```
 
    Not fixed yet? Re-edit (step 2), rebuild (step 3), re-run (step 4). The `/tmp` build is light, so this loop is quick.
