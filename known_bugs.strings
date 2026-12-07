@@ -266,6 +266,8 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+list.count > 0|SIGABRT|ut_dbg_assertion_failed|lock_table_remove_low|lock_table_dequeue|lock_release_try                                                                       ## MDEV-30037
+table->n_rec_locks == 0|SIGABRT|ut_dbg_assertion_failed|dict_sys_t::remove|innobase_reload_table|ha_innobase::commit_inplace_alter_table                                       ## MDEV-30037
 !other_lock|SIGABRT|lock_rec_add_to_queue|lock_rec_convert_impl_to_expl_for_trx|lock_rec_convert_impl_to_expl<false>|lock_sec_rec_read_check_and_lock                          ## MDEV-42926
 state() == s_executing || state() == s_preparing || state() == s_prepared || state() == s_must_abort || state() == s_aborting || state() == s_cert_failed || state() == s_must_replay|SIGABRT|wsrep::transaction::before_rollback|wsrep::client_state::before_rollback|wsrep_before_rollback|ha_rollback_trans  ## MDEV-42891
 state() == s_executing || state() == s_preparing || state() == s_prepared || state() == s_must_abort || state() == s_aborting || state() == s_cert_failed || state() == s_must_replay|SIGABRT|wsrep::transaction::before_rollback|ha_rollback_trans|ha_commit_trans|trans_commit_stmt  ## MDEV-42891
