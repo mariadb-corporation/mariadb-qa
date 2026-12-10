@@ -266,6 +266,7 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+size < srv_page_size|SIGABRT|rec_offs_data_size|rec_offs_size|row_vers_build_for_consistent_read|row_sel_build_prev_vers_for_mysql                                             ## MDEV-43056
 SIGSEGV|mem_heap_dup|row_sel_store_mysql_field|row_sel_store_mysql_rec|InnoDBPolicy<true, true>::output_record                                                                 ## MDEV-43039
 SIGSEGV|mem_heap_dup|row_sel_store_mysql_field|row_sel_store_mysql_rec|row_search_mvcc                                                                                         ## MDEV-43039
 curr <= last|SIGABRT|rec_offs_validate|rec_offs_any_null_extern|trx_undo_prev_version|trx_undo_prev_version_build                                                              ## MDEV-43039
