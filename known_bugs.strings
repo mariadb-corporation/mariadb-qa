@@ -266,6 +266,9 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+SIGSEGV|mem_heap_dup|row_sel_store_mysql_field|row_sel_store_mysql_rec|InnoDBPolicy<true, true>::output_record                                                                 ## MDEV-43039
+SIGSEGV|mem_heap_dup|row_sel_store_mysql_field|row_sel_store_mysql_rec|row_search_mvcc                                                                                         ## MDEV-43039
+curr <= last|SIGABRT|rec_offs_validate|rec_offs_any_null_extern|trx_undo_prev_version|trx_undo_prev_version_build                                                              ## MDEV-43039
 !is_set() || (m_status == DA_OK_BULK && is_bulk_op())|SIGABRT|Diagnostics_area::set_ok_status|my_ok|mysql_rename_tables|mysql_execute_command                                  ## MDEV-42982
 !postponed_handler.has_errors()|SIGABRT|mysql_rename_tables|mysql_execute_command|mysql_parse|dispatch_command                                                                 ## MDEV-42982
 discard.n_recs == 1|SIGABRT|ut_dbg_assertion_failed|row_import_update_discarded_flag|row_discard_tablespace|row_discard_tablespace_for_mysql                                   ## MDEV-42980
