@@ -779,8 +779,9 @@ auto_interleave_check(){  # $1=SQL file, $2=lines wanted. Keeps the first $2 lin
     kill -9 ${AIC_PID} > /dev/null 2>&1
     for AIC_X in $(seq 1 50); do kill -0 ${AIC_PID} 2>/dev/null || break; sleep 0.1; done
     [ ${AIC_UP} -eq 0 ] && break
-    # A parse error (1064 ER_PARSE_ERROR, 1065 ER_EMPTY_QUERY, 1149 ER_SYNTAX_ERROR) at script line N is on SQL line N-1
-    AIC_BAD=" $(LC_ALL=C awk '/^ERROR (1064|1065|1149) / && match($0, / at line [0-9]+/) {print substr($0, RSTART + 9, RLENGTH - 9) - 1}' "${AIC_DIR}/check.err" | tr '\n' ' ')"
+    # A parse error (1064 ER_PARSE_ERROR, 1065 ER_EMPTY_QUERY, 1149 ER_SYNTAX_ERROR) at script line N is on SQL line N-1. So is 1327
+    # ER_SP_UNDECLARED_VAR, which the parser raises whatever the server state, and ahead of any later syntax error, as for $a in the MTR line if ($a) {
+    AIC_BAD=" $(LC_ALL=C awk '/^ERROR (1064|1065|1149|1327) / && match($0, / at line [0-9]+/) {print substr($0, RSTART + 9, RLENGTH - 9) - 1}' "${AIC_DIR}/check.err" | tr '\n' ' ')"
     LC_ALL=C awk -v last=${AIC_LAST} -v bad="${AIC_BAD}" 'FNR > last {exit} !index(bad, " " FNR " ")' "${AIC_DIR}/todo" >> "${AIC_DIR}/ok"
     AIC_CHECKED=$(( AIC_CHECKED + AIC_LAST ))
     if [ ${AIC_LAST} -lt "$(wc -l < "${AIC_DIR}/todo")" ]; then

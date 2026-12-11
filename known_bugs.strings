@@ -290,6 +290,17 @@ s.file_no + 1 == active || s.file_no == active|SIGABRT|binlog_chunk_reader::data
 oob_refcnt != (uint64_t)0 - 1|SIGABRT|ibb_file_oob_refs::oob_ref_dec|chunk_data_cache::after_copy_data|innodb_binlog_write_cache|innodb_binlog_trx                             ## MDEV-42902
 oob_refcnt != (uint64_t)0 - 1|SIGABRT|ibb_file_oob_refs::oob_ref_dec|ibb_binlog_unlog|binlog_post_commit|commit_one_phase_2                                                    ## MDEV-42902
 oob_refcnt != (uint64_t)0 - 1|SIGABRT|ibb_file_oob_refs::oob_ref_dec|ibb_binlog_unlog|commit_one_phase_2|trans_xa_commit                                                       ## MDEV-42902
+len < 16384|SIGABRT|rec_convert_dtuple_to_rec_comp<false, false>|rec_convert_dtuple_to_rec_new|rec_convert_dtuple_to_rec|trx_undo_prev_version                                 ## MDEV-43076
+size < srv_page_size|SIGABRT|rec_offs_data_size|rec_offs_size|row_vers_build_for_consistent_read|row_sel_build_prev_vers_for_mysql                                             ## MDEV-43056
+SIGSEGV|mem_heap_dup|row_sel_store_mysql_field|row_sel_store_mysql_rec|InnoDBPolicy<true, true>::output_record                                                                 ## MDEV-43039
+SIGSEGV|mem_heap_dup|row_sel_store_mysql_field|row_sel_store_mysql_rec|row_search_mvcc                                                                                         ## MDEV-43039
+curr <= last|SIGABRT|rec_offs_validate|rec_offs_any_null_extern|trx_undo_prev_version|trx_undo_prev_version_build                                                              ## MDEV-43039
+!is_set() || (m_status == DA_OK_BULK && is_bulk_op())|SIGABRT|Diagnostics_area::set_ok_status|my_ok|mysql_rename_tables|mysql_execute_command                                  ## MDEV-42982
+!postponed_handler.has_errors()|SIGABRT|mysql_rename_tables|mysql_execute_command|mysql_parse|dispatch_command                                                                 ## MDEV-42982
+discard.n_recs == 1|SIGABRT|ut_dbg_assertion_failed|row_import_update_discarded_flag|row_discard_tablespace|row_discard_tablespace_for_mysql                                   ## MDEV-42980
+list.count > 0|SIGABRT|ut_dbg_assertion_failed|lock_table_remove_low|lock_table_dequeue|lock_release_try                                                                       ## MDEV-30037
+table->n_rec_locks == 0|SIGABRT|ut_dbg_assertion_failed|dict_sys_t::remove|innobase_reload_table|ha_innobase::commit_inplace_alter_table                                       ## MDEV-30037
+!other_lock|SIGABRT|lock_rec_add_to_queue|lock_rec_convert_impl_to_expl_for_trx|lock_rec_convert_impl_to_expl<false>|lock_sec_rec_read_check_and_lock                          ## MDEV-42926
 state() == s_executing || state() == s_preparing || state() == s_prepared || state() == s_must_abort || state() == s_aborting || state() == s_cert_failed || state() == s_must_replay|SIGABRT|wsrep::transaction::before_rollback|wsrep::client_state::before_rollback|wsrep_before_rollback|ha_rollback_trans  ## MDEV-42891
 state() == s_executing || state() == s_preparing || state() == s_prepared || state() == s_must_abort || state() == s_aborting || state() == s_cert_failed || state() == s_must_replay|SIGABRT|wsrep::transaction::before_rollback|ha_rollback_trans|ha_commit_trans|trans_commit_stmt  ## MDEV-42891
 # MARIADBD_ERROR|mariadbd: Error writing file (errno: 1950 "Unknown error 1950")                                                                                               ## MDEV-42891  ## Idem ^

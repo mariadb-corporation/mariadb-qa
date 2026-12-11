@@ -96,8 +96,11 @@ that is running.
 - A throwaway server from `BASEDIR` starts in `${RUNDIR}/syntax_check`. It has an empty datadir,
   listens on a socket only, has no grant tables, and writes no core files.
 - It runs `PREPARE` on each line. `PREPARE` parses a statement without running it.
-- Parse errors 1064, 1065 and 1149 drop the line. Any other result keeps it, for example 1146 for a
-  missing table, or 1295 for a statement that cannot be prepared.
+- Parse errors 1064, 1065 and 1149 drop the line. So does 1327 (undeclared variable): MariaDB runs
+  `IF` and `WHILE` outside stored programs, so in the MTR line `if ($print == 0) {` the parser
+  raises 1327 for `$print` before it reaches the syntax error. A line with 1327 fails the same way
+  in every trial. Any other result keeps it, for example 1146 for a missing table, or 1295 for a
+  statement that cannot be prepared.
 - A line that crashes or hangs the server is dropped and logged, and a new server checks the lines
   after it. A pick uses at most 3 servers.
 - If the check cannot run, for example when the server does not start, unchecked lines fill the
