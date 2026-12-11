@@ -45,7 +45,7 @@ For a crash dump, a sanitizer report, a stack or a build configuration, which ke
 
 Strikethrough needs a pair of dashes directly against a word, as in -like this-. A single hyphen with a space on either side strikes nothing, so a normal hyphen prints correctly and needs no escape.
 
-The \- escape is allowed only inside a {{..}} span, for an issue key ({{MDEV\-12345}}, {{MENT\-1234}}) or a leading -- option name ({{\--ssl-crl}}). Ordinary prose always takes the plain hyphen: a compound word, a version range, a line range, a hyphen or arrow after a }} token, and a bare issue key in prose, which Jira then links.
+The \- escape is allowed only inside a {{..}} span, for an issue key ({{MDEV\-12345}}, {{MENT\-1234}}), a leading -- option name ({{\--ssl-crl}}), or a dash that would close a strikethrough ({{\--maximum\-}}, as {{\--maximum-}} renders maximum struck through). Ordinary prose always takes the plain hyphen: a compound word, a version range, a line range, a hyphen or arrow after a }} token, and a bare issue key in prose, which Jira then links.
 
 ## Blockquote
 

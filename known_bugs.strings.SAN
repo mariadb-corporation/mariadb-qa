@@ -22,6 +22,10 @@ LSAN|memory leak|mysys/my_malloc.c|malloc|my_malloc|alloc_root|memdup_root  ## M
 #LSAN|memory leak|mysys/my_malloc.c|malloc|my_malloc|get_new_start_alter_info|Query_log_event::handle_split_alter_query_log_event                                               ## MDEV-37770 (needs testcase)
 
 ##### CURRENT BUGS (Search key: Mac) #####
+UBSAN|division by zero|storage/innobase/handler/innodb_binlog.cc|gtid_search::find_gtid_pos|ha_innodb_binlog_reader::init_gtid_pos|gtid_find_engine_pos|init_binlog_sender     ## MDEV-43136
+ASAN|heap-use-after-free|strings/strings_def.h|MY_HASH_ADD_STR|my_hash_sort_bin|_ma_unique_hash|maria_write ## MDEV-43131
+ASAN|heap-use-after-free|strings/ctype-uca-scanner_next.inl|my_uca_scanner_next_utf8mb4|my_uca_hash_sort_utf8mb4|my_ci_hash_sort|_ma_unique_hash ## MDEV-43131
+LSAN|memory leak|asan_malloc_linux.cpp|malloc|my_malloc|Partial_rows_log_event::do_apply_event|Log_event::apply_event                                                          ## MDEV-43090
 UBSAN|member call on null pointer of type 'THD'|sql/table.cc|TABLE::verify_constraints|copy_data_between_tables|mysql_alter_table|Sql_cmd_alter_table::execute                 ## MDEV-42884
 UBSAN|member access within null pointer of type 'THD'|sql/sql_class.h|handler::increment_statistics|handler::ha_write_row|copy_data_between_tables|mysql_alter_table           ## MDEV-42884
 ASAN|heap-use-after-free|sql/log_event_server.cc|Query_log_event::handle_split_alter_query_log_event|Query_log_event::do_apply_event|Log_event::apply_event|apply_event_and_update_pos_apply ## MDEV-42861

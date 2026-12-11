@@ -1,0 +1,12 @@
+CREATE TABLE t1 (c1 LONGBLOB);
+INSERT INTO t1 (c1) VALUES ('55');
+INSERT INTO t1 (c1) VALUES ('95');
+SELECT c1 AS r1 FROM t1 WHERE (AES_ENCRYPT(c1, 48) <= ALL (SELECT c1 AS ca7 FROM t1)) IS FALSE;
+#CLI: Empty set; expected 95
+#ERR: - (no error)
+
+CREATE TABLE t1 (a LONGBLOB);
+INSERT INTO t1 VALUES ('abc'),('abc');
+SELECT LENGTH(b) FROM (SELECT DISTINCT AES_ENCRYPT(a, 'k') AS b FROM t1) dt;
+#CLI: 0; expected 16
+#ERR: - (no error)

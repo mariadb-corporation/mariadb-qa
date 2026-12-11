@@ -1,0 +1,7 @@
+INSTALL SONAME 'ha_duckdb';
+CREATE TABLE t1 (a INT PRIMARY KEY, b INT) ENGINE=DuckDB;
+INSERT INTO t1 VALUES (1, 0), (2, 0);
+UPDATE t1 SET b = 0 WHERE a = 2;
+SELECT ROW_COUNT();
+#CLI: 1; expected 0
+#ERR: - (no error)

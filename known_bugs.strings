@@ -45,6 +45,7 @@ MARIADBD_ERROR|mariadbd: Cannot load from mysql.procs_priv. The table is probabl
 MARIADBD_ERROR|mariadbd: Cannot load from mysql.host. The table is probably corrupted  ## SPECIAL-50 (mysql.host table corruption non-issue)
 MARIADBD_ERROR|Table '                                                                                                                                                                                              t1' corrupted: row in wrong partition: (2 != 1) a:3Please REPAIR the table!  ## MDEV-41873
 MARIADBD_ERROR|Table '                                                                                                                                                                                              t1' corrupted: row in wrong partition: (0 != 1) a:2Please REPAIR the table!  ## MDEV-42548
+MARIADBD_ERROR|mariadbd: File './binlog-000000.ibb' not found (Errcode: 2 "No such file or directory")  ## MDEV-43123
 MARIADB_ERROR_CODE|MariaDB error code: 0     ## MDEV-33359
 MARIADB_ERROR_CODE|MariaDB error code: 1017
 MARIADB_ERROR_CODE|MariaDB error code: 1030  ## MDEV-22936
@@ -109,6 +110,7 @@ GOT_ERROR|Got error 128|when reading table                     ## MDEV-34991
 GOT_ERROR|Got error 131|when reading table X                   ## MDEV-40834
 GOT_ERROR|Got error 134|when reading table                     ## MDEV-34230
 GOT_ERROR|Got error 140|"Wrong create options" from storage engine InnoDB Error_code: 1030  ## MDEV-33961
+# GOT_ERROR|Got error 145|Table was marked as crashed and should be repaired  ## MDEV-43087  ## Aria repair after any crash; do not filter
 GOT_ERROR|Got error 146|when reading table                     ## MDEV-37523
 GOT_ERROR|Got error 159|when reading table                     ## SPECIAL-51 (to be expected inside HANDLER)
 GOT_ERROR|Got error 170|"It is not possible to log this statement" from storage engine InnoDB ## MDEV-32354
@@ -180,6 +182,7 @@ GOT_ERROR|Got error 175|when reading table X                                    
 GOT_ERROR|Got error 188|when reading table X                                                                                                                                   ## Presumed non-issue (Operation was interrupted, max_statement_time)
 GOT_FATAL_ERROR|Got fatal error 1236                           ## MDEV-33445 or SPECIAL-24 / MDEV-33291, or presumed non-issue (mysql.gtid_slave_pos renamed/deleted, or RESET MASTER was executed, breaking the replication chain)
 # GOT_FATAL_ERROR|Got fatal error 1236                                                                                                                                         ## MDEV-42832  ## Idem ^
+# GOT_FATAL_ERROR|Got fatal error 1236                                                                                                                                         ## MDEV-43018  ## Idem ^
 INNODB_ERROR|Table mysql.innodb_table_stats not found          ## SPECIAL-30 (non-issue)
 INNODB_ERROR|The table X doesnt have a corresponding tablespace, it was discarded                                                                                              ## SPECIAL-33 (non-issue)
 INNODB_ERROR|User stopword table X does not exist                                                                                                                              ## Non-issue (ref rfi)
@@ -205,6 +208,7 @@ INNODB_ERROR|Cannot add field in table because after adding it, the row size is 
 INNODB_ERROR|Transaction was aborted due to Record changed     ## MDEV-38278
 INNODB_ERROR|Failed to load table X.X which has a foreign key constraint withX.X ## MDEV-41427
 #INNODB_ERROR|Requested lock  on record    RECORD   LOCK_X      ## MDEV-41012 (filtered; too generic; may mask other bugs)
+# INNODB_ERROR|Record in index X of table Y was not found on update: TUPLE Z at: COMPACT RECORD                                                                                ## MDEV-42894
 ERROR. Can.t open and lock privilege tables: Cannot load from mysql.host. The table is probably corrupted ## SPECIAL-48 (non-issue)
 ERROR. mysql_ha_read: Got error 146 when reading table .t1                                               ## MDEV-37523
 MUTEX_ERROR|safe_mutex: Trying to lock uninitialized mutex at storage/spider/spd_conn.cc                 ## MDEV-35375
@@ -266,6 +270,26 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+SIGFPE|gtid_search::find_gtid_pos|ha_innodb_binlog_reader::init_gtid_pos|gtid_find_engine_pos|init_binlog_sender                                                               ## MDEV-43136
+len <= 65535|SIGABRT|extra2_write_len|build_frm_image|mysql_create_frm_image|create_table_impl                                                                                 ## MDEV-42662
+column_count <= 0xffff|SIGABRT|set_fixed_header|set_fixed_header_num|dynamic_new_column_store|dynamic_column_create_many_internal_fmt                                          ## MDEV-43130
+column_count <= 0xffff|SIGABRT|set_fixed_header|set_fixed_header_num|dynamic_column_update_copy|dynamic_column_update_many_fmt                                                 ## MDEV-43130
+pos != (~(my_off_t) 0)|SIGABRT|my_seek|inline_mysql_file_seek|_ma_get_block_info|unlink_deleted_block                                                                          ## MDEV-40897
+len > alloc_length|SIGABRT|Binary_string::realloc_raw|Binary_string::realloc|Binary_string::reserve|append_node                                                                ## MDEV-43117
+SIGSEGV|create_ref_for_key|test_if_skip_sort_order|JOIN::optimize_stage2|JOIN::optimize_inner                                                                                  ## MDEV-43114
+!assembler|SIGABRT|rpl_group_info::~rpl_group_info|handle_slave_sql|asan_thread_start|start_thread                                                                             ## MDEV-43090
+!assembler|SIGABRT|rpl_group_info::~rpl_group_info|handle_slave_sql|start_thread|clone3                                                                                        ## MDEV-43090
+!(old_page != nullptr && old_page != page)|SIGABRT|fsp_binlog_page_fifo::release_page_mtr|fsp_binlog_write_rec|innodb_binlog_write_cache|innodb_binlog_trx                     ## MDEV-43021
+!(old_page != nullptr && old_page != page)|SIGABRT|fsp_binlog_page_fifo::release_page_mtr|fsp_binlog_write_rec|binlog_oob_context::binlog_node|innodb_binlog_oob_ordered       ## MDEV-43021
+INNODB_ERROR|Internal inconsistency with mini-transaction that spans more than two binlog files. Recovery may be affected until the next checkpoint                            ## MDEV-43021
+INNODB_ERROR|Corrupt binlog found on page 1 in binlog number 20: Binlog record starts with continuation chunk                                                                  ## MDEV-43018
+page_no == fifos[file_no & 1].first_page_no + fifos[file_no & 1].used_entries|SIGABRT|ut_dbg_assertion_failed|fsp_binlog_page_fifo::create_page|fsp_binlog_write_rec|innodb_binlog_write_cache ## MDEV-43014
+!err|SIGABRT|ut_dbg_assertion_failed|chunk_data_cache::chunk_data_cache|innodb_binlog_write_cache|innobase_binlog_write_direct_ordered                                                         ## MDEV-43104
+s.file_no + 1 == active || s.file_no == active|SIGABRT|binlog_chunk_reader::data_available|ha_innodb_binlog_reader::data_available|send_engine_events|send_one_binlog_file     ## MDEV-42915
+s.file_no + 1 == active || s.file_no == active|SIGABRT|binlog_chunk_reader::data_available|send_engine_events|send_one_binlog_file|mysql_binlog_send                           ## MDEV-42915
+oob_refcnt != (uint64_t)0 - 1|SIGABRT|ibb_file_oob_refs::oob_ref_dec|chunk_data_cache::after_copy_data|innodb_binlog_write_cache|innodb_binlog_trx                             ## MDEV-42902
+oob_refcnt != (uint64_t)0 - 1|SIGABRT|ibb_file_oob_refs::oob_ref_dec|ibb_binlog_unlog|binlog_post_commit|commit_one_phase_2                                                    ## MDEV-42902
+oob_refcnt != (uint64_t)0 - 1|SIGABRT|ibb_file_oob_refs::oob_ref_dec|ibb_binlog_unlog|commit_one_phase_2|trans_xa_commit                                                       ## MDEV-42902
 state() == s_executing || state() == s_preparing || state() == s_prepared || state() == s_must_abort || state() == s_aborting || state() == s_cert_failed || state() == s_must_replay|SIGABRT|wsrep::transaction::before_rollback|wsrep::client_state::before_rollback|wsrep_before_rollback|ha_rollback_trans  ## MDEV-42891
 state() == s_executing || state() == s_preparing || state() == s_prepared || state() == s_must_abort || state() == s_aborting || state() == s_cert_failed || state() == s_must_replay|SIGABRT|wsrep::transaction::before_rollback|ha_rollback_trans|ha_commit_trans|trans_commit_stmt  ## MDEV-42891
 # MARIADBD_ERROR|mariadbd: Error writing file (errno: 1950 "Unknown error 1950")                                                                                               ## MDEV-42891  ## Idem ^
@@ -1111,6 +1135,7 @@ thd->transaction->stmt.ha_list == __null || trans == &thd->transaction->stmt|SIG
 !(thd->rgi_slave && !thd->rgi_slave->worker_error && thd->rgi_slave->did_mark_start_commit) || (thd->transaction->xid_state.is_explicit_XA() || (thd->rgi_slave->gtid_ev_flags2 & Gtid_log_event::FL_PREPARED_XA))|SIGABRT|ha_rollback_trans|rpl_slave_state::record_gtid|Query_log_event::do_apply_event|Query_log_event::do_apply_event ## MDEV-33879
 SIGSEGV|ha_storage_engine_is_enabled|ha_checktype|ha_check_if_updates_are_ignored|create_table_impl                                                                            ## MDEV-33804
 status == 0|SIGABRT|add_role_user_mapping_action|my_hash_iterate|rebuild_role_grants|replace_user_table                                                                        ## MDEV-33674
+# MARIADB_ERROR_CODE|MariaDB error code: 1133                                                                                                                                  ## MDEV-33674  ## Generic replica error; not filtered
 SIGSEGV|TDC_element::flush|prepare_for_repair|mysql_admin_table|Sql_cmd_repair_table::execute                                                                                  ## MDEV-33676
 SIGSEGV|srw_lock_impl<true>::wr_lock|trx_undo_assign_low<false>|trx_undo_report_row_operation|btr_cur_ins_lock_and_undo                                                        ## MDEV-33597
 SIGSEGV|srw_lock_impl<true>::wr_lock|trx_undo_assign_low<false>|trx_undo_report_row_operation|row_ins_clust_index_entry_low                                                    ## MDEV-33597
@@ -1169,6 +1194,8 @@ SIGABRT|get_schema_tables_record|fill_schema_table_by_open|get_all_tables|get_sc
 !tmp_gco->next_gco || tmp_gco->last_sub_id > sub_id|SIGABRT|finish_event_group|handle_rpl_parallel_thread|start_thread|clone3                                                  ## MDEV-21107
 #!tmp_gco->next_gco || tmp_gco->last_sub_id > sub_id|SIGABRT|finish_event_group|handle_rpl_parallel_thread|pfs_spawn_thread|start_thread                                       ## MDEV-21107 (needs additional testcases)
 SIGABRT|finish_event_group|handle_rpl_parallel_thread|pfs_spawn_thread|start_thread                                                                                            ## MDEV-21107
+rgi->gtid_ignore_duplicate_state != rpl_group_info::GTID_DUPLICATE_OWNER|SIGABRT|finish_event_group|handle_rpl_parallel_thread|start_thread|clone3                             ## MDEV-43094
+rgi->gtid_ignore_duplicate_state != rpl_group_info::GTID_DUPLICATE_OWNER|SIGABRT|finish_event_group|handle_rpl_parallel_thread|asan_thread_start|start_thread                  ## MDEV-43094
 m_prebuilt->trx == thd_to_trx(m_user_thd)|SIGABRT|ut_dbg_assertion_failed|ha_innobase::change_active_index|ha_innobase::rnd_init|handler::ha_rnd_init                          ## MDEV-32262
 SIGSEGV|calc_row_difference|ha_innobase::update_row|handler::ha_update_row|Event_db_repository::update_timing_fields_for_event                                                 ## MDEV-32221
 SIGSEGV|ha_innobase::update_row|handler::ha_update_row|Event_db_repository::update_timing_fields_for_event|Event_queue::get_top_for_execution_if_time                          ## MDEV-32221

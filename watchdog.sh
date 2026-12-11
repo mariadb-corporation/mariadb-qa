@@ -300,7 +300,7 @@ phase0_gates(){
   DATA_PCT=$(df /data --output=pcent 2>/dev/null | tail -1 | tr -dc 0-9)
   [ -z "$DATA_PCT" ] && DATA_PCT=0
 
-  if [ "$DATA_PCT" -ge "$DATA_HARD_CAP" ]; then
+  if [ "$DATA_PCT" -ge "$DATA_HARD_CAP" -o "$DISK_WRITES_OK" -eq 0 ]; then
     P345_OK=0
     log_loop "[P0][ALERT] /data at ${DATA_PCT}% — P3/P4/P5 will skip writes"
   else

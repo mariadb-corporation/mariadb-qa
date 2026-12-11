@@ -3,3 +3,10 @@ INSERT INTO t1 VALUES (1),(2),(3),(4);
 SELECT a, SUM(a) OVER (ORDER BY a RANGE BETWEEN CURRENT ROW AND 0.5 FOLLOWING) AS s FROM t1 ORDER BY a;
 #CLI: s = 3, 5, 7, 4; expected 1, 2, 3, 4
 #ERR: - (no error)
+
+CREATE TABLE d1 (i INT PRIMARY KEY, x INT);
+INSERT INTO d1 VALUES (0,1),(1,1),(2,1),(3,1),(4,1),(5,1),(6,1),(7,1),(8,1),(9,1);
+SELECT i, COUNT(*) OVER (ORDER BY i RANGE BETWEEN 0.5 PRECEDING AND 0.5 FOLLOWING) c FROM d1 ORDER BY i;
+SELECT i, COUNT(*) OVER (ORDER BY i DESC RANGE BETWEEN 0.5 PRECEDING AND 0.5 FOLLOWING) c FROM d1 ORDER BY i;
+#CLI: c is 2 for i 0 to 8 and 1 for i 9, in both; expected 1 on each row
+#ERR: - (no error)

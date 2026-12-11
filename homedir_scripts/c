@@ -5,7 +5,10 @@
 #   c <screen pid>  attach that screen
 # Waiting, blocked and busy rows show the newest action, the other rows the last prompt typed. A busy
 # session that wrote nothing for 30 minutes is stale. The footer shows the 5-hour and weekly use of each Teams
-# account, and the total cost of an Enterprise account, as the status lines keep them (claude_statusline*.py)
+# account, and the total cost of an Enterprise account, as the status lines keep them (claude_statusline*.py). A
+# star after an account marks the active one, which new sessions use. Column A shows the account of each session:
+# 1 for t1, 2 for t2, E for ent. Column MODEL shows the model and effort of the newest reply, as the status lines
+# show them: o55-m for Opus 5.5 at max effort
 
 import glob
 import json
@@ -20,6 +23,7 @@ from datetime import datetime
 
 HOME = os.path.expanduser('~')
 USE = os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.join(HOME, '.cache'), 'claude-statusline')
+STORE = os.path.join(HOME, '.claude_accounts')  # the logins claude_accounts.md saves
 TAIL = 262144      # bytes read from the end of each transcript
 EVERY = 5          # seconds between redraws
 STALE = 1800       # seconds a busy session can be silent before it shows as stale
@@ -32,17 +36,21 @@ TITLE = '\033[37m'  # the title in the top edge
 BOLD = '\033[1m'
 RESET = '\033[0m'
 # the usage bands of the footer, drawn as claude_statusline_teams.py draws them, in the 256 colours GNU screen has
-BAR = 13                  # width of a band
+BAR = 14                  # width of a band
 BARBG = '\033[48;5;234m'  # the empty part of a band
 INBAR = '\033[38;5;243m'  # text in a band
 FADED = '\033[38;5;239m'  # text in a band whose numbers are over 15 minutes old
 DARK = '\033[38;5;233m'   # text on a yellow fill
 SHELLS = ('bash', 'sh', 'dash', 'zsh', 'ksh', 'fish', 'tcsh', 'csh')
-HEAD = ('DIR', 'SCR PID', 'ATT', 'CLAUDE SID', 'STATE', 'SH', 'SEEN', 'GB', 'TASK')
+# the model and effort, as the status lines show them
+FAMILY = {'opus': 'o', 'sonnet': 's', 'haiku': 'h', 'fable': 'f', 'mythos': 'm'}
+EFFORT = {'low': 'l', 'medium': 'me', 'high': 'h', 'xhigh': 'xh', 'max': 'm'}
+HEAD = ('A', 'DIR', 'MODEL', 'SCR PID', 'ATT', 'CLAUDEID', 'STATE', 'SH', 'SEEN', 'GB', 'TASK')
 RIGHT = ('SCR PID', 'SEEN')
-FLEX = {'DIR': (20, 6)}  # widest and narrowest; the task takes the rest
+FLEX = {'DIR': (18, 6)}  # widest and narrowest; the task takes the rest
 INJECTED = re.compile(r'<([a-z]+(?:-[a-z]+)+)\b[^>]*>.*?</\1>', re.S)
-WANTED = re.compile(rb'"type":\s*"(?:assistant|user|last-prompt)"')  # the records read once the newest time is known
+# the records read once the newest time is known
+WANTED = re.compile(rb'"type":\s*"(?:assistant|user|last-prompt|api-request)"')
 PATHS = {}  # session id -> its transcript
 READ = {}   # transcript -> (size and time it had, what was read from it)
 
@@ -64,12 +72,18 @@ def fit(text, width, right=False, tail=False):
   # the text cut or padded to exactly width cells. A cut is marked with an ellipsis at the end, or at the
   # start for a path, which keeps its last part
   if cells(text) > width:
+    parts = []  # each character with the marks after it, measured together: ⚠️ takes two cells, ⚠ alone one
+    for ch in text:
+      if parts and unicodedata.category(ch) in ('Mn', 'Me', 'Cf'):
+        parts[-1] += ch
+      else:
+        parts.append(ch)
     kept, n = [], 0
-    for ch in reversed(text) if tail else text:
-      if n + cells(ch) > width - 1:
+    for part in reversed(parts) if tail else parts:
+      if n + cells(part) > width - 1:
         break
-      kept.append(ch)
-      n += cells(ch)
+      kept.append(part)
+      n += cells(part)
     text = '…' + ''.join(reversed(kept)) if tail else ''.join(kept) + '…'
   room = ' ' * (width - cells(text))
   return room + text if right else text + room
@@ -131,6 +145,20 @@ def doing(rec):
   return ''
 
 
+def model(rec):
+  # the model and effort of a reply, or of a request Claude Code sent: o55-m for claude-opus-5-5 at max effort, h45
+  # for claude-haiku-4-5-20251001 with no effort kept. Empty for a reply Claude Code wrote itself, whose model is
+  # <synthetic>
+  sent = rec.get('params') if isinstance(rec.get('params'), dict) else {}
+  msg = rec.get('message') if isinstance(rec.get('message'), dict) else {}
+  out = sent.get('output_config') if isinstance(sent.get('output_config'), dict) else {}
+  m = re.match(r'claude-([a-z]+)((?:-\d{1,2}\b)*)', str(sent.get('model') or msg.get('model') or ''))
+  if not m:
+    return ''
+  effort = EFFORT.get(str(out.get('effort') or rec.get('effort')), '')
+  return FAMILY.get(m[1], m[1][:1]) + m[2].replace('-', '') + ('-' + effort if effort else '')
+
+
 def asked(rec):
   # the prompt a person typed. Tool results, notices, task and peer messages are not prompts, nor is the
   # context Claude Code adds in tags such as <system-reminder>. A slash command counts, with its arguments
@@ -158,9 +186,10 @@ def transcript(sid):
 
 
 def tail(path):
-  # the newest record time, the newest action and the last prompt, from the last 256 KB of a transcript.
-  # Sidechain records are skipped. When a long turn has pushed the prompt out of those 256 KB, the prompt
-  # Claude Code records as the last one is taken. A transcript is read again only when it changed
+  # the newest record time, the newest action, the last prompt and the model of the newest reply, from the last
+  # 256 KB of a transcript. Sidechain records are skipped. When a long turn has pushed the prompt out of those
+  # 256 KB, the prompt Claude Code records as the last one is taken. With no reply in them, the model of the newest
+  # request is taken. A transcript is read again only when it changed
   try:
     st = os.stat(path)
     if path in READ and READ[path][0] == (st.st_size, st.st_mtime_ns):
@@ -169,12 +198,12 @@ def tail(path):
       f.seek(max(0, st.st_size - TAIL))
       lines = f.read(TAIL).split(b'\n')
   except OSError:
-    return None, '', ''
+    return None, '', '', ''
   if st.st_size > TAIL:
     lines = lines[1:]
-  last, action, prompt, typed = None, '', '', ''
+  last, action, prompt, typed, used, sent = None, '', '', '', '', ''
   for line in reversed(lines):
-    if last and action and prompt:
+    if last and action and prompt and used:
       break
     if last and not WANTED.search(line):
       continue
@@ -186,13 +215,16 @@ def tail(path):
       continue
     if last is None:
       last = stamp(rec.get('timestamp'))
-    if rec.get('type') == 'assistant' and not action:
-      action = doing(rec)
+    if rec.get('type') == 'assistant':
+      action = action or doing(rec)
+      used = used or model(rec)
     elif rec.get('type') == 'user' and not prompt:
       prompt = asked(rec)
     elif rec.get('type') == 'last-prompt' and not typed:
       typed = flat(rec.get('lastPrompt') or '')
-  READ[path] = ((st.st_size, st.st_mtime_ns), (last, action, prompt or typed))
+    elif rec.get('type') == 'api-request' and not sent:
+      sent = model(rec)
+  READ[path] = ((st.st_size, st.st_mtime_ns), (last, action, prompt or typed, used or sent))
   return READ[path][1]
 
 
@@ -272,6 +304,49 @@ def state(x, seen, now):
   return 'idle'
 
 
+def short(name):
+  # an account by the name claude_accounts.md saves its login under, made short as the status lines show it: t1
+  # for teams1, ent for ent. Empty for any other name
+  m = re.fullmatch(r'(teams|ent)(\d*)', name or '')
+  return ('t' if m[1] == 'teams' else 'ent') + m[2] if m else ''
+
+
+def letter(name):
+  # an account as column A shows it: 1 for t1, T for a Teams login with no number, E for ent, E2 for ent2
+  return (name[1:] or 'T') if name.startswith('t') else 'E' + name[3:] if name else ''
+
+
+def accounts():
+  # the account of the login in ~/.claude, and the active account: the one new sessions use. Where logins are kept
+  # outside ~/.claude, picked.json names both. Else every session uses ~/.claude, and ~/.claude.json names its
+  # account. As account() in the status lines
+  if not os.path.isdir(STORE):
+    return '', ''
+  if os.path.exists(f'{STORE}/picked.json'):
+    picked = load(f'{STORE}/picked.json')
+    return short(picked.get('claude')), short(picked.get('new'))
+  acct = load(f'{HOME}/.claude.json').get('oauthAccount') or {}
+  name = ''
+  for path in glob.glob(f'{STORE}/*.json'):
+    kept = load(path).get('oauthAccount') or {}
+    if acct.get('accountUuid') and all(kept.get(k) == acct.get(k) for k in ('accountUuid', 'organizationUuid')):
+      name = os.path.basename(path)[:-5]
+  return short(name), short(name)
+
+
+def account(pid, base):
+  # the account a session uses: a login kept outside ~/.claude is in a folder named after its account, else it is
+  # base, the account in ~/.claude. Empty when the environment of the session cannot be read
+  try:
+    with open(f'/proc/{pid}/environ', 'rb') as f:
+      env = f.read().split(b'\0')
+  except OSError:
+    return ''
+  where = next((e.split(b'=', 1)[1] for e in env if e.startswith(b'CLAUDE_SECURESTORAGE_CONFIG_DIR=')), b'')
+  real = os.path.realpath(where.decode(errors='replace') or f'{HOME}/.claude')
+  return base if real == os.path.realpath(f'{HOME}/.claude') else short(os.path.basename(real))
+
+
 def band(label, pct, hhmm, stale, color):
   # one usage band, as plain text and as drawn: label and use on the left, the reset time on the right, and a
   # fill as wide as the use. The fill is grey, yellow above 77.5% and red above 90%
@@ -292,13 +367,14 @@ def band(label, pct, hhmm, stale, color):
   return text, f'{lit}{bg}{text[:n]}{ink}{BARBG}{text[n:]}{RESET}'
 
 
-def usage(now, color):
+def usage(now, color, active):
   # the use of each account, as plain text and as drawn, as the status lines keep it. A Teams login shows its 5h
   # and weekly use as bands, from the last reply a session got and, for a login saved by claude_accounts.md, from
   # the usage endpoint. Of two copies of a window, the one that resets later is newer, and in one window the
   # higher number is newer, as use only climbs. A window past its reset time shows 0%, and numbers over 15
   # minutes old are faded. An Enterprise login has no such limits, so it shows the total cost of its sessions:
-  # ent $31.64 total. An account with no use kept is left out
+  # ent $31.64 total; a Teams login shows none. An account with no use kept is left out. The active account has a
+  # star after its name: t2*
   copies = {}  # account -> window -> [(percentage, reset time, time the numbers were read)]
   for path in glob.glob(f'{USE}/rate_limits*.json'):
     got = load(path)
@@ -337,10 +413,11 @@ def usage(now, color):
         day = datetime.fromtimestamp(at).strftime('%a')
       else:
         parts.append(band(label, 0, '', stale, color))
-    if name in cost:
+    if name in cost and not name.startswith('t'):
       parts.append((f'${cost[name]:,.2f} total',) * 2)
     if parts:
-      shown.append(tuple(' '.join(x for x in [name] + [part[i] for part in parts] + [day] if x) for i in (0, 1)))
+      mark = name + '*' if active and name == active else name
+      shown.append(tuple(' '.join(x for x in [mark] + [part[i] for part in parts] + [day] if x) for i in (0, 1)))
   return shown
 
 
@@ -353,18 +430,21 @@ def frame(width, height, color):
   for pid, (ppid, _, _) in procs.items():
     kids.setdefault(ppid, []).append(pid)
   found = screens()
+  base, active = accounts()
   rows = []
   for x in listed or []:
     pid = x.get('pid') if isinstance(x.get('pid'), int) else None
     sid = str(x.get('sessionId') or '')
     path = transcript(sid)
-    last, action, prompt = tail(path) if path else (None, '', '')
+    last, action, prompt, used = tail(path) if path else (None, '', '', '')
     seen = max(last or 0, (load(f'{HOME}/.claude/sessions/{pid}.json').get('updatedAt') or 0) / 1000 if pid else 0)
     st = state(x, seen, now)
     spid = screen_of(pid, procs, found) if pid else None
     live = pid in procs
     rows.append((ORDER.index(st), -seen, st, [
-      flat(home(str(x.get('cwd') or ''))), str(spid or ''), 'yes' if spid and found[spid][1] else '', flat(sid)[:8], st,
+      letter(account(pid, base)) if live else '',
+      flat(home(str(x.get('cwd') or ''))), used, str(spid or ''), 'yes' if spid and found[spid][1] else '',
+      flat(sid)[:8], st,
       str(sum(1 for k in kids.get(pid, []) if procs[k][1] in SHELLS)) if live else '',
       ago(now - seen) if seen else '', str(int(ram(pid, procs, kids) + 0.5)) if live else '',
       (action if st in ('waiting', 'blocked', 'busy') else prompt) or '']))
@@ -392,20 +472,22 @@ def frame(width, height, color):
     text = ' '.join(fit(v, wide[h], h in RIGHT, h == 'DIR') for h, v in zip(HEAD, values))
     return f'{edge} {paint(text, ink)} {edge}'
 
-  def rule(left, right, parts):
-    # the top or the bottom edge, with text set into it. A narrow terminal drops the dots between the parts
+  def rule(left, right, parts, note=''):
+    # the top or the bottom edge, with text set into it, and a note at its right end. A narrow terminal drops the
+    # dots between the parts to keep the note, and the note when that is not enough
     if not parts:
       return paint(left + '─' * (width - 2) + right, LINE)
-    for sep in (' · ', ' '):
+    for sep, tag in ((' · ', note), (' ', note), (' · ', ''), (' ', '')):
       plain = sep.join(t for t, _ in parts)
-      if cells(plain) <= width - 6:
+      end = f' {tag} ─' if tag else ''
+      if cells(plain) + cells(end) <= width - 6:
         return (paint(left + '─ ', LINE) + paint(sep, LINE).join(paint(t, ink) for t, ink in parts)
-                + paint(' ' + '─' * (width - 5 - cells(plain)) + right, LINE))
+                + paint(' ' + '─' * (width - 5 - cells(plain) - cells(end)) + end + right, LINE))
     return paint(left + '─ ', LINE) + fit(plain, width - 6) + paint(' ─' + right, LINE)
 
   clock = time.strftime('%H:%M:%S')
   lines = [('', '')]  # each footer line, as plain text and as drawn
-  for item in usage(now, color):
+  for item in usage(now, color, active):
     if lines[-1][0] and cells(lines[-1][0]) + 3 + cells(item[0]) > width - 4:
       lines.append(item)
     else:
@@ -422,7 +504,7 @@ def frame(width, height, color):
     rows = rows[:keep]
   top = [('CLAUDE SESSIONS', TITLE), (f'total {sum(count.values())}', BOLD)]
   top += [(f'{st} {n}', INK[st]) for st, n in count.items() if n or st != 'blocked']
-  return ([rule('┌', '┐', top), row(HEAD, '')] + [row(r[3], INK[r[2]]) for r in rows]
+  return ([rule('┌', '┐', top, '*: Active account'), row(HEAD, '')] + [row(r[3], INK[r[2]]) for r in rows]
           + [rule('└', '┘', more)]
           + [f'  {d}{" " * (width - 4 - cells(t))}  ' if cells(t) <= width - 4 else f'  {fit(t, width - 4)}  '
              for t, d in lines])

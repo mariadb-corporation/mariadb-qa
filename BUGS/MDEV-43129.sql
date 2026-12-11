@@ -1,0 +1,8 @@
+CREATE TABLE t1 (a DECIMAL(5,5));
+INSERT INTO t1 VALUES (0.99999);
+CREATE TABLE t2 (a ENUM('a','b'));
+INSERT INTO t2 SELECT a FROM t1;
+ALTER TABLE t1 MODIFY a ENUM('a','b');
+SELECT a FROM t1;
+#CLI: INSERT ... SELECT gives ERROR 1265, ALTER TABLE gives no error, then a; expected ERROR 1265 for both
+#ERR: - (no error)

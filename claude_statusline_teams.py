@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Claude Code status line: cwd, session, context, session meter, usage bands, model, tokens, session name, clock, account
-# Example: ~/mariadb-qa abc123de 235k 🟢12 5h: 25% 13:10 wk: 23% 07:00 f5: 3%    Fri o55-m ↑1.2M ↓84k ↻96% corlogic-cf 11:02 t1 (t2: 5h:30% wk:20%)
+# Example: ~/mariadb-qa abc123de 235k 🟢12 5h: 25%  13:10 wk: 23%  07:00 f5: 3%     Fri o55-m ↑1.2M ↓84k ↻96% corlogic-cf 11:02 t1 (t2: 5h:30% wk:20%)
 # The 5h and weekly numbers arrive with every render, in the JSON Claude Code feeds
 # this script, so they cost nothing and are always current. The Fable weekly number
 # is not in that JSON. It is read from GET /api/oauth/usage by a detached background
@@ -46,7 +46,7 @@ USAGE_URL = 'https://api.anthropic.com/api/oauth/usage'
 POLL = 300      # seconds between Fable-number reads
 STALE = 900     # seconds before the Fable number is drawn dimmed
 BACKOFF = 1800  # seconds to wait after a read fails, so a rate limit is not hammered
-BAR = 13        # width of a usage band, the same for all of them
+BAR = 14        # width of a usage band, the same for all of them
 CWD = 19        # width the current directory is cut back to
 NAME = 16       # width the session name is cut back to
 LIMITS = (('5h', 'five_hour'), ('wk', 'seven_day'))
@@ -544,6 +544,10 @@ def ours(rate, login):
         one = dict(one, pct=use['pct'])
     elif one and any(theirs and abs(one['resets'] - theirs['resets']) < 60
                      for theirs in (stored(name, key) for name in names)):
+      one = None
+    elif one and key == 'five_hour' and not use and at and one['resets'] < at + 4 * 3600:
+      # the last read of this login had no 5h window, so one that started after it resets about 5 hours later. An
+      # earlier reset is the window of the login before a swap, shown by a session that has not asked since
       one = None
     if one:
       out[key] = one

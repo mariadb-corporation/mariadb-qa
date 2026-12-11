@@ -3265,7 +3265,7 @@ EOF
               echoit "RR completed successfully and the trace was saved in the rr/mysqld-0 or rr/mariadbd-0 directory inside the trial directory"
             fi
           fi
-          if [ ${SHUTDOWN_CORE_PRESENT} -eq 0 ]; then  # genuine shutdown hang: save it here. A crash (core present) falls through to the main detection block for classification + filtering
+          if [ ${SHUTDOWN_CORE_PRESENT} -eq 0 -a "${MARIADB_BINLOG_RECOVERY_TESTING}" -ne 1 ]; then  # genuine shutdown hang: save it here, except in binlog recovery testing, which keeps the trial for the binlog replay (see the message above). A crash (core present) falls through to the main detection block for classification + filtering
             sleep 1
             savetrial
             TRIAL_SAVED=1
@@ -3487,7 +3487,7 @@ EOF
   fi
   # ======== MARIADB_BINLOG_RECOVERY_TESTING ========
   # Initiate binlog replay using mariadb-binlog  
-  if [ "${MARIADB_BINLOG_RECOVERY_TESTING}" -eq 1 -a -d "${RUNDIR}/${TRIAL}" ]; then
+  if [ "${MARIADB_BINLOG_RECOVERY_TESTING}" -eq 1 -a -d "${RUNDIR}/${TRIAL}" -a -z "$(ls ${RUNDIR}/${TRIAL}/*/*core* 2>/dev/null)" ]; then  # A trial with a core goes to the core check below
     echoit "Binlog recovery testing: moving ${RUNDIR}/${TRIAL}/data to ${RUNDIR}/${TRIAL}/data.ORIGINAL"
     mv ${RUNDIR}/${TRIAL}/data ${RUNDIR}/${TRIAL}/data.ORIGINAL
     echoit "Binlog recovery testing: moving ${RUNDIR}/${TRIAL}/tmp to ${RUNDIR}/${TRIAL}/tmp.ORIGINAL"

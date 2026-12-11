@@ -35,6 +35,8 @@ if [ -z "${1}" ]; then
   echo "  when it is given another one."
   echo "* That directory is removed when the run ends. With KEEP=1 it stays, and the script"
   echo "  prints the directory in which ~/t, ~/tt and ~/stack work. Remove it when done."
+  echo "* A run started from a terminal without KEEP=1 stays until the next such run in the"
+  echo "  same test directory, as ./var does with ./mtr, so ~/tt in the test directory reads it."
   echo "* --record does not work on a testcase given as a file, and an MTR option that reads"
   echo "  from the terminal, such as --gdb, does not work at all."
   echo "* Each MTR worker has 30 ports of its own, from 5020 to 8979, under the lock that"
@@ -86,6 +88,7 @@ fi
 # does after --start-and-exit
 : > "${WORK}/copies"
 MTRPID=
+LAST_LINK=
 cleanup() {
   local F WAITED=0
   trap '' INT TERM HUP
@@ -93,6 +96,11 @@ cleanup() {
   if [ "${KEEP}" = 1 ] && [ -d "${MTR_VAR_DIR}" ]; then
     echo "Kept for ~/t, ~/tt and ~/stack: ${MTR_RUN_DIR}"
     echo "Remove when done: rm -rf ${WORK}"
+    return
+  fi
+  if [ -n "${LAST_LINK}" ] && [ -d "${MTR_VAR_DIR}" ]; then
+    ln -sfn "${MTR_RUN_DIR}" "${LAST_LINK}"
+    echo "Kept until the next run from a terminal in ${MTRDIR}, for ~/tt there: ${WORK}"
     return
   fi
   while [ "${WAITED}" -lt 100 ] && pgrep -f -- "${WORK}/var/" > /dev/null; do
@@ -163,6 +171,17 @@ fi
 case "${WORKERS}" in ''|*[!0-9]*|0) WORKERS=1 ;; esac
 
 mtr_run_dir "${MTRDIR}" "${WORK}"
+# A run from a terminal without KEEP=1 stays as the last run of this test directory, for ~/tt
+# there, and the run before it goes now, as ./mtr does with ./var
+if [ "${KEEP}" != 1 ] && [ -t 1 ]; then
+  LAST_LINK="/tmp/claude_mtr_run_last_$(id -u)/$(echo "${REALDIR}" | tr '/' '_')"
+  mkdir -p -m 700 "${LAST_LINK%/*}"
+  OLD="$(readlink "${LAST_LINK}")"
+  OLD="${OLD%/*/*}"
+  if [[ "${OLD}" =~ ^/tmp/mtr_run_[0-9]{10}$ ]] && ! pgrep -f -- "${OLD}/var/" > /dev/null; then
+    rm -rf "${OLD}"
+  fi
+fi
 if ! mtr_port_claim "${WORKERS}"; then
   echo "Assert: --parallel=${WORKERS} needs more port blocks than the $(( (MTR_PORT_LAST - MTR_PORT_FIRST) / 30 + 1 )) there are"
   exit 1

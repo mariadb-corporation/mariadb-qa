@@ -1,0 +1,10 @@
+SET SESSION group_concat_max_len= 4194304;
+SELECT CONCAT('SET @c= COLUMN_CREATE(', GROUP_CONCAT(seq, ', ', seq SEPARATOR ', '), ')') INTO @q FROM seq_0_to_65535;
+PREPARE s FROM @q;
+EXECUTE s;
+
+SET SESSION group_concat_max_len= 4194304;
+SELECT CONCAT('SET @d= COLUMN_CREATE(', GROUP_CONCAT(seq, ', ', seq SEPARATOR ', '), ')') INTO @q FROM seq_0_to_65534;
+PREPARE s FROM @q;
+EXECUTE s;
+SET @f= COLUMN_ADD(@d, 65535, 65535);

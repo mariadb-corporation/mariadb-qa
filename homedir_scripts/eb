@@ -1,6 +1,16 @@
 #!/bin/bash
 if [ -z "${1}" ]; then echo "Please pass a MDEV or MENT bug number!"; exit 1; fi
 BUG="$(echo "${1}" | grep -o '[0-9]\+')"
+PROJECT="$(echo "${1}" | grep -o '^[A-Za-z]\+-' | tr -d '-' | tr 'a-z' 'A-Z')"
+if [ -n "${PROJECT}" -a "${PROJECT}" != "MDEV" -a "${PROJECT}" != "MENT" -a "${PROJECT}" != "SPECIAL" ]; then  # Another project, like CONC, CONJ, CONPY, MCOL or MXS
+  vi ~/mariadb-qa/BUGS/${PROJECT}-${BUG}.sql
+  if [ -r ~/mariadb-qa/BUGS/${PROJECT}-${BUG}.sql ]; then
+    cd ~/mariadb-qa/BUGS/
+    git add ${PROJECT}-${BUG}.sql
+    cd - >/dev/null 2>&1
+  fi
+  exit 0
+fi
 MDEV=0
 MENT=0
 SPECIAL=0

@@ -3,7 +3,7 @@
 The status bar and the session meter are part of mariadb-qa. They also work without it. This page installs them on their own, in one folder, and turns them on in the Claude Code settings.
 
 ```
-~/project abc123de 235k 🟢12 5h: 25% 13:10 wk: 23% 07:00 f5: 3%    Fri o55-m ↑1.2M ↓84k ↻96% my-session 11:02
+~/project abc123de 235k 🟢12 5h: 25%  13:10 wk: 23%  07:00 f5: 3%     Fri o55-m ↑1.2M ↓84k ↻96% my-session 11:02
 ```
 
 | Part | Looks like | What it shows |
@@ -12,9 +12,9 @@ The status bar and the session meter are part of mariadb-qa. They also work with
 | Session id | `abc123de` | The start of the session id. |
 | Context | `235k` | The size of the context. |
 | Session meter | `🟢12` | How the session is going, from 0 to 100. See [How the meter works](#how-the-meter-works). |
-| Usage | `5h: 25% 13:10` | The share of the 5-hour limit in use, and the time it resets. Each band fills as the use grows, and turns yellow and then red near the limit. |
-| | `wk: 23% 07:00` | The same for the weekly limit. |
-| | `f5: 3%    Fri` | The weekly limit of one model, such as Fable, when the plan has one. The day at the end is the day of the weekly reset. |
+| Usage | `5h: 25%  13:10` | The share of the 5-hour limit in use, and the time it resets. Each band fills as the use grows, and turns yellow and then red near the limit. |
+| | `wk: 23%  07:00` | The same for the weekly limit. |
+| | `f5: 3%     Fri` | The weekly limit of one model, such as Fable, when the plan has one. The day at the end is the day of the weekly reset. |
 | Model and effort | `o55-m` | Opus 5.5 at max effort. Green at max effort. Red below xhigh effort, or on an older model. |
 | Tokens | `↑1.2M ↓84k ↻96%` | The tokens in and out, and the share of the input that came from the cache. |
 | Session name | `my-session` | The name of the session, when it has one. |

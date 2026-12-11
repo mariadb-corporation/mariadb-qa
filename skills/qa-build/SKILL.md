@@ -148,3 +148,4 @@ The build script then compiles galera and symlinks `libgalera_smm.so` from `gale
 - Output basedirs and tars land in `/test` (parent of the source tree); tars then move to `/data/TARS`.
 - This skill never uses `/tmp`.
 - Sanitiser basedirs (`UBASAN_*`, `MSAN_*`, `TSAN_*`) require `./mtra` for test runs, not `./mtr`.
+- DuckDB: from CS 11.4.14, 11.8.10, 12.3.4, 13.1.2 and 13.2.1 on, a build of the server tree no longer builds `ha_duckdb.so` (commit 2cdd485a8fe2). The engine ships from github.com/drrtuy/duckdb-engine, as a plugin package per server release. An older basedir that has `ha_duckdb.so` holds the old in-tree copy.

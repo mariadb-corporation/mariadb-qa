@@ -12,6 +12,13 @@ perl --version >/dev/null 2>&1
 if [ $? -ne 0 ]; then echo "This script requires perl, please install it"; NOPERL=1; fi
 SCRIPT_PWD=$(dirname $(readlink -f $0))
 
+# In a test directory, read the last run that claude_mtr_run.sh kept from a terminal, when it is newer than ./var
+LAST_RUN="$(readlink -f "/tmp/claude_mtr_run_last_$(id -u)/$(pwd -P | tr '/' '_')" 2>/dev/null)"
+if [ -n "${LAST_RUN}" ] && [ -d "${LAST_RUN}/var/log" ] && [ "${LAST_RUN}/var/log" -nt ./var/log ]; then
+  cd "${LAST_RUN}" || exit 1
+fi
+LAST_RUN=
+
 EXIT_CODE=0
 if [ -r ${HOME}/mariadb-qa/new_text_string.sh ]; then
   TEXT="$(${HOME}/mariadb-qa/new_text_string.sh)"

@@ -17,7 +17,7 @@ Write text bound for Jira in wiki markup from the first line. Do not write markd
 
 **Never open a prose line with #, * or ||.** Jira parses it as a list item or a table row. Rephrase so the line opens with a word.
 
-**The hyphen escape** \- is allowed only inside a {{..}} span, and only for an issue key ({{MDEV\-12345}}, {{MENT\-1234}}) or a leading -- option name ({{\--ssl-crl}}, one backslash, inner hyphens bare). Ordinary prose always takes the plain hyphen: "non-default", "10.6 - 13.1", "{{a}} -> {{b}}". A bare issue key in prose stays unescaped, so Jira links it.
+**The hyphen escape** \- is allowed only inside a {{..}} span, and only for an issue key ({{MDEV\-12345}}, {{MENT\-1234}}), a leading -- option name ({{\--ssl-crl}}, one backslash, inner hyphens bare), or a dash that would close a strikethrough ({{\--maximum\-}}). Ordinary prose always takes the plain hyphen: "non-default", "10.6 - 13.1", "{{a}} -> {{b}}". A bare issue key in prose stays unescaped, so Jira links it.
 
 **Check before posting:**
 

@@ -49,3 +49,9 @@ INSERT INTO t1 VALUES ('1'),('13');
 SELECT MIN(x) FROM t1 WHERE x BETWEEN 2 AND 20;
 #CLI: NULL; expected 13 (as with IGNORE INDEX (x))
 #ERR: - (no error)
+
+CREATE TABLE t1 (c VARCHAR(10) COLLATE utf8mb4_general_ci, KEY (c));
+INSERT INTO t1 VALUES ('A'),('a');
+SELECT MIN(c) FROM t1 WHERE c = _utf8mb4'a' COLLATE utf8mb4_bin;
+#CLI: A; expected a (as with IGNORE INDEX (c))
+#ERR: - (no error)

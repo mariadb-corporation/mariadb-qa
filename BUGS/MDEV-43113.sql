@@ -1,0 +1,11 @@
+# Needs the partition plugin.
+SET timestamp= UNIX_TIMESTAMP('2001-01-01 10:00:00');
+CREATE TABLE t1 (id INT PRIMARY KEY, b INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1 (PARTITION p0 HISTORY, PARTITION p1 HISTORY, PARTITION pn CURRENT);
+INSERT INTO t1 VALUES (1, 0), (2, 0);
+SET timestamp= UNIX_TIMESTAMP('2001-01-01 11:00:00');
+UPDATE t1 SET b = 1;
+DELETE FROM t1;
+SELECT COUNT(*) FROM t1 FOR SYSTEM_TIME ALL WHERE id = 1;
+ALTER TABLE t1 REMOVE PARTITIONING;
+#CLI: SELECT COUNT(*) gives 2; expected 1. The ALTER TABLE gives ERROR 1062 (23000): Duplicate entry '1' for key 'PRIMARY'; expected Query OK
+#ERR: [Warning] Versioned table `test`.`t1`: last HISTORY partition (`p1`) is out of LIMIT, need more HISTORY partitions

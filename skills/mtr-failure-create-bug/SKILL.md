@@ -139,18 +139,7 @@ Read back the printed key + URL. `~/jira` handles the MDEV create-screen quirks 
 
 ### Step 7a - Editing after filing
 
-`~/jira --edit <KEY>` only adds Affects/Fix versions and labels - it does **not** change summary or description. If the user asks for a summary/description change on an already-filed ticket (rare - get it right in Step 6 instead), that needs a direct `PUT`:
-
-```bash
-PAT="$(cat ~/.config/mariadb-qa/jira.pat 2>/dev/null || echo "$JIRA_PAT")"
-curl -s --show-error -X PUT \
-  --header "Authorization: Bearer $PAT" \
-  --header 'Content-Type: application/json' \
-  --data @body.json \
-  "https://jira.mariadb.org/rest/api/2/issue/<KEY>" -w '\nHTTP_STATUS=%{http_code}\n'
-```
-
-`body.json` is `{"fields": {"summary": "...", "description": "...", "versions": [{"name": "10.11"}, ...]}}` - re-fetch the live issue first if the user may have hand-edited it since filing, so the PUT does not clobber their edit.
+`~/jira --edit <KEY>` adds Affects/Fix/ES versions and labels, and sets the priority (`--priority Critical`), the summary (`-s 'New title'`) and the description (`--description-file F`). Never a hand-made `PUT`. The description is replaced whole, so re-fetch the live issue first if the user may have hand-edited it since filing, so the edit does not clobber their change.
 
 ## Worked example
 

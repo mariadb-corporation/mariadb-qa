@@ -1,0 +1,7 @@
+INSTALL SONAME 'ha_duckdb';
+CREATE TABLE t1 (a INT PRIMARY KEY, b INT) ENGINE=DuckDB;
+INSERT INTO t1 VALUES (1, 1000), (2, -2);
+SELECT EXP(b) FROM t1 WHERE a = 1;
+SELECT POW(b, 0.5) FROM t1 WHERE a = 2;
+#CLI: 1.7976931348623157e308, NULL; expected ERROR 1690 (22003): DOUBLE value is out of range, for both
+#ERR: - (no error)

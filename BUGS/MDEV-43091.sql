@@ -1,0 +1,11 @@
+INSTALL SONAME 'ha_duckdb';
+CREATE TABLE t1 (a INT PRIMARY KEY) ENGINE=DuckDB;
+INSERT INTO t1 VALUES (1), (2);
+CREATE TABLE t2 (a INT, b DATETIME, c VARCHAR(100)) ENGINE=InnoDB;
+INSERT INTO t2 VALUES (1, '2000-01-01 00:00:00', USER()), (2, '2001-01-01 00:00:00', USER());
+SET lc_time_names = 'fr_FR';
+SELECT COUNT(*) FROM t1 JOIN t2 ON t1.a = t2.a WHERE t2.b < NOW();
+SELECT COUNT(*) FROM t1 JOIN t2 ON t1.a = t2.a WHERE t2.c = USER();
+SELECT COUNT(*) FROM t1 JOIN t2 ON t1.a = t2.a WHERE DAYNAME(t2.b) = 'samedi';
+#CLI: 0, 0, 0; expected 2, 2, 1
+#ERR: - (no error)

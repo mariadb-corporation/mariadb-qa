@@ -1,0 +1,5 @@
+CREATE TABLE t1 (a LONGTEXT);
+INSERT INTO t1 VALUES ('616263'),('616263');
+SELECT DISTINCT UNHEX(a) FROM t1;
+#CLI: ''; expected abc
+#ERR: - (no error)

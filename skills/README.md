@@ -21,6 +21,11 @@ task matches its description.
   Code headless (for example from cron).
 - `email` - send a plain-text email from this box via direct-to-MX SMTP, no local MTA or
   credentials.
+- [UPCOMING] `implicit-state-machines` - find the state that a code base keeps in scattered flags,
+  status fields and marker files, model the complex machines in TLA+ and check them with TLC, 
+  sweep a kill, a crash, an error or a racing statement over each DEBUG_SYNC point or DBUG keyword
+  of the server, hold a replica thread at each point while the replica stops, crashes, kills that
+  thread or runs a racing statement, and prove each finding with a testcase, etc.
 - `jira-comment` - draft a short, paste-ready Jira comment for a MariaDB ticket in Jira
   wiki markup.
 - `jira-ticket` - file a reduced pquery trial as a public MariaDB bug: reduce further,

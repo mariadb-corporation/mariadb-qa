@@ -120,13 +120,14 @@ Modes:
                        Valid --link-type values: Blocks, Duplicate, "Issue split", PartOf,
                        Problem/Incident ("is caused by" / "causes"), Relates. An unknown
                        value is rejected; the list is read back from the server.
-  --edit KEY         Change versions, labels, the title and/or the description on an EXISTING issue. Adding is additive,
+  --edit KEY         Change versions, labels, the priority, the title and/or the description on an EXISTING issue. Adding is additive,
                      so what is already there stays; a --remove- option takes one value off:
                        --edit KEY --affects-version 13.0 [--affects-version 13.1] [--fix-version 13.0] [--es-version 13.0]
                        --edit KEY --label corruption [--label security]
                        --edit KEY --label corruption --affects-version 13.1   (versions + labels combinable)
                        --edit KEY --remove-fix-version N/A --fix-version 13.0  (replace a placeholder)
                        --edit KEY -s 'New title'                               (set the title)
+                       --edit KEY --priority Critical                          (set the priority)
                        --edit KEY --description-file F                         (replace the description with F)
                        --edit KEY --support-case-id 263733                     (add a support case number to Support case ID)
                        --edit KEY --support-case-id 13.2V1                     (or a release tag: fix before the first 13.2 release)
@@ -672,6 +673,7 @@ case "$MODE" in
        + (if ($lb|length) > 0 then {labels: $lb}              else {} end)
        + (if ($si|length) > 0 then {customfield_11500: $si}   else {} end)')"
     if [ -n "$ASSIGNEE" ]; then fld_json="$(jq -n --arg a "$ASSIGNEE" '{assignee:{name:$a}}')"; else fld_json='{}'; fi
+    if [ -n "$PRIORITY" ]; then fld_json="$(printf '%s' "$fld_json" | jq --arg p "$PRIORITY" '. + {priority: {name: $p}}')"; fi
     if [ -n "$SUMMARY" ]; then fld_json="$(printf '%s' "$fld_json" | jq --arg s "$SUMMARY" '. + {summary: $s}')"; fi
     if [ -n "$DESC_FILE" ]; then
       [ -f "$DESC_FILE" ] || die "description file not found: $DESC_FILE"
@@ -679,7 +681,7 @@ case "$MODE" in
       check_body "The description" "$DESCRIPTION"
       fld_json="$(printf '%s' "$fld_json" | jq --arg d "$DESCRIPTION" '. + {description: $d}')"
     fi
-    [ "$(printf '%s' "$upd" | jq 'length')" -gt 0 ] || [ "$(printf '%s' "$fld_json" | jq 'length')" -gt 0 ] || die "--edit needs at least one --affects-version/--fix-version/--es-version/--label/--support-case-id/--assignee/--summary/--description-file, or the --remove- form of a version option"
+    [ "$(printf '%s' "$upd" | jq 'length')" -gt 0 ] || [ "$(printf '%s' "$fld_json" | jq 'length')" -gt 0 ] || die "--edit needs at least one --affects-version/--fix-version/--es-version/--label/--support-case-id/--assignee/--priority/--summary/--description-file, or the --remove- form of a version option"
     payload="$(jq -n --argjson u "$upd" --argjson f "$fld_json" \
       '(if ($u|length) > 0 then {update: $u} else {} end)
        + (if ($f|length) > 0 then {fields: $f} else {} end)')"

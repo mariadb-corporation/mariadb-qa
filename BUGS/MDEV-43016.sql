@@ -1,0 +1,32 @@
+# mysqld options required for replay:  --log_bin --binlog_storage_engine=innodb --binlog_format=ROW --max_binlog_size=64K
+SET GLOBAL slave_connections_needed_for_purge= 0;
+SET GLOBAL max_binlog_total_size= 524288;
+CREATE TABLE t1 (a INT PRIMARY KEY, b LONGBLOB) ENGINE=InnoDB;
+INSERT INTO t1 VALUES (0, 'x');
+FLUSH BINARY LOGS;
+INSERT INTO t1 VALUES (1, 'x');
+FLUSH BINARY LOGS;
+INSERT INTO t1 VALUES (2, 'x');
+FLUSH BINARY LOGS;
+INSERT INTO t1 VALUES (3, 'x');
+FLUSH BINARY LOGS;
+INSERT INTO t1 VALUES (4, 'x');
+FLUSH BINARY LOGS;
+INSERT INTO t1 VALUES (5, 'x');
+FLUSH BINARY LOGS;
+INSERT INTO t1 VALUES (6, 'x');
+FLUSH BINARY LOGS;
+INSERT INTO t1 VALUES (7, 'x');
+FLUSH BINARY LOGS;
+INSERT INTO t1 VALUES (8, 'x');
+FLUSH BINARY LOGS;
+INSERT INTO t1 VALUES (9, 'x');
+FLUSH BINARY LOGS;
+INSERT INTO t1 VALUES (10, 'x');
+FLUSH BINARY LOGS;
+INSERT INTO t1 VALUES (11, 'x');
+FLUSH BINARY LOGS;
+SELECT SLEEP(1);
+SHOW BINARY LOGS;
+#CLI: binlog-000012.ibb 65536, binlog-000013.ibb 65536 (2 files, 131072 bytes); expected 14 files, 524288 bytes
+#ERR: - (no error)

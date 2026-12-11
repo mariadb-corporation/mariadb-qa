@@ -1,0 +1,22 @@
+CREATE TABLE t1 (a INT, b INT);
+INSERT INTO t1 VALUES (1,1),(2,3);
+SELECT COUNT(*) FROM t1 LEFT JOIN t1 t2 ON t1.a = t2.b WHERE CHAR(t2.b) IS NOT NULL;
+#CLI: 1; expected 2 (the row (2, NULL) has CHAR(NULL) = '')
+#ERR: - (no error)
+
+CREATE TABLE t1 (a INT, b INT);
+INSERT INTO t1 VALUES (1, 1), (2, 3);
+SELECT COUNT(*) FROM t1 LEFT JOIN t1 t2 ON t1.a = t2.b WHERE ELT(2, t2.b, 'x') IS NOT NULL;
+SELECT COUNT(*) FROM t1 LEFT JOIN t1 t2 ON t1.a = t2.b WHERE JSON_ARRAY_APPEND('[1]', '$', t2.b) IS NOT NULL;
+SELECT COUNT(*) FROM t1 LEFT JOIN t1 t2 ON t1.a = t2.b WHERE JSON_SET('{}', '$.a', t2.b) IS NOT NULL;
+SELECT COUNT(*) FROM t1 LEFT JOIN t1 t2 ON t1.a = t2.b WHERE PASSWORD(t2.b) IS NOT NULL;
+SELECT COUNT(*) FROM t1 LEFT JOIN t1 t2 ON t1.a = t2.b WHERE BENCHMARK(1, t2.b) IS NOT NULL;
+SELECT COUNT(*) FROM t1 LEFT JOIN t1 t2 ON t1.a = t2.b WHERE RAND(t2.b) IS NOT NULL;
+SELECT COUNT(*) FROM t1 LEFT JOIN t1 t2 ON t1.a = t2.b WHERE ST_IsClosed(POINT(t2.b, 1)) IS NOT NULL;
+SELECT COUNT(*) FROM t1 LEFT JOIN t1 t2 ON t1.a = t2.b WHERE (t1.a, t2.b) < (5, 0);
+SET sql_mode=ORACLE;
+SELECT COUNT(*) FROM t1 LEFT JOIN t1 t2 ON t1.a = t2.b WHERE (t2.b || 'x') IS NOT NULL;
+SELECT COUNT(*) FROM t1 LEFT JOIN t1 t2 ON t1.a = t2.b WHERE REPLACE('abc', t2.b, 'z') IS NOT NULL;
+SELECT COUNT(*) FROM t1 LEFT JOIN t1 t2 ON t1.a = t2.b WHERE REGEXP_REPLACE('a', 'a', t2.b) IS NOT NULL;
+#CLI: 1 for each SELECT; expected 2 (each expression is true for the row (2, NULL))
+#ERR: - (no error)
