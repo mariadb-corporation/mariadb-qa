@@ -270,6 +270,8 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+!autoinc|SIGABRT|row_import_autoinc|row_import_for_mysql|ha_innobase::discard_or_import_tablespace|handler::ha_discard_or_import_tablespace                                    ## MDEV-43147
+!autoinc|SIGABRT|row_import_autoinc|row_import_for_mysql|ha_innobase::discard_or_import_tablespace|mysql_discard_or_import_tablespace                                          ## MDEV-43147
 SIGFPE|gtid_search::find_gtid_pos|ha_innodb_binlog_reader::init_gtid_pos|gtid_find_engine_pos|init_binlog_sender                                                               ## MDEV-43136
 len <= 65535|SIGABRT|extra2_write_len|build_frm_image|mysql_create_frm_image|create_table_impl                                                                                 ## MDEV-42662
 column_count <= 0xffff|SIGABRT|set_fixed_header|set_fixed_header_num|dynamic_new_column_store|dynamic_column_create_many_internal_fmt                                          ## MDEV-43130
