@@ -283,6 +283,10 @@ write_lsn >= first_lsn|SIGABRT|log_t::clear_mmap|recv_recovery_from_checkpoint_s
 write_lsn >= first_lsn|SIGABRT|log_t::write_buf<log0log.cc|log_writer|log_write_up_to|trx_flush_log_if_needed                                                                  ## MDEV-43144
 # INNODB_ERROR|Page [page id: space=8, page number=0] log sequence number 8680144 is in the future! Current system log sequence number 8411702                                 ## MDEV-43144  ## Generic message, and the LSN changes per run; do not filter
 # INNODB_ERROR|Did not find any checkpoint after LSN=4229731                                                                                                                   ## MDEV-43138  ## Generic message, and the LSN changes per run; do not filter
+page_dir_get_n_heap(new_page) == 2U|SIGABRT|PageBulk::init|BtrBulk::finish|row_merge_bulk_t::write_to_index|row_merge_bulk_t::write_to_table                                   ## MDEV-43153
+n <= n_cols|SIGABRT|dict_table_t::rollback_instant|ha_innobase_inplace_ctx::rollback_instant|rollback_inplace_alter_table|ha_innobase::commit_inplace_alter_table              ## MDEV-43151
+!autoinc|SIGABRT|row_import_autoinc|row_import_for_mysql|ha_innobase::discard_or_import_tablespace|handler::ha_discard_or_import_tablespace                                    ## MDEV-43147
+!autoinc|SIGABRT|row_import_autoinc|row_import_for_mysql|ha_innobase::discard_or_import_tablespace|mysql_discard_or_import_tablespace                                          ## MDEV-43147
 SIGFPE|gtid_search::find_gtid_pos|ha_innodb_binlog_reader::init_gtid_pos|gtid_find_engine_pos|init_binlog_sender                                                               ## MDEV-43136
 len <= 65535|SIGABRT|extra2_write_len|build_frm_image|mysql_create_frm_image|create_table_impl                                                                                 ## MDEV-42662
 column_count <= 0xffff|SIGABRT|set_fixed_header|set_fixed_header_num|dynamic_new_column_store|dynamic_column_create_many_internal_fmt                                          ## MDEV-43130
