@@ -27,7 +27,7 @@ else  # New bug
   elif [[ "${1}" == *"MENT"* || "${1}" == *"ment"* ]]; then
     vi ~/mariadb-qa/BUGS/MENT-${BUG}.sql
     MENT=1
-  elif [[ "${1}" == *"SPECIAL"* || "${1}" == *"SPECIAL"* ]]; then
+  elif [[ "${1}" == *"SPECIAL"* || "${1}" == *"special"* ]]; then
     vi ~/mariadb-qa/BUGS/SPECIAL-${BUG}.sql
     SPECIAL=1
   else  # Guess it's MDEV as it was not passed

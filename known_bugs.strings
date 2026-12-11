@@ -270,6 +270,11 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+write_lsn >= first_lsn|SIGABRT|log_t::clear_mmap|log_t::set_recovered|recv_recovery_from_checkpoint_start|srv_start                                                            ## MDEV-43144
+write_lsn >= first_lsn|SIGABRT|log_t::clear_mmap|recv_recovery_from_checkpoint_start|srv_start|innodb_init                                                                     ## MDEV-43144
+write_lsn >= first_lsn|SIGABRT|log_t::write_buf<log0log.cc|log_writer|log_write_up_to|trx_flush_log_if_needed                                                                  ## MDEV-43144
+# INNODB_ERROR|Page [page id: space=8, page number=0] log sequence number 8680144 is in the future! Current system log sequence number 8411702                                 ## MDEV-43144  ## Generic message, and the LSN changes per run; do not filter
+# INNODB_ERROR|Did not find any checkpoint after LSN=4229731                                                                                                                   ## MDEV-43138  ## Generic message, and the LSN changes per run; do not filter
 SIGFPE|gtid_search::find_gtid_pos|ha_innodb_binlog_reader::init_gtid_pos|gtid_find_engine_pos|init_binlog_sender                                                               ## MDEV-43136
 len <= 65535|SIGABRT|extra2_write_len|build_frm_image|mysql_create_frm_image|create_table_impl                                                                                 ## MDEV-42662
 column_count <= 0xffff|SIGABRT|set_fixed_header|set_fixed_header_num|dynamic_new_column_store|dynamic_column_create_many_internal_fmt                                          ## MDEV-43130

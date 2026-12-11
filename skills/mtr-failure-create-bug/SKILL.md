@@ -38,8 +38,8 @@ Verify with `~/jira --whoami`.
 | Tool | Role |
 |---|---|
 | `~/mariadb-qa/build_mtr_test_failures_report.py` | pulls buildbot failure rows for one test name, paging backwards through the cross-reference API |
-| `~/jira` (`log_jira_ticket.sh`) | files the MDEV ticket (`-s`/`-d`/`--affects-version`, repeatable), `--whoami`, `--createmeta`; no summary/description edit on an existing issue (see Step 5b) |
-| direct `curl` to `https://jira.mariadb.org/rest/api/2` | the dedup search (`/search?jql=...`) and, when needed, a description/summary `PUT` after filing |
+| `~/jira` (`log_jira_ticket.sh`) | files the MDEV ticket (`-s`/`-d`/`--affects-version`, repeatable), `--whoami`, `--createmeta`; `--edit` changes an existing issue (see Step 7a) |
+| direct `curl` to `https://jira.mariadb.org/rest/api/2` | the dedup search (`/search?jql=...`) |
 
 ## Step 1 - Pull the failure data
 
@@ -139,7 +139,7 @@ Read back the printed key + URL. `~/jira` handles the MDEV create-screen quirks 
 
 ### Step 7a - Editing after filing
 
-`~/jira --edit <KEY>` adds Affects/Fix/ES versions and labels, and sets the priority (`--priority Critical`), the summary (`-s 'New title'`) and the description (`--description-file F`). Never a hand-made `PUT`. The description is replaced whole, so re-fetch the live issue first if the user may have hand-edited it since filing, so the edit does not clobber their change.
+`~/jira --edit <KEY>` adds Affects/Fix/ES versions and labels, takes a version off (`--remove-affects-version V`, `--remove-fix-version V`, `--remove-es-version V`), and sets the priority (`--priority Critical`), the summary (`-s 'New title'`) and the description (`--description-file F`). Never a hand-made `PUT`. The description is replaced whole, so re-fetch the live issue first if the user may have hand-edited it since filing, so the edit does not clobber their change.
 
 ## Worked example
 

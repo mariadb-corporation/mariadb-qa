@@ -142,6 +142,8 @@ Modes:
                        or N/A) and a Bug Category; Jira names a missing one. --fix-version
                        replaces the Fix Version/s. CAT is checked like NAME. Duplicate sets
                        Fix Version N/A and Bug Category 'Not for Release Notes' by default.
+                       A ticket in Needs Feedback first takes the step Provide feedback,
+                       to Open; the close step is read after that.
 
 Create options:
   -p, --project KEY        Project key (default: MDEV; also MENT)
@@ -713,15 +715,42 @@ case "$MODE" in
     [ -n "$CLOSE_KEY" ] || die "--close requires an issue key (e.g. MDEV-12345)"
     [ -n "$RESOLUTION" ] || die "--close needs --resolution, e.g. --resolution Duplicate"
     require_auth
-    tr_resp="$(jira_curl -H 'Accept: application/json' -w $'\n%{http_code}' \
-      "$JIRA_URL/rest/api/2/issue/$CLOSE_KEY/transitions?expand=transitions.fields")" \
-      || die "Cannot reach $JIRA_URL to read the steps of $CLOSE_KEY."
-    tr_code="${tr_resp##*$'\n'}"; tr_json="${tr_resp%$'\n'*}"
-    [ "$tr_code" = "200" ] || die "Cannot read the steps of $CLOSE_KEY (HTTP $tr_code)."
-    TR_ID="$(printf '%s' "$tr_json" | jq -r '[.transitions[]? | select(.to.name=="Closed")][0].id // empty')"
-    [ -n "$TR_ID" ] || die "$CLOSE_KEY has no step to Closed, it may be closed already. Steps: $(printf '%s' "$tr_json" | jq -r '[.transitions[]?.name] | join(", ")')"
-    RES_NAMES="$(printf '%s' "$tr_json" | jq -r --arg id "$TR_ID" '.transitions[] | select(.id==$id) | .fields.resolution.allowedValues[]?.name')"
-    [ -n "$RES_NAMES" ] || die "$CLOSE_KEY: the step to Closed takes no resolution. Steps: $(printf '%s' "$tr_json" | jq -r '[.transitions[]?.name] | join(", ")')"
+    # A ticket in Needs Feedback reaches Closed only through "No Feedback", which takes no
+    # resolution. The step "Provide feedback" moves it to Open, then the steps are read again.
+    # Jira gives that step name a trailing space
+    for pass in 1 2; do
+      tr_resp="$(jira_curl -H 'Accept: application/json' -w $'\n%{http_code}' \
+        "$JIRA_URL/rest/api/2/issue/$CLOSE_KEY/transitions?expand=transitions.fields")" \
+        || die "Cannot reach $JIRA_URL to read the steps of $CLOSE_KEY."
+      tr_code="${tr_resp##*$'\n'}"; tr_json="${tr_resp%$'\n'*}"
+      [ "$tr_code" = "200" ] || die "Cannot read the steps of $CLOSE_KEY (HTTP $tr_code)."
+      TR_ID="$(printf '%s' "$tr_json" | jq -r '[.transitions[]? | select(.to.name=="Closed")][0].id // empty')"
+      [ -n "$TR_ID" ] || die "$CLOSE_KEY has no step to Closed, it may be closed already. Steps: $(printf '%s' "$tr_json" | jq -r '[.transitions[]?.name] | join(", ")')"
+      RES_NAMES="$(printf '%s' "$tr_json" | jq -r --arg id "$TR_ID" '.transitions[] | select(.id==$id) | .fields.resolution.allowedValues[]?.name')"
+      [ -n "$RES_NAMES" ] && break
+      FB_ID="$(printf '%s' "$tr_json" | jq -r '[.transitions[]? | select(.name | test("^\\s*Provide feedback\\s*$"))][0].id // empty')"
+      [ "$pass" = 1 ] && [ -n "$FB_ID" ] \
+        || die "$CLOSE_KEY: the step to Closed takes no resolution. Steps: $(printf '%s' "$tr_json" | jq -r '[.transitions[]?.name] | join(", ")')"
+      # Check the resolution before the ticket changes, as the close step is read only after
+      RES_ALL="$(jira_curl -H 'Accept: application/json' "$JIRA_URL/rest/api/2/resolution" | jq -r '.[]?.name')" \
+        || die "Cannot read the resolutions from $JIRA_URL."
+      grep -qxF -- "$RESOLUTION" <<< "$RES_ALL" \
+        || die "Unknown --resolution '$RESOLUTION'. Valid: $(paste -sd, - <<< "$RES_ALL" | sed 's/,/, /g')"
+      echo "=== $CLOSE_KEY is in Needs Feedback: the step Provide feedback moves it to Open first ===" >&2
+      if [ "$DRY_RUN" = 1 ]; then echo "[dry-run] issue not changed. The close step is read after Provide feedback." >&2; exit 0; fi
+      if [ "$ASSUME_YES" != 1 ]; then
+        echo "Confirm Provide feedback on $CLOSE_KEY, then closing it as $RESOLUTION. Press Enter 3x (Ctrl-C to abort)." >&2
+        read -rp "1x... " _ < /dev/tty
+        read -rp "2x... " _ < /dev/tty
+        read -rp "3x... " _ < /dev/tty
+        ASSUME_YES=1
+      fi
+      resp="$(jira_curl -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' \
+        --data-binary "$(jq -n --arg id "$FB_ID" '{transition:{id:$id}}')" -w $'\n%{http_code}' \
+        "$JIRA_URL/rest/api/2/issue/$CLOSE_KEY/transitions")"
+      [ "${resp##*$'\n'}" = "204" ] || die "Provide feedback on $CLOSE_KEY failed (HTTP ${resp##*$'\n'}): ${resp%$'\n'*}"
+      echo "Provide feedback: $CLOSE_KEY is Open" >&2
+    done
     grep -qxF -- "$RESOLUTION" <<< "$RES_NAMES" \
       || die "Unknown --resolution '$RESOLUTION'. Valid: $(paste -sd, - <<< "$RES_NAMES" | sed 's/,/, /g')"
     if [ "$RESOLUTION" = "Duplicate" ]; then
