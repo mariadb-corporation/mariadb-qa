@@ -1,0 +1,10 @@
+SET GLOBAL innodb_purge_batch_size=1;
+CREATE TABLE t1 (a INT, v INT AS (a) VIRTUAL, KEY(v)) ENGINE=InnoDB;
+INSERT INTO t1 (a) VALUES (1),(1);
+UPDATE t1 SET a=2;
+SET GLOBAL innodb_max_purge_lag_wait=0;
+DELETE FROM t1;
+SET GLOBAL innodb_max_purge_lag_wait=0;
+SET GLOBAL innodb_purge_batch_size=DEFAULT;
+SET unique_checks=0, foreign_key_checks=0;
+INSERT INTO t1 (a) VALUES (1);

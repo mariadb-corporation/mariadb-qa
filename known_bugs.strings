@@ -270,6 +270,7 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+page_dir_get_n_heap(new_page) == 2U|SIGABRT|PageBulk::init|BtrBulk::finish|row_merge_bulk_t::write_to_index|row_merge_bulk_t::write_to_table                                   ## MDEV-43153
 n <= n_cols|SIGABRT|dict_table_t::rollback_instant|ha_innobase_inplace_ctx::rollback_instant|rollback_inplace_alter_table|ha_innobase::commit_inplace_alter_table              ## MDEV-43151
 !autoinc|SIGABRT|row_import_autoinc|row_import_for_mysql|ha_innobase::discard_or_import_tablespace|handler::ha_discard_or_import_tablespace                                    ## MDEV-43147
 !autoinc|SIGABRT|row_import_autoinc|row_import_for_mysql|ha_innobase::discard_or_import_tablespace|mysql_discard_or_import_tablespace                                          ## MDEV-43147
