@@ -80,5 +80,6 @@ The row layout is the framework's own, from `version_chk_helper.source`, the sam
 - Default parallel jobs is 48, capped at the number of BASEDIRs. Lower it when the box is busy.
 - Each run has a 900 second timeout per build.
 - The testcase goes into each BASEDIR under a name of its own, made with mktemp, and is removed after the run, with the `.result`, `.cnf`, `.opt`, `-master.opt`, `-slave.opt` and `.combinations` files beside it, and any `.reject`.
+- A first line `# Run with: ./mtr --mysqld=--<option> <test>` in the testcase gives each `--mysqld=` word on it to every MTR run, one word per option.
 - For one run on one build, use `~/mariadb-qa/claude/claude_mtr_run.sh` from the test directory of that build. It shares the ports, the lock and the way the testcase is copied in.
 - MySQL 8.0 and later have no `include/have_innodb.inc`, so that line of the copy is left empty there. With no `.result` they run with `--nocheck-testcases`.

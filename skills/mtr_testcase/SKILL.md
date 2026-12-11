@@ -6,7 +6,7 @@ claude: please note - this skill exists in a public repo and should only be upda
 
 # mtr_testcase
 
-Turn a CLI/pquery testcase into a `.test` that reproduces the SAME failure under `mariadb-test-run.pl`, then verify it in place. The `/test/<basedir>/mariadb-test` trees are STANDARD MariaDB test trees - use the standard mechanisms below, do not invent `-master.opt` workarounds.
+Turn a CLI/pquery testcase into a `.test` that reproduces the SAME failure under `mariadb-test-run.pl`, then verify it in place. The `/test/<basedir>/mariadb-test` trees are STANDARD MariaDB test trees - use the standard mechanisms below. Never a `.opt`, `-master.opt` or `.cnf` file, unless `--mysqld=` cannot do it (see "other server opts").
 
 ## Default engine - the #1 gotcha
 
@@ -30,7 +30,7 @@ Require a guard ONLY when that engine/feature is load-bearing; reflect a load-be
 | log-bin / binlog | `--source include/have_log_bin.inc` | the STANDARD way to get a binlog - MTR starts the server with `--log-bin` for you. Do NOT use a `-master.opt --log-bin`. A `# mysqld options required for replay: --log_bin` header maps to this include |
 | sequences | `--source include/have_sequence.inc` | |
 | binlog format | `--source include/have_binlog_format_row.inc` (or `_statement` / `_mixed`) | when the bug is format-specific |
-| other server opts | inline `SET` (dynamic vars), else `--mysqld=--<opt>` / `$restart_parameters` | prefer a `have_*.inc` include when one exists |
+| other server opts | inline `SET` / `SET GLOBAL` (dynamic vars; preferred), else `--mysqld=--<opt>` on the mtr run line, named on the first line of the test: `# Run with: ./mtr --mysqld=--<opt> <test>` | prefer a `have_*.inc` include when one exists. A developer copies the testcase block alone, so the option must show at its top. Never a `.opt`, `-master.opt` or `.cnf` file, unless `--mysqld=` cannot do it; the first line then names that file and what it holds. Give `claude_mtr_run.sh` the same `--mysqld=` option; `claude_mtr_matrix.sh` reads it from the first line |
 
 NEVER add `--source include/not_embedded.inc`. It is not needed - drop it always (even for `INSTALL SONAME` / plugin / connect-using-auth-plugin tests).
 
@@ -45,7 +45,7 @@ WSREP/Galera: the galera suites auto-detect the provider; `common.pm` searches `
 
 ## Replication
 
-A replication bug (trial shows `MASTER_EXTRA`/`SLAVE_EXTRA`/`REPL_EXTRA`, or needs `--log-bin` + a replica) uses `--source include/master-slave.inc` (or `rpl_init.inc`) and runs `--connection master` / `--connection slave`. For a binlog-only bug (no replica needed) a single server with `--log-bin` via `-master.opt` suffices.
+A replication bug (trial shows `MASTER_EXTRA`/`SLAVE_EXTRA`/`REPL_EXTRA`, or needs `--log-bin` + a replica) uses `--source include/master-slave.inc` (or `rpl_init.inc`) and runs `--connection master` / `--connection slave`. For a binlog-only bug (no replica needed) a single server with `--source include/have_log_bin.inc` suffices.
 
 ## sql_mode and expected errors
 
@@ -156,7 +156,7 @@ Confirm it reproduces (server crash / `Lost connection` for a crash bug; the exp
 ## Common failure signatures and fixes
 
 - `running with the --skip-partition option` -> add `have_partition.inc`.
-- `Unknown storage engine 'InnoDB'` (only with a `-master.opt`) -> a bare `-master.opt` restart can drop the InnoDB plugin in some QA configs; prefer the `have_innodb.inc` guard over `-master.opt --partition`.
+- `Unknown storage engine 'InnoDB'` -> add `have_innodb.inc`.
 - `Could not open 'include/have_X.inc'` -> that include does not exist (e.g. Mroonga); drop the guard line and load the engine via `INSTALL SONAME`.
 - Test "passes" with `--disable_abort_on_error` but should crash -> a required statement silently errored (wrong engine, missing table, strict sql_mode); check the per-statement output.
 - `Failed to start mysqld.1` with `Can't start server: Bind on TCP/IP port` and `Address already in use`, in a run without the script -> a port clash, not a result of the test. A client connection held a port that MTR picked, and MTR's own port check does not see that. Run it again with `claude_mtr_run.sh`, whose ports are below those that client connections get.

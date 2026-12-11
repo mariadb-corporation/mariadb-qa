@@ -296,7 +296,7 @@ Every report needs an MTR testcase alongside the CLI one. If the exact CLI SQL r
 
 - Default engine: standalone CLI defaults to InnoDB; the MTR main suite does not. If the bug needs InnoDB, add `--source include/have_innodb.inc` (and/or explicit `ENGINE=InnoDB`).
 - Expected errors: gate any statement that legitimately errors with `--error <ER_NAME|errno>` so mtr does not abort early.
-- Server options: a `# mysqld options required for replay: <opt>` header becomes inline `SET` where possible (`--sql_mode=` -> `SET sql_mode='';`), else a `<name>.opt`/`.cnf`, `--mysqld=--<opt>`, or `$restart_parameters`.
+- Server options: a `# mysqld options required for replay: <opt>` header becomes inline `SET` or `SET GLOBAL` where possible (`--sql_mode=` -> `SET sql_mode='';`), which is preferred, else `--mysqld=--<opt>` on the mtr run line, named on the first line of the test: `# Run with: ./mtr --mysqld=--<opt> <test>`. A developer copies the testcase block alone, so the option must show at its top. Never a `.opt`, `-master.opt` or `.cnf` file, unless `--mysqld=` cannot do it; the first line then names that file and what it holds.
 - One SQL statement per line. Plain `test` db is fine for a functional crash repro.
 
 Reproduce the SAME failure as the CLI testcase (fail / inverse gate): a crash kills the server; an error-message bug is gated with `--error`. Do NOT `--record` buggy output. Run it on the reproducing dbg basedir: `cd <basedir>/mariadb-test && KEEP=1 ~/mariadb-qa/claude/claude_mtr_run.sh <path>/<name>.test`.
@@ -309,7 +309,8 @@ When no fix holds after three tries, say so in the bottom line of the overview.
 
 With no fix, gate 1 runs the test from its own file, so nothing stays in the build. `T=` holds
 its full path, on more `T=$T/<rest>` lines, split at a `/`, when it does not fit in 80
-characters:
+characters. A test with a `# Run with:` first line puts its `--mysqld=` option on an
+`O="--mysqld=--<option>"` line under the `T=` lines, and the run line ends in `$T $O`:
 
 ```bash
 # Original (gate 1, must fail):
