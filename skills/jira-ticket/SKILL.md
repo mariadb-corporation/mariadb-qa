@@ -702,7 +702,7 @@ A side effect of the patch goes in too, such as an existing test whose result ch
 
 **The dedup runs again at submit.** `~/jira` runs each `--dedup-jql` again right before the create, limited to tickets created since `--dedup-since`. A hit stops the create, and nothing is posted. Pass every search that step 3 read: each `tt` URL verbatim, from every build flavour, and any other search the dedup used. `--dedup-since` is the time those results were read. A stop is new information. Read each ticket it lists, with the step 3.3 gate. When a hit is clearly another bug, do not ask again: move `--dedup-since` to the `Searched at` time that the stop printed, dry-run, submit, and name the hit in the report with one line of reading. Ask the user again only when a hit can be the same bug, or changes the ticket (a duplicate, a link, a field).
 
-**Argument checks:** a flag whose value is missing is rejected by name; two mode flags in one call are rejected; a flag belonging to another mode is rejected, not ignored (`--relates` / `--reverse` / `--link-type` outside `--link`, `--dev-only` outside `--comment`, `--security-bug` / `--sec-comment` outside create).
+**Argument checks:** a flag whose value is missing is rejected by name; two mode flags in one call are rejected; a flag belonging to another mode is rejected, not ignored (`--relates` / `--reverse` / `--link-type` outside `--link`, `--dev-only` outside `--comment`, `--sec-comment` outside create, `--security-bug` outside create and `--edit`).
 
 **Auth:** PAT from `$JIRA_PAT` then `~/.config/mariadb-qa/jira.pat` (already set up). **Output on success:** `Created: MDEV-xxxxx` + URL - relay both. On HTTP error it prints Jira's `errors` block; fix the field and re-run.
 

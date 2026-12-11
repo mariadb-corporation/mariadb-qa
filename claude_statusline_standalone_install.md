@@ -51,16 +51,16 @@ done
 
 Each status bar script looks for the meter in `claude/session_meter` beside itself, so keep this layout. Another folder works as well, when step 3 names it too.
 
-## 2. Pick the status bar
+## 2. The two status bars
 
 The two status bars differ in one part of the line:
 
-| Script | That part shows | Use it with |
+| Script | That part shows | Drawn for |
 |---|---|---|
-| `claude_statusline_teams.py` | The usage against the 5-hour limit and the weekly limit. | A plan that has those limits, such as the Team plan. |
-| `claude_statusline.py` | The cost of the session. | Any other plan, such as the Enterprise plan. |
+| `claude_statusline_teams.py` | The usage against the 5-hour limit and the weekly limit. | Every plan but Enterprise. |
+| `claude_statusline.py` | The cost of the session. | The Enterprise plan. |
 
-`claude auth status` shows the plan of the login in use, as `subscriptionType`.
+The line follows the plan of the login in use, also after a swap of logins. Each script hands the line to the other one when the plan calls for it, so either script can go in the settings. When the plan cannot be read, the script in the settings draws the line.
 
 ## 3. Turn them on
 
@@ -80,7 +80,7 @@ The prompt hook is optional. It shows the meter to Claude as well. Each time you
 session meter 41 🟠 | user corrections 12, tool errors 6 | take smaller steps, and check each claim before you state it
 ```
 
-This script adds both to `~/.claude/settings.json`, and keeps all other settings. Set `bar` to the script from step 2. Set `hook` to `no` to leave the hook out. When the file has a status bar already, this one takes its place. A second run changes nothing.
+This script adds both to `~/.claude/settings.json`, and keeps all other settings. Either script works in `bar`. Set `hook` to `no` to leave the hook out. When the file has a status bar already, this one takes its place. A second run changes nothing.
 
 ```bash
 bar=claude_statusline_teams.py

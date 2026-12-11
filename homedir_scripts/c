@@ -33,6 +33,7 @@ COUNTED = ('blocked', 'waiting', 'busy', 'stale', 'idle')  # the order of the co
 INK = {'blocked': '\033[31m', 'busy': '\033[32m', 'stale': '\033[34m', 'waiting': '\033[33m', 'idle': '\033[90m'}
 LINE = '\033[90m'  # the box
 TITLE = '\033[37m'  # the title in the top edge
+ATTACHED = '\033[1;92m'  # the pid of an attached screen: bold, in a lighter green
 BOLD = '\033[1m'
 RESET = '\033[0m'
 # the usage bands of the footer, drawn as claude_statusline_teams.py draws them, in the 256 colours GNU screen has
@@ -469,8 +470,10 @@ def frame(width, height, color):
   edge = paint('│', LINE)
 
   def row(values, ink):
-    text = ' '.join(fit(v, wide[h], h in RIGHT, h == 'DIR') for h, v in zip(HEAD, values))
-    return f'{edge} {paint(text, ink)} {edge}'
+    att = values[HEAD.index('ATT')] == 'yes'
+    text = ' '.join(paint(fit(v, wide[h], h in RIGHT, h == 'DIR'), ATTACHED if att and h == 'SCR PID' else ink)
+                    for h, v in zip(HEAD, values))
+    return f'{edge} {text} {edge}'
 
   def rule(left, right, parts, note=''):
     # the top or the bottom edge, with text set into it, and a note at its right end. A narrow terminal drops the

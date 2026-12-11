@@ -16,6 +16,7 @@
 # The use kept per login also keeps another login's numbers out of the bands after a swap
 # Each render notes the part of the session cost spent on Teams, so after a swap to another
 # login, claude_statusline.py shows the cost from the swap on
+# The line follows the plan of the login in use: on an Enterprise login, claude_statusline.py draws it
 # Install in ~/.claude/settings.json:
 #   "statusLine": { "type": "command", "refreshInterval": 30,
 #                   "command": "python3 ~/mariadb-qa/claude_statusline_teams.py" }
@@ -613,6 +614,13 @@ if '--other' in sys.argv:
 
 if os.path.exists(os.path.expanduser('~/mariadb-qa/nostatusline')):
   sys.exit(0)
+
+# the plan of the login in use, also after a swap. An Enterprise login gets the line with the session cost. A plan
+# that cannot be read keeps this line
+plan = (load(CREDS).get('claudeAiOauth') or {}).get('subscriptionType') or ''
+other = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'claude_statusline.py')
+if plan == 'enterprise' and os.path.exists(other):
+  os.execv(sys.executable, [sys.executable, other])
 
 try:
   data = json.load(sys.stdin)

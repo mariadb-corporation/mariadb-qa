@@ -106,8 +106,9 @@ and how many Enterprise accounts to swap between. Then pick the names:
 - One Enterprise account: `claude_ent`. More: `claude_ent1`, `claude_ent2`, and so on.
 - Keep a name that this machine has already (see step 5).
 
-Find the name of the login in use, and ask the user when it can be more than one name. A Pro or Max
-login is not part of this setup: tell the user that the first swap replaces it without a copy.
+Find the name of the login in use, and ask the user when it can be more than one name. This setup is
+for Team logins with an `@claude.mariadb.net` address and Enterprise logins with an `@mariadb.com`
+address. For any other login, tell the user that the first swap replaces it without a copy.
 
 ### 5. Look before you write
 
@@ -131,7 +132,7 @@ chmod 700 ~/.claude_accounts/claude_swap.py
 sha256sum ~/.claude_accounts/claude_swap.py 2>/dev/null || shasum -a 256 ~/.claude_accounts/claude_swap.py
 ```
 
-The sum must be `1ac7e9b536a2ed22cfd5435f4f09303fcd65bdff158ae944d1256ef9c05d1695`. Stop when it is not. Do not retype the script.
+The sum must be `7585e679a91219780c64021f317c87199f86efea67522b9a8d50eb5556c29ed6`. Stop when it is not. Do not retype the script.
 
 Make the commands, and add the warning at session start. Give the names from step 4 without
 `claude_`, here `teams` and `ent`. On Linux and macOS each name is a link to the script, and on
@@ -324,9 +325,10 @@ Use these facts when something goes wrong.
   use.
 - The browser login runs `claude auth login` with `CLAUDE_CONFIG_DIR` set to a scratch folder. The
   login in use changes only after the new login passed its checks.
-- A new login is saved only when its plan fits the name (the Team plan for `teams` names, the
-  Enterprise plan for `ent` names), and when it is not saved under another name already. Else
-  nothing changes.
+- The script saves a new login only when its plan and its email fit the name: the Team plan and an
+  `@claude.mariadb.net` address for `teams` names, the Enterprise plan and an `@mariadb.com` address
+  for `ent` names. The login must also not be saved under another name. When a check fails, the
+  script changes nothing. The email is the one that Claude Code reads from Anthropic at the login.
 - After a swap, the script removes the usage numbers that the mariadb-qa status line keeps in
   `/tmp`, as they belong to the old account.
 - A request that fails with "Login expired · Please run /login" means that the login in use ended.
@@ -371,6 +373,8 @@ LEGACY = f'{HOME}/.claude/.config.json'
 STATE = LEGACY if os.path.isfile(LEGACY) and os.path.getsize(LEGACY) > 0 else f'{HOME}/.claude.json'
 STORE = f'{HOME}/.claude_accounts'
 PLANS = {'teams': ('team', 'Teams', 'a Team'), 'ent': ('enterprise', 'Enterprise', 'an Enterprise')}
+# the email domain of each kind of account; a login with another domain is not saved
+DOMAINS = {'teams': 'claude.mariadb.net', 'ent': 'mariadb.com'}
 SOON = 3 * 86400
 MAC = sys.platform == 'darwin'
 WIN = sys.platform == 'win32'
@@ -607,6 +611,10 @@ def browser_login(want, saved):
   finally:
     shutil.rmtree(tmp)
   kind = NAME.fullmatch(want).group(1)
+  email = (new['oauthAccount'] or {}).get('emailAddress') or ''
+  if who(new) and not email.lower().endswith('@' + DOMAINS[kind]):
+    sys.exit(f"No {label(want)} login was saved: {email or 'that login'} is not a @{DOMAINS[kind]} address. "
+             'Nothing changed')
   if plan(new) != PLANS[kind][0] or not who(new):
     sys.exit(f'No {label(want)} login was saved: the login did not finish, or was not for '
              f'{PLANS[kind][2]} account. Nothing changed')
@@ -665,8 +673,9 @@ if state is None:
   sys.exit(f'Could not read {STATE}. Nothing changed, please try again')
 os.makedirs(STORE, mode=0o700, exist_ok=True)
 if (now is None and live['claudeAiOauth'] and WANT not in saved and who(live)
-    and plan(live) == PLANS[m.group(1)][0] and not any(who(s) == who(live) for s in saved.values())):
-  # the first run for the account in use: keep its login under this name
+    and plan(live) == PLANS[m.group(1)][0] and not any(who(s) == who(live) for s in saved.values())
+    and (live['oauthAccount'].get('emailAddress') or '').lower().endswith('@' + DOMAINS[m.group(1)])):
+  # the first run for the account in use: keep its login under this name, when its email fits
   now = WANT
 if now:
   # keep the newest copy of the login in use, as Claude Code renews its tokens now and then

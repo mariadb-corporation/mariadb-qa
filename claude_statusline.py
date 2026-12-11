@@ -6,6 +6,8 @@
 # notes the part of the cost spent on Teams
 # The cost of each session, and the 5h and weekly use on a plan that has those limits, are kept per account
 # in ~/.cache/claude-statusline, for c, the session list in mariadb-qa
+# The line follows the plan of the login in use. Every plan but Enterprise has 5h and weekly limits, so for those
+# plans claude_statusline_teams.py draws the line
 # Example: ~/mariadb-qa abc123de 235k 🟢12 $1.23 o55-m ↑1.2M ↓84k ↻96% corlogic-cf 11:02 ent
 # Install in ~/.claude/settings.json:
 #   "statusLine": { "type": "command", "refreshInterval": 30,
@@ -338,6 +340,13 @@ def spend(login, session, cost):
 
 if os.path.exists(os.path.expanduser('~/mariadb-qa/nostatusline')):
   sys.exit(0)
+
+# the plan of the login in use, also after a swap. Every plan but Enterprise has 5h and weekly limits, so its login
+# gets the line with the usage bands. An Enterprise login, or a plan that cannot be read, keeps this line
+plan = (load(CREDS).get('claudeAiOauth') or {}).get('subscriptionType') or ''
+other = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'claude_statusline_teams.py')
+if plan not in ('', 'enterprise') and os.path.exists(other):
+  os.execv(sys.executable, [sys.executable, other])
 
 try:
   data = json.load(sys.stdin)

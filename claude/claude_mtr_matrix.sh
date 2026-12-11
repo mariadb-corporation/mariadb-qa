@@ -31,6 +31,8 @@ if [ -z "${1}" ]; then
   echo "  or next to the testcase for a flat suite."
   echo "* The other files that MTR reads beside a testcase are copied next to it: .cnf, .opt,"
   echo "  -master.opt, -slave.opt and .combinations."
+  echo "* A first line '# Run with: ./mtr --mysqld=--<option> <test>' in the testcase gives"
+  echo "  each --mysqld= word on that line to every MTR run, one word per option."
   echo "* MySQL 8.0 and later have no include/have_innodb.inc, so that line of the copy is"
   echo "  left empty there. They also refuse a test with no .result, so with none they"
   echo "  run with --nocheck-testcases."
@@ -74,6 +76,13 @@ JOBS="${4:-48}"
 REPORT="${PWD}/report.log"
 
 if [ -z "${SUITE}" ]; then MTRTEST="${TEST}"; else MTRTEST="${SUITE}.${TEST}"; fi
+
+# A testcase that needs a server option names it on its first line, as
+# '# Run with: ./mtr --mysqld=--<option> <test>', so each --mysqld= word there goes to MTR
+MYSQLD_OPTS=()
+if head -n1 "${TESTFILE}" | grep -q '^# Run with:'; then
+  read -r -a MYSQLD_OPTS <<< "$(head -n1 "${TESTFILE}" | grep -oE -- '--mysqld=[^[:space:]]+' | tr '\n' ' ')"
+fi
 
 export MTR_PRINT_CORE=no    # skip MTR's slow inline gdb; the matrix stage uses ~/t on saved cores
 export DEBUGINFOD_URLS=     # Ubuntu sets this system-wide; llvm-symbolizer then stalls per SAN report
@@ -141,6 +150,7 @@ echo "BASEDIRs   : $(grep -c '' "${WORK}/blist") (gendirs.sh '${GENOPT}')"
 BCOUNT="$(grep -c '' "${WORK}/blist")"
 [ "${JOBS}" -gt "${BCOUNT}" ] && JOBS="${BCOUNT}"
 echo "Parallel   : ${JOBS}"
+[ "${#MYSQLD_OPTS[@]}" -gt 0 ] && echo "Options    : ${MYSQLD_OPTS[*]}, from the first line of the testcase"
 echo "Work dir   : ${WORK}, removed when the sweep ends"
 echo
 
@@ -184,7 +194,7 @@ run_one() {
   # hold the claim for as long as one of them lives
   mtr_port_claim 1
   local OUT="${WORK}/out.${SLOT}.${LINE}"
-  ( cd "${MTRDIR}" && exec timeout 900 "${RUNNER}" ${MTR_TEST_EXTRA} --port-base="$(mtr_port_base "${MTRDIR}")" --vardir="${VAR}" "${MTR_TEST_NAME}" ) > "${OUT}" 2>&1 &
+  ( cd "${MTRDIR}" && exec timeout 900 "${RUNNER}" ${MTR_TEST_EXTRA} "${MYSQLD_OPTS[@]}" --port-base="$(mtr_port_base "${MTRDIR}")" --vardir="${VAR}" "${MTR_TEST_NAME}" ) > "${OUT}" 2>&1 &
   wait
   mtr_port_release
   rm -f "${MTR_TEST_FILES[@]}"

@@ -4860,12 +4860,17 @@ static inline void systimepart() {
   } break;
   }
 }
+// /proc/self/cwd is the server's datadir, so the files land in the tmp directory beside it:
+// inside the trial or reducer directory, and cleared with the datadir. InnoDB creates the
+// path. MyISAM and Aria strip "cwd/.." as text, and their CREATE fails with Errcode 2
 static inline void partdatadir() {
   tls_reply = (rnd() % 20 == 0)
-                ? std::string("DATA DIRECTORY='/tmp/partdata' INDEX DIRECTORY='/tmp/partidx'")
+                ? std::string("DATA DIRECTORY='/proc/self/cwd/../tmp' INDEX DIRECTORY='/proc/self/cwd/../tmp'")
                 : std::string();
 }
 static inline void partspec() {
+  partdatadir();
+  std::string _dd = tls_reply;
   n100();
   std::string _v1 = tls_reply;
   n100();
@@ -4927,6 +4932,7 @@ static inline void partspec() {
     tls_reply.append("))");
   } break;
   }
+  if (!_dd.empty()) tls_reply.insert(tls_reply.size() - 1, " " + _dd);  // Inside the closing parenthesis
 }
 static inline void partlist2() {
   n3();
@@ -44108,7 +44114,7 @@ static void d_666() {
     tls_reply.append(_pk);
     tls_reply.append(", c2 INT, c3 INT) ENGINE=");
     tls_reply.append(_eng);
-    tls_reply.append(" PARTITION BY RANGE(c2) SUBPARTITION BY HASH(c3) (PARTITION p0 VALUES LESS THAN(100) (SUBPARTITION s0 DATA DIRECTORY='/tmp/s0', SUBPARTITION s1), PARTITION p1 VALUES LESS THAN MAXVALUE(SUBPARTITION s2, SUBPARTITION s3))");
+    tls_reply.append(" PARTITION BY RANGE(c2) SUBPARTITION BY HASH(c3) (PARTITION p0 VALUES LESS THAN(100) (SUBPARTITION s0 DATA DIRECTORY='/proc/self/cwd/../tmp', SUBPARTITION s1), PARTITION p1 VALUES LESS THAN MAXVALUE(SUBPARTITION s2, SUBPARTITION s3))");
   } break;
   case 4:
   {
@@ -44272,7 +44278,7 @@ static void d_666() {
     tls_reply.append(_pk);
     tls_reply.append(", c2 INT, c3 INT) ENGINE=");
     tls_reply.append(_eng);
-    tls_reply.append(" DATA DIRECTORY='/tmp/pdata' PARTITION BY KEY (c1) PARTITIONS ");
+    tls_reply.append(" DATA DIRECTORY='/proc/self/cwd/../tmp' PARTITION BY KEY (c1) PARTITIONS ");
     append_int(tls_reply, (rnd() % 32 + 1));
   } break;
   case 18:
@@ -54408,7 +54414,7 @@ static void d_752() {
     tls_reply.clear();
     tls_reply.append("CREATE OR REPLACE TABLE ");
     tls_reply.append(_t);
-    tls_reply.append(" (c1 INT PRIMARY KEY) ENGINE=InnoDB DATA DIRECTORY='/tmp/data_dir'");
+    tls_reply.append(" (c1 INT PRIMARY KEY) ENGINE=InnoDB DATA DIRECTORY='/proc/self/cwd/../tmp'");
   } break;
   case 2:
   {
@@ -54417,7 +54423,7 @@ static void d_752() {
     tls_reply.clear();
     tls_reply.append("CREATE OR REPLACE TABLE ");
     tls_reply.append(_t);
-    tls_reply.append(" (c1 INT PRIMARY KEY) ENGINE=MyISAM DATA DIRECTORY='/tmp/myisam_data' INDEX DIRECTORY='/tmp/myisam_idx'");
+    tls_reply.append(" (c1 INT PRIMARY KEY) ENGINE=MyISAM DATA DIRECTORY='/proc/self/cwd/../tmp' INDEX DIRECTORY='/proc/self/cwd/../tmp'");
   } break;
   case 3:
   {
@@ -68565,7 +68571,7 @@ static void d_870() {
     tls_reply.append(_pk);
     tls_reply.append(", c2 INT, c3 INT) ENGINE=");
     tls_reply.append(_eng);
-    tls_reply.append(" DATA DIRECTORY='/tmp/d' INDEX DIRECTORY='/tmp/i'");
+    tls_reply.append(" DATA DIRECTORY='/proc/self/cwd/../tmp' INDEX DIRECTORY='/proc/self/cwd/../tmp'");
   } break;
   case 8:
   {
@@ -728024,7 +728030,7 @@ static void d_3728() {
     tls_reply.append(_t);
     tls_reply.append(" (c1 ");
     tls_reply.append(_pk);
-    tls_reply.append(", c2 INT, c3 INT) ENGINE=InnoDB DATA DIRECTORY='/tmp/data'");
+    tls_reply.append(", c2 INT, c3 INT) ENGINE=InnoDB DATA DIRECTORY='/proc/self/cwd/../tmp'");
   } break;
   case 15:
   {

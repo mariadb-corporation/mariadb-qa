@@ -129,6 +129,7 @@ Modes:
                        --edit KEY -s 'New title'                               (set the title)
                        --edit KEY --priority Critical                          (set the priority)
                        --edit KEY --description-file F                         (replace the description with F)
+                       --edit KEY --security-bug                               (set the security level $SEC_LEVEL_NAME, then read it back)
                        --edit KEY --support-case-id 263733                     (add a support case number to Support case ID)
                        --edit KEY --support-case-id 13.2V1                     (or a release tag: fix before the first 13.2 release)
                        --remove-affects-version V / --remove-es-version V / --remove-fix-version V
@@ -190,6 +191,7 @@ Security bug options:
       --security-bug       File a developer-only security ticket: security level
                            $SEC_LEVEL_NAME (id $SEC_LEVEL_ID), and the description defaults
                            to the summary, so nothing but the title is public.
+                           With --edit KEY: set that level on an existing issue.
       --sec-comment FILE   Comment file to post after create, visible to the
                            $SEC_ROLE role only (repeatable, posted in order).
                            Needs --security-bug. Typical order:
@@ -275,7 +277,7 @@ if [ "$MODE" != "worklog" ]; then
   [ -z "$STARTED" ]    || die "--started is only valid with --worklog"
 fi
 if [ "$MODE" != "create" ]; then
-  [ "$SEC_BUG" = 0 ]              || die "--security-bug is only valid when creating an issue"
+  [ "$SEC_BUG" = 0 ] || [ "$MODE" = "edit" ] || die "--security-bug is only valid when creating or editing an issue"
   [ "${#SEC_COMMENTS[@]}" -eq 0 ] || die "--sec-comment is only valid when creating an issue"
   [ "${#DEDUP_JQL[@]}" -eq 0 ]    || die "--dedup-jql is only valid when creating an issue"
   [ -z "$DEDUP_SINCE" ]           || die "--dedup-since is only valid when creating an issue"
@@ -683,7 +685,8 @@ case "$MODE" in
       check_body "The description" "$DESCRIPTION"
       fld_json="$(printf '%s' "$fld_json" | jq --arg d "$DESCRIPTION" '. + {description: $d}')"
     fi
-    [ "$(printf '%s' "$upd" | jq 'length')" -gt 0 ] || [ "$(printf '%s' "$fld_json" | jq 'length')" -gt 0 ] || die "--edit needs at least one --affects-version/--fix-version/--es-version/--label/--support-case-id/--assignee/--priority/--summary/--description-file, or the --remove- form of a version option"
+    if [ "$SEC_BUG" = 1 ]; then fld_json="$(printf '%s' "$fld_json" | jq --arg id "$SEC_LEVEL_ID" '. + {security: {id: $id}}')"; fi
+    [ "$(printf '%s' "$upd" | jq 'length')" -gt 0 ] || [ "$(printf '%s' "$fld_json" | jq 'length')" -gt 0 ] || die "--edit needs at least one --affects-version/--fix-version/--es-version/--label/--support-case-id/--assignee/--priority/--summary/--description-file/--security-bug, or the --remove- form of a version option"
     payload="$(jq -n --argjson u "$upd" --argjson f "$fld_json" \
       '(if ($u|length) > 0 then {update: $u} else {} end)
        + (if ($f|length) > 0 then {fields: $f} else {} end)')"
@@ -705,6 +708,7 @@ case "$MODE" in
     if [ "$code" = "204" ]; then
       echo "Updated: $EDIT_KEY"
       echo "URL: $JIRA_URL/browse/$EDIT_KEY"
+      if [ "$SEC_BUG" = 1 ]; then verify_security "$EDIT_KEY" || exit 1; fi
     else
       echo "Edit failed (HTTP $code):" >&2
       printf '%s' "$ebody" | jq . >&2 2>/dev/null || printf '%s\n' "$ebody" >&2
