@@ -37,3 +37,9 @@ DELETE FROM t1 WHERE a = NOW();
 SELECT COUNT(*) FROM t1;
 #CLI: a <=> NOW() and the IN list give no rows; expected 10:20:30, and 10:20:30 and 11:00:00. After the DELETE, COUNT(*) gives 2; expected 1
 #ERR: - (no error)
+
+CREATE TABLE t1 (c TIME) PARTITION BY RANGE COLUMNS (c) (PARTITION p0 VALUES LESS THAN ('00:00:01'), PARTITION p1 VALUES LESS THAN (MAXVALUE));
+INSERT INTO t1 VALUES ('00:00:00'), ('00:00:01');
+SELECT COUNT(*) FROM t1 WHERE c IN ('', '00:00:01');
+#CLI: 1; expected 2 (as without partitioning)
+#ERR: - (no error)

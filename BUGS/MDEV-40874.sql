@@ -1,0 +1,6 @@
+CREATE TABLE t1 (a DECIMAL(10,2), u TIMESTAMP DEFAULT '2001-01-01 00:00:00' ON UPDATE CURRENT_TIMESTAMP) ENGINE=Aria;
+INSERT INTO t1 (a) VALUES (NULL);
+UPDATE t1 SET a=a+1;
+SELECT ROW_COUNT(), a, u FROM t1;
+#CLI: ROW_COUNT() 1 and u set to the current time; expected 0 and u 2001-01-01 00:00:00 (as with ENGINE=InnoDB)
+#ERR: - (no error)

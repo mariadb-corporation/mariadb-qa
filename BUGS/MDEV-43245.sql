@@ -1,0 +1,6 @@
+INSTALL SONAME 'ha_duckdb';
+CREATE TABLE t1 (a INT PRIMARY KEY, b DOUBLE) ENGINE=DuckDB;
+INSERT INTO t1 VALUES (1, 1), (2, 1e20);
+SELECT CAST(b AS CHAR) FROM t1 ORDER BY a;
+#CLI: 1.0 and 1e+20; expected 1 and 1e20
+#ERR: - (no error)
