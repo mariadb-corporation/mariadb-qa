@@ -274,6 +274,10 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+mtr->memo_contains(index.lock, MTR_MEMO_X_LOCK)|SIGABRT|btr_level_list_remove|btr_compress|btr_cur_compress_if_useful|btr_cur_pessimistic_delete                               ## MDEV-43331 
+!buf_page_t::is_read_fixed(s)|SIGABRT|buf_flush_remove_pages|row_discard_tablespace_for_mysql|ha_innobase::discard_or_import_tablespace|handler::ha_discard_or_import_tablespace    ## MDEV-43326
+s < buf_page_t::READ_FIX || s >= buf_page_t::WRITE_FIX|SIGABRT|buf_flush_remove_pages|row_discard_tablespace_for_mysql|ha_innobase::discard_or_import_tablespace|handler::ha_discard_or_import_tablespace  ## MDEV-43326
+!cache_list || cache_list->empty()|SIGABRT|online_alter_close_connection|ha_close_connection|THD::free_connection|unlink_thd                                                   ## MDEV-35661
 !thd->is_error()|SIGABRT|TABLE_SHARE::init_from_sql_statement_string|init_table_share|connect_assisted_discovery|create_table_impl                                             ## MDEV-30496
 len <= field->col->len || ((field->col->mtype) == 5 || (field->col->mtype) == 14) || (field->col->len == 0 && field->col->mtype == 1)|SIGABRT|rec_get_converted_size_comp_prefix_low<false, false>|rec_get_converted_size_comp|rec_get_converted_size|btr_cur_optimistic_insert ## MDEV-43214
 len <= field->col->len || ((field->col->mtype) == 5 || (field->col->mtype) == 14) || (field->col->len == 0 && field->col->mtype == 1)|SIGABRT|rec_get_converted_size_comp_prefix_low<false, false>|btr_cur_optimistic_insert|row_ins_clust_index_entry_low|row_ins_clust_index_entry ## MDEV-43214
