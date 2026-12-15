@@ -274,6 +274,8 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+!table->pos_in_locked_tables|SIGABRT|tc_release_table|close_thread_table|handle_alter_part_error|fast_alter_partition_table                                                    ## MDEV-43540
+!table->pos_in_locked_tables|SIGABRT|tc_release_table|handle_alter_part_error|fast_alter_partition_table|mysql_alter_table                                                     ## MDEV-43540
 SIGBUS|ParseJson|TDBJSON::MakeDocument|TDBJSON::Cardinality|CntInfo                                                                                                            ## MDEV-43536
 trx->state == TRX_STATE_NOT_STARTED|SIGABRT|innodb_transaction_abort|convert_error_code_to_mysql|ha_innobase::truncate|handler::ha_truncate                                    ## MDEV-39465
 ext_len|SIGABRT|ut_dbg_assertion_failed|trx_undo_page_fetch_ext|trx_undo_page_report_modify_ext|trx_undo_page_report_modify                                                    ## MDEV-39486
