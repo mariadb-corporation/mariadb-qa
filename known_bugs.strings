@@ -274,6 +274,9 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+SIGSEGV|Optimizer_context_recorder::dump_sql_script|store_optimizer_context|mysql_execute_command|mysql_parse                                                                  ## MDEV-43654
+inited==NONE|SIGABRT|handler::ha_index_init|MHNSW_Share::acquire|mhnsw_read_first|TABLE::hlindex_read_first                                                                    ## MDEV-43648
+inited==NONE || (inited==RND && scan)|SIGABRT|handler::ha_rnd_init|mhnsw_read_first|TABLE::hlindex_read_first|join_read_first                                                  ## MDEV-43648
 entry.deny_bits|SIGABRT|deny_entry_to_json|User_table_json::update_deny_entry|update_denies_in_user_table|replace_db_table                                                     ## MDEV-43603
 n < rec_offs_n_fields(offsets)|SIGABRT|rec_get_nth_field_offs|fts_load_user_stopwordfts0fts.cc|std::__invoke_impl<dberr_t,|std::__invoke_r<dberr_t,                            ## MDEV-43602
 SIGSEGV|fts_load_user_stopwordfts0fts.cc|std::__invoke_impl<dberr_t,|std::__invoke_r<dberr_t,|std::_Function_handler<dberr_t                                                   ## MDEV-43599
