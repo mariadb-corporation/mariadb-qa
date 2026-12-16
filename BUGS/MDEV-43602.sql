@@ -1,0 +1,5 @@
+CREATE TABLE sw (value VARCHAR(30) PRIMARY KEY) ENGINE=InnoDB WITH SYSTEM VERSIONING;
+INSERT INTO sw VALUES ('a');
+SET innodb_ft_user_stopword_table='test/sw';
+CREATE TABLE t (a TEXT, FULLTEXT(a)) ENGINE=InnoDB;
+DROP TABLE t, sw;
