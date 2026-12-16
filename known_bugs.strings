@@ -274,6 +274,8 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+SIGSEGV|ut_list_remove<ut_list_base<mem_block_info_t, ut_list_node<mem_block_info_t> mem_block_info_t::>, GenericGetNode<mem_block_info_t> >|ut_list_remove<ut_list_base<mem_block_info_t, ut_list_node<mem_block_info_t> mem_block_info_t::> >|mem_heap_block_free|mem_heap_free            ## MDEV-43599
+prev_len + cur_len <= total_len|SIGABRT|fts_query_fetch_documentfts0que.cc|std::__invoke_impl<dberr_t,|std::__invoke_r<dberr_t,|std::_Function_handler<dberr_t                 ## MDEV-43599 
 len == 8|SIGABRT|fts_get_doc_id_from_rec|row_sel_store_mysql_rec|InnoDBPolicy<true, true>::output_record|row_search_mvcc<InnoDBPolicy<true, true> >                            ## MDEV-43594
 len == 8|SIGABRT|fts_get_doc_id_from_rec|row_sel_store_mysql_rec|row_search_mvcc|ha_innobase::ft_read                                                                          ## MDEV-43594
 SIGSEGV|my_mb_ctype_8bit|charset_info_st::ctype|innobase_mysql_fts_get_token|fts_process_token                                                                                 ## MDEV-43593
