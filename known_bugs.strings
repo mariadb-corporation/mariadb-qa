@@ -274,6 +274,13 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+SIGSEGV|my_mb_ctype_8bit|charset_info_st::ctype|innobase_mysql_fts_get_token|fts_process_token                                                                                 ## MDEV-43593
+SIGSEGV|my_mb_wc_utf8mb4_quick|my_mb_ctype_mb|charset_info_st::ctype|innobase_mysql_fts_get_token                                                                              ## MDEV-43593
+SIGSEGV|my_mb_wc_utf8mb4_quick|my_mb_wc_utf8mb4|my_mb_ctype_mb|charset_info_st::ctype                                                                                          ## MDEV-43593
+len <= field->col->len || ((field->col->mtype) == 5 || (field->col->mtype) == 14) || (field->col->len == 0 && field->col->mtype == 1)|SIGABRT|rec_get_converted_size_comp_prefix_low<false, false>|rec_get_converted_size_comp|rec_get_converted_size|btr_cur_optimistic_insert              ## MDEV-43591
+SIGSEGV|hp_is_multi_run|hp_read_blobs|heap_scan|ha_heap::rnd_next                                                                                                              ## MDEV-43588
+SIGSEGV|hp_is_multi_run|hp_read_blobs|heap_scan|handler::ha_rnd_next                                                                                                           ## MDEV-43588
+SIGSEGV|hp_read_blobs|heap_scan|handler::ha_rnd_next|mysql_ha_read                                                                                                             ## MDEV-43588
 !table->pos_in_locked_tables|SIGABRT|tc_release_table|close_thread_table|handle_alter_part_error|fast_alter_partition_table                                                    ## MDEV-43540
 !table->pos_in_locked_tables|SIGABRT|tc_release_table|handle_alter_part_error|fast_alter_partition_table|mysql_alter_table                                                     ## MDEV-43540
 SIGBUS|ParseJson|TDBJSON::MakeDocument|TDBJSON::Cardinality|CntInfo                                                                                                            ## MDEV-43536
