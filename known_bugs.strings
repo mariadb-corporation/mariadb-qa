@@ -274,6 +274,7 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+entry.deny_bits|SIGABRT|deny_entry_to_json|User_table_json::update_deny_entry|update_denies_in_user_table|replace_db_table                                                     ## MDEV-43603
 n < rec_offs_n_fields(offsets)|SIGABRT|rec_get_nth_field_offs|fts_load_user_stopwordfts0fts.cc|std::__invoke_impl<dberr_t,|std::__invoke_r<dberr_t,                            ## MDEV-43602
 SIGSEGV|fts_load_user_stopwordfts0fts.cc|std::__invoke_impl<dberr_t,|std::__invoke_r<dberr_t,|std::_Function_handler<dberr_t                                                   ## MDEV-43599
 SIGSEGV|ut_list_remove<ut_list_base<mem_block_info_t, ut_list_node<mem_block_info_t> mem_block_info_t::>, GenericGetNode<mem_block_info_t> >|ut_list_remove<ut_list_base<mem_block_info_t, ut_list_node<mem_block_info_t> mem_block_info_t::> >|mem_heap_block_free|mem_heap_free            ## MDEV-43599
