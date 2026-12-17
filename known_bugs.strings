@@ -274,6 +274,8 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+SIGSEGV|dict_col_t::is_nullable|rec_fold<true>|btr_search_build_page_hash_index|btr_cur_t::search_leaf                                                                         ## MDEV-43721
+n_bytes_fields|SIGABRT|btr_search_build_page_hash_index|btr_cur_t::search_info_update|btr_cur_t::search_leaf|btr_pcur_open_with_no_init                                        ## MDEV-43721
 (json_valid(json.ptr(), json.length(), json.charset(), &temp_je))|SIGABRT|User_table_json::set_value|User_table_json::update_deny_entry|update_denies_in_user_table|replace_db_table  ## MDEV-43669
 SIGSEGV|Optimizer_context_recorder::dump_sql_script|store_optimizer_context|mysql_execute_command|mysql_parse                                                                  ## MDEV-43654
 inited==NONE|SIGABRT|handler::ha_index_init|MHNSW_Share::acquire|mhnsw_read_first|TABLE::hlindex_read_first                                                                    ## MDEV-43648
