@@ -22,3 +22,11 @@ INSERT INTO t2 VALUES ('00:00:00'),('00:10:00'),('00:20:20'),('00:30:00');
 SELECT COUNT(*) FROM t1 JOIN t2 FORCE INDEX (t) ON t2.t > t1.y WHERE t1.a = 1;
 #CLI: 1; expected 3 (as with IGNORE INDEX (t))
 #ERR: - (no error)
+
+CREATE TABLE t1 (a INT PRIMARY KEY, d DATE, KEY (d)) ENGINE=InnoDB;
+INSERT INTO t1 VALUES (1,'2001-00-00'),(2,'2001-06-15'),(3,'1999-12-31'),(4,'2002-01-01');
+CREATE TABLE t2 (a INT PRIMARY KEY, y YEAR, KEY (y)) ENGINE=InnoDB;
+INSERT INTO t2 VALUES (1,2001),(2,1999),(3,2155),(4,2003);
+SELECT COUNT(*) FROM t2 WHERE (a, y) IN (SELECT a, d FROM t1);
+#CLI: 0; expected 1 (as with IGNORE INDEX (d) in the subquery)
+#ERR: - (no error)

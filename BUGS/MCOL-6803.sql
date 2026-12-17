@@ -1,0 +1,9 @@
+# ColumnStore required (ENGINE=ColumnStore); the InnoDB table t2 is the reference
+CREATE TABLE t1 (a DATETIME) ENGINE=ColumnStore;
+CREATE TABLE t2 (a DATETIME) ENGINE=InnoDB;
+INSERT INTO t1 VALUES ('2024-02-10 12:00:00');
+INSERT INTO t2 VALUES ('2024-02-10 12:00:00');
+SELECT ADDTIME(a, '01:00:00') FROM t1;
+SELECT ADDTIME(a, '01:00:00') FROM t2;
+#CLI: 2024-02-09 13:00:00; expected 2024-02-10 13:00:00
+#ERR: - (no error)

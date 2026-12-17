@@ -1,0 +1,8 @@
+EXECUTE IMMEDIATE CONCAT("CREATE SERVER s1 FOREIGN DATA WRAPPER mysql OPTIONS (HOST 'localhost', PASSWORD '", REPEAT('p', 100), "')");
+SELECT LENGTH(Password) FROM mysql.servers WHERE Server_name= 's1';
+#CLI: 64; expected an error, or 100
+#ERR: - (no error)
+EXECUTE IMMEDIATE CONCAT("CREATE EVENT e1 ON SCHEDULE EVERY 1 DAY DISABLE COMMENT '", REPEAT('c', 100), "' DO SELECT 1");
+SELECT LENGTH(EVENT_COMMENT) FROM information_schema.EVENTS WHERE EVENT_NAME= 'e1';
+#CLI: 64; expected an error, or 100
+#ERR: - (no error)

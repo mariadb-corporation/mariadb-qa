@@ -1,0 +1,7 @@
+CREATE TABLE t1 (g INT, a DOUBLE);
+INSERT INTO t1 VALUES (1, 1e154), (1, -1e154);
+SELECT STD(a), VAR_POP(a) FROM t1;
+SELECT STD(a), VAR_POP(a) FROM t1 GROUP BY g;
+SELECT STD(a) OVER (), VAR_POP(a) OVER () FROM t1;
+#CLI: 1.7976931348623157e308 and 0 from SELECT STD(a), VAR_POP(a); 0 and 0 with GROUP BY g; 1.7976931348623157e308 and 1.7976931348623157e308 in each row from the window; expected 1e154 and 1e308 (or error 1690)
+#ERR: - (no error)

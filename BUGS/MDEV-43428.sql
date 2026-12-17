@@ -1,0 +1,5 @@
+CREATE TABLE t1 (a LONGTEXT);
+INSERT INTO t1 VALUES (SFORMAT('{:>20000000}', 'x'));
+SELECT COUNT(*), COUNT(a) FROM t1;
+#CLI: 1	0; expected ERROR 1301 on the INSERT, as for REPEAT('a', 20000000)
+#ERR: - (no error)

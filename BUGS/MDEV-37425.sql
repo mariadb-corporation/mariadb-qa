@@ -20,3 +20,17 @@ SAVEPOINT sp;
 INSERT INTO t VALUES (3);
 ROLLBACK TO SAVEPOINT sp;
 ROLLBACK;
+
+# Requires a second connection; ref bug report for MTR testcase. The first connection runs the ALTER TABLE, and the second the BEGIN to the ROLLBACK while the ALTER TABLE is still copying
+CREATE TABLE t1 (a INT PRIMARY KEY, b INT) ENGINE=InnoDB;
+INSERT INTO t1 SELECT seq, seq FROM seq_1_to_500000;
+ALTER TABLE t1 ADD c INT NULL, ALGORITHM=COPY, LOCK=NONE;
+BEGIN;
+UPDATE t1 SET b= 222 WHERE a = 2;
+SAVEPOINT s1;
+UPDATE t1 SET b= 123 WHERE a = 1;
+ROLLBACK TO SAVEPOINT s1;
+ROLLBACK;
+SHOW SESSION STATUS LIKE 'Max_tmp_space_used';
+#CLI: Max_tmp_space_used is 18446744073709551615 on an optimized server, expected a small value; a debug server stops with Assertion `(longlong) global_tmp_space_used >= 0' failed
+#ERR: - (no error on an optimized server)

@@ -46,6 +46,7 @@ MARIADBD_ERROR|mariadbd: Cannot load from mysql.host. The table is probably corr
 MARIADBD_ERROR|Table '                                                                                                                                                                                              t1' corrupted: row in wrong partition: (2 != 1) a:3Please REPAIR the table!  ## MDEV-41873
 MARIADBD_ERROR|Table '                                                                                                                                                                                              t1' corrupted: row in wrong partition: (0 != 1) a:2Please REPAIR the table!  ## MDEV-42548
 MARIADBD_ERROR|mariadbd: File './binlog-000000.ibb' not found (Errcode: 2 "No such file or directory")  ## MDEV-43123
+MARIADBD_ERROR|mariadbd: Incorrect master_port value: 'q'  ## MDEV-41498
 MARIADB_ERROR_CODE|MariaDB error code: 0     ## MDEV-33359
 MARIADB_ERROR_CODE|MariaDB error code: 1017
 MARIADB_ERROR_CODE|MariaDB error code: 1030  ## MDEV-22936
@@ -91,6 +92,7 @@ MARIADB_ERROR_CODE|MariaDB error code: 3159  ## SPECIAL-22 (require_secure_trans
 MARIADB_ERROR_CODE|MariaDB error code: 4057  ## SPECIAL-15 (incorrect MyRocks isolation level)
 #MARIADB_ERROR_CODE|MariaDB error code: 4085  ## MDEV-34524 (Filtered as only a single occurence was seen ref MDEV-34524)
 MARIADB_ERROR_CODE|MariaDB error code: 4145
+MARIADB_ERROR_CODE|MariaDB error code: 4253  ## MDEV-43090
 MARIADB_ERROR_CODE|MariaDB error code: 4254  ## SPECIAL-52 (valid warning/error when BINLOG event does not find correct table def)
 MARIADB_ERROR_CODE|MariaDB error code: 4226  ## Covering various init_slave exec issues (ref MDEV-29499 and for example SPECIAL-42)
 MARIADB_ERROR_CODE|MariaDB error code: 12501 ## SPECIAL-31 (to be expected; remote table not available)
@@ -102,6 +104,7 @@ GOT_ERROR|Got error 10|'Operation aborted: Failed to acquire lock due to rocksdb
 GOT_ERROR|Got error 122|when reading table                     ## MDEV-31896
 GOT_ERROR|Got error 123|when reading table                     ## MDEV-36963
 # GOT_ERROR|Got error 126|Index is corrupted                     ## MDEV-30488/MDEV-31029/MDEV-26492  ## Idem v
+# GOT_ERROR|Got error 126|Index is corrupted                     ## MDEV-43700  ## Idem ^
 # GOT_ERROR|Got error 126|when reading table (temptable)         ## 
 # GOT_ERROR|Got error 126|when reading table X                   ## MDEV-43214  ## Idem ^
 # GOT_ERROR|Got error 127|when reading table                     ## MDEV-34472  ## Common error with different sources; don't filter
@@ -113,6 +116,7 @@ GOT_ERROR|Got error 128|when reading table                     ## MDEV-34991
 GOT_ERROR|Got error 131|when reading table X                   ## MDEV-40834
 GOT_ERROR|Got error 134|when reading table                     ## MDEV-34230
 GOT_ERROR|Got error 140|"Wrong create options" from storage engine InnoDB Error_code: 1030  ## MDEV-33961
+# GOT_ERROR|Got error 144|Table is crashed and last repair failed                                                                                                              ## MDEV-41672  ## Common error with different sources; do not filter
 # GOT_ERROR|Got error 145|Table was marked as crashed and should be repaired  ## MDEV-43087  ## Aria repair after any crash; do not filter
 # GOT_ERROR|Got an error from thread_id=4, /test/X/storage/myisam/ha_myisam.cc:1097  ## MDEV-32079  ## Common error with different sources; do not filter
 GOT_ERROR|Got error 146|when reading table                     ## MDEV-37523
@@ -132,6 +136,7 @@ GOT_ERROR|Got error 171|"The event was corrupt, leading to illegal data being re
 GOT_ERROR|Got error 171|'unknown' from SPIDER, Error_code: 1296; Unable to connect to foreign data source: localhost, Error_code: 1429; handler error HA_ERR_CORRUPT_EVENT; the event's master log FIRST, end_log_pos 610, Internal MariaDB error code: 1296 ## MDEV-22936
 GOT_ERROR|Got error 171|'unknown' from SPIDER, Error_code: 1296; handler error HA_ERR_CORRUPT_EVENT; the event's master log FIRST, end_log_pos 610, Internal MariaDB error code: 1296 ## MDEV-22936
 GOT_ERROR|Got error 175|when reading table                     ## MDEV-34230
+# GOT_ERROR|Got error 180|when reading table X                                                                                                                                 ## MDEV-43672  ## Common error with different sources; do not filter
 GOT_ERROR|Got error 188|when reading table                     ## Presumed non-issue (Operation was interrupted, max_statement_time)
 GOT_ERROR|Got error 194|when reading table                     ## MDEV-27952 (discarded tablespace)
 GOT_ERROR|Got error 194|"Tablespace is missing for a table" from storage engine InnoDB ## MDEV-27952 (idem)
@@ -182,6 +187,7 @@ GOT_ERROR|Got error 122|when reading table X                                    
 GOT_ERROR|Got error 12701|when reading table X                                                                                                                                 ## MENT-2102
 GOT_ERROR|Got error 134|when reading table X                                                                                                                                   ## MDEV-34230
 GOT_ERROR|Got error 159|when reading table X                                                                                                                                   ## SPECIAL-51 (to be expected inside HANDLER)
+GOT_ERROR|Got error 168|'Invalid unicode (byte sequence mismatch) detected in value construction' from DuckDB                                                                  ## MDEV-43414
 GOT_ERROR|Got error 175|when reading table X                                                                                                                                   ## MDEV-34230
 GOT_ERROR|Got error 188|when reading table X                                                                                                                                   ## Presumed non-issue (Operation was interrupted, max_statement_time)
 GOT_FATAL_ERROR|Got fatal error 1236                           ## MDEV-33445 or SPECIAL-24 / MDEV-33291, or presumed non-issue (mysql.gtid_slave_pos renamed/deleted, or RESET MASTER was executed, breaking the replication chain)
@@ -274,6 +280,26 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+0|SIGABRT|stored_field_cmp_to_item|convert_const_to_int|Item_func::convert_const_compared_to_int_field|Item_func_nullif::fix_length_and_dec                                    ## MDEV-22385
+0|SIGABRT|stored_field_cmp_to_item|convert_const_to_int|Item_func_nullif::fix_length_and_dec|Item_func::fix_fields                                                             ## MDEV-22385
+0|SIGABRT|row_purge_del_mark_error|row_purge_remove_sec_if_poss_leaf|row_purge_remove_sec_if_poss|row_purge_del_mark                                                           ## MDEV-43672
+SIGSEGV|que_fork_get_first_thr|row_search_mvcc<InnoDBPolicy<true, true> >|ha_innobase::general_fetch|ha_innobase::index_prev                                                   ## MDEV-42274
+SIGSEGV|que_fork_get_first_thr|row_search_mvcc<InnoDBPolicy<true, true> >|ha_innobase::general_fetch|handler::ha_index_prev                                                    ## MDEV-42274
+SIGSEGV|que_fork_get_first_thr|row_search_mvcc|ha_innobase::general_fetch|ha_innobase::index_prev                                                                              ## MDEV-42274
+SIGSEGV|que_fork_get_first_thr|row_search_mvcc|ha_innobase::general_fetch|handler::ha_index_prev                                                                               ## MDEV-42274
+0|SIGABRT|ha_rollback_trans|xa_trans_force_rollback|trans_xa_rollback|mysql_execute_command                                                                                    ## MDEV-43434
+thd->transaction->stmt.ha_list == __null || trans == &thd->transaction->stmt|SIGABRT|ha_commit_trans|trans_xa_commit|mysql_execute_command|sp_instr_stmt::exec_core            ## MDEV-43434
+args[0]->decimals == 0|SIGABRT|Item_func_round::fix_arg_hex_hybrid|Type_handler_hex_hybrid::Item_func_round_fix_length_and_dec|Item_func_round::fix_length_and_dec|Item_func::fix_fields ## MDEV-43425
+args[0]->decimals == 0|SIGABRT|Item_func_round::fix_arg_hex_hybrid|Type_handler_hex_hybrid::Item_func_round_fix_length_and_dec|Item_func::fix_fields|Item::fix_fields_if_needed ## MDEV-43425
+nr >= 0.0|SIGABRT|Item_std_field::val_real|Type_handler::Item_send_double|Type_handler_double::Item_send|Item::send                                                            ## MDEV-24743
+SIGSEGV|Item_func_or_sum::walk|Item_args::walk_args|Item_func_or_sum::walk|Item_args::walk_args                                                                                ## MDEV-43423
+SIGSEGV|Item_args::walk_args|Item_func_or_sum::walk|Item_args::walk_args|Item_func_or_sum::walk                                                                                ## MDEV-43423
+old_part_id == m_last_part|SIGABRT|ha_partition::update_row|handler::ha_update_row|Update_rows_log_event::do_exec_row|Rows_log_event::do_apply_event                           ## MDEV-43415
+SIGSEGV|TDBJSN::ReadDB|XINDEX::Make|TDBDOS::MakeIndex|TDBDOS::ResetTableOpt                                                                                                    ## MDEV-43316
+SIGSEGV|BJSON::SubSet|TDBBSN::ReadDB|XINDEX::Make|TDBDOS::MakeIndex                                                                                                            ## MDEV-43316
+0|SIGABRT|Item_param::can_return_value|Item_param::val_real|Item_func_plus::real_op|Item_func_hybrid_field_type::val_int_from_real_op                                          ## MDEV-43314
+SIGSEGV|Bounds_checked_array<Item_field*>::operator[]|sp_rcontext::get_variable|Item_splocal::get_variable|Item_splocal::fix_fields                                            ## MDEV-43314
+SIGSEGV|release_part_info_log_entries|release_log_entries|handle_alter_part_error|fast_alter_partition_table                                                                   ## MDEV-43243
 !thd->is_error()|SIGABRT|TABLE_SHARE::init_from_sql_statement_string|init_table_share|connect_assisted_discovery|create_table_impl                                             ## MDEV-30496
 len <= field->col->len || ((field->col->mtype) == 5 || (field->col->mtype) == 14) || (field->col->len == 0 && field->col->mtype == 1)|SIGABRT|rec_get_converted_size_comp_prefix_low<false, false>|rec_get_converted_size_comp|rec_get_converted_size|btr_cur_optimistic_insert ## MDEV-43214
 len <= field->col->len || ((field->col->mtype) == 5 || (field->col->mtype) == 14) || (field->col->len == 0 && field->col->mtype == 1)|SIGABRT|rec_get_converted_size_comp_prefix_low<false, false>|btr_cur_optimistic_insert|row_ins_clust_index_entry_low|row_ins_clust_index_entry ## MDEV-43214
@@ -431,7 +457,7 @@ pkg == pkg->m_top_level_lex->sphead|SIGABRT|LEX::cleanup_lex_after_parse_error|p
 table_share->tmp_table != NO_TMP_TABLE || ((lock_type != 2 && m_lock_type == 2) || lock_type == 2)|SIGABRT|handler::ha_external_lock|mrn::ExternalLock::ExternalLock|ha_mroonga::storage_info|ha_mroonga::storage_write_row    ##MDEV-41878
 SIGSEGV|create_table_impl|mysql_create_table_no_lock|mysql_create_table|Sql_cmd_create_table_like::execute                                                                     ## MDEV-41875
 SIGSEGV|THD::in_stored_procedure|THD::reset_slow_query_state|sp_instr_stmt::execute|sp_head::execute                                                                           ## MDEV-41874
-SIGSEGV|THD::is_error|Item::save_in_field|fill_record|fill_record_n_invoke_before_triggers                                                                                     ## MENT-3190
+SIGSEGV|THD::is_error|Item::save_in_field|fill_record|fill_record_n_invoke_before_triggers                                                                                     ## MENT-3190/MDEV-42491
 0|SIGABRT|Item_composite::illegal_method_call|Item_composite::val_int|Item::to_longlong_null|Item::to_longlong_hybrid_null                                                     ## MENT-3188
 is_valid_ident()|SIGABRT|Lex_ident<Compare_ident_ci>::streq|Virtual_tmp_table::sp_find_field_by_name|Virtual_tmp_table::sp_find_field_by_name_or_error|Type_handler_row::get_item_index ## MENT-3185
 SIGSEGV|Dbms_sql_common::RContext_package_body::store_assoc0_elem|Item_func_dbms_sql_parse::to_bool_null_core|Handler_bool_using_core<Item_func_dbms_sql_parse>::to_bool_null|Item_handled_func::Handler_bool::val_bool ## MENT-3184
@@ -504,6 +530,9 @@ from_deadlock || trx->lock.wait_thr|SIGABRT|lock_wait_end<false>|lock_cancel_wai
 val > 0x7F|SIGABRT|mach_read_next_much_compressed|trx_undo_rec_get_pars|trx_undo_prev_version|trx_undo_prev_version_build                                                      ## MDEV-41290
 update->n_fields > 2|SIGABRT|btr_cur_trim|btr_cur_pessimistic_update|row_undo_mod_clust_low|row_undo_mod_clust                                                                 ## MDEV-39709
 INNODB_ERROR|Flagged corruption of `iv` in table X.X in CHECK TABLE; Wrong count                                                                                               ## MDEV-41272
+# INNODB_ERROR|Flagged corruption of `v` in table X.X in CHECK TABLE; Wrong count                                                                                              ## MDEV-43294  ## Idem ^
+# INNODB_ERROR|Flagged corruption of `v2` in table X.X in CHECK TABLE; Wrong count                                                                                             ## MDEV-43294  ## Idem ^
+# INNODB_ERROR|Flagged corruption of `b` in table X.X in CHECK TABLE; Wrong count                                                                                              ## MDEV-43672  ## Idem ^
 SIGSEGV|Item_field::Item_field|Aggregator_distinct::setup|Item_sum::aggregator_setup|setup_sum_funcs                                                                           ## MDEV-41269
 open_tables == 0 && temporary_tables == 0 && derived_tables == 0 && lock == 0 && locked_tables_mode == LTM_NONE && m_reprepare_observer == __null|SIGABRT|THD::restore_backup_open_tables_state|get_all_tables|get_schema_tables_result|JOIN::exec_inner ## MDEV-41241
 SIGSEGV|SQL_SELECT::cleanup|SQL_SELECT::~SQL_SELECT|st_join_table::cleanup|JOIN::cleanup                                                                                       ## MDEV-41240
@@ -575,6 +604,7 @@ SIGSEGV|ha_connect::create|handler::ha_create|ha_mroonga::wrapper_create|ha_mroo
 options|SIGABRT|ha_connect::create|handler::ha_create|ha_mroonga::wrapper_create|ha_mroonga::create                                                                            ## MDEV-40869
 SIGABRT|__cxa_throw|duckdb::Value::CastAs|duckdb::Value::DefaultCastAs|duckdb::Vector::SetValue                                                                                ## MDEV-40868
 SIGABRT|__cxa_throw|duckdb::Value::CastAs|duckdb::Vector::SetValue|myduck::select_to_duckdb::send_data                                                                         ## MDEV-40868
+SIGABRT|__cxa_throw|duckdb::Value::Value|myduck::item_to_duckdb_value|myduck::select_to_duckdb::send_data                                                                      ## MDEV-43414
 SIGSEGV|Item::fix_fields_if_needed|Item_func::fix_fields|Item::fix_fields_if_needed|Item_func::fix_fields                                                                      ## MDEV-39593
 SIGSEGV|to_lower_utf8mb3|Used_tables_and_const_cache::used_tables_and_const_cache_join|Item_func::fix_fields|Item::fix_fields_if_needed                                        ## MDEV-39593
 SIGSEGV|to_upper_utf8mb3|Item::fix_fields_if_needed|Item_func::fix_fields|Item::fix_fields_if_needed                                                                           ## MDEV-39593
@@ -1336,7 +1366,7 @@ is_started()|SIGABRT|Ha_trx_info::is_trx_read_write|ha_count_rw_2pc|Gtid_log_eve
 !is_set() || (m_status == DA_OK_BULK && is_bulk_op())|SIGABRT|Diagnostics_area::set_ok_status|my_ok|mysql_load|mysql_execute_command                                           ## MDEV-26492
 SIGSEGV|get_all_tables|get_schema_tables_result|JOIN::exec_inner|JOIN::exec                                                                                                    ## MDEV-26492
 state_ == s_idle || state_ == s_exec || state_ == s_result || state_ == s_quitting|SIGABRT|wsrep::client_state::before_rollback|Wsrep_storage_service::commit|wsrep::transaction::after_commit|wsrep::client_state::after_commit ## MENT-1740
-SIGSEGV|galera::ReplicatorSMM::stats_get|wsrep::wsrep_provider_v26::status|wsrep::server_state::status|export_wsrep_status_to_mysql                                            ## MENT-1739
+SIGSEGV|galera::ReplicatorSMM::stats_get|wsrep::wsrep_provider_v26::status|wsrep::server_state::status|export_wsrep_status_to_mysql                                            ## MENT-1739/MDEV-37749
 SIGABRT|gu::Mutex::~Mutex|galera::Monitor<galera::ReplicatorSMM::ApplyOrder>::~Monitor|galera::ReplicatorSMM::~ReplicatorSMM|galera::ReplicatorSMM::~ReplicatorSMM             ## MENT-1738
 (longlong) n_rows >= 0|SIGABRT|get_frame_cursor|get_window_functions_required_cursors|Window_func_runner::exec|Window_funcs_sort::exec                                         ## MDEV-30682
 cs->mbmaxlen <= MAX_MULTI_BYTE_CHAR_SIZE|SIGABRT|myrocks::rdb_get_mem_comparable_space|myrocks::Rdb_field_packing::setup|myrocks::ha_rocksdb::check_keyread_allowed|myrocks::ha_rocksdb::index_flags ## MDEV-30679
@@ -1712,7 +1742,7 @@ inited==INDEX|SIGABRT|handler::ha_index_end|Wsrep_schema_impl::end_index_scan|re
 ds_control|SIGABRT|debug_sync_get_action|debug_sync_eval_action|debug_sync_set_action|wsrep_nbo_phase_one_end                                                                  ## MENT-1160
 mode() == m_local|SIGABRT|wsrep::client_state::after_statement|wsrep_after_statement|sp_head::execute|sp_head::execute_trigger                                                 ## MDEV-24062
 m_thd->wsrep_trx().state() == wsrep::transaction::s_prepared|SIGABRT|Wsrep_prepared_applier_service::rollback|wsrep::server_state::close_orphaned_sr_transactions|wsrep::server_state::on_primary_view|wsrep::server_state::on_view ## MENT-1159
-SIGSEGV|__GI___pthread_mutex_lock|safe_mutex_lock|inline_mysql_mutex_lock|Event_scheduler::lock_data                                                                           ## MDEV-26176
+SIGSEGV|__GI___pthread_mutex_lock|safe_mutex_lock|inline_mysql_mutex_lock|Event_scheduler::lock_data                                                                           ## MDEV-25176
 SIGSEGV|calculate_key_len|handler::index_read_map|handler::index_read_idx_map|handler::ha_index_read_idx_map                                                                   ## MDEV-25160
 ret == 0 || state() == s_aborted|SIGABRT|wsrep::transaction::after_statement|wsrep::client_state::after_statement|wsrep_after_statement|wsrep_mysql_parse                      ## MENT-1151
 toi_mode_ == m_undefined|SIGABRT|wsrep::client_state::begin_nbo_phase_one|wsrep_NBO_begin|wsrep_to_isolation_begin|Sql_cmd_alter_table::execute                                ## MENT-1147

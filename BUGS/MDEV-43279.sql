@@ -1,0 +1,3 @@
+CREATE TABLE t1 (a INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 HOUR SELECT (SELECT 1) AS a;
+#CLI: ERROR 1970 (42000): INTERVAL does not support subqueries or stored functions
+#ERR: - (no error)

@@ -43,3 +43,10 @@ INSERT INTO t1 VALUES ('00:00:00'), ('00:00:01');
 SELECT COUNT(*) FROM t1 WHERE c IN ('', '00:00:01');
 #CLI: 1; expected 2 (as without partitioning)
 #ERR: - (no error)
+
+CREATE TABLE t1 (d DATE, KEY (d));
+INSERT INTO t1 VALUES ('2001-06-15'),('2001-06-16');
+SELECT COUNT(*) FROM t1 WHERE d = 20010615.5e0;
+SELECT COUNT(*) FROM t1 IGNORE INDEX (d) WHERE d = 20010615.5e0;
+#CLI: 0, 1; expected 1 for both, as d = 20010615.5e0 is 1 for 2001-06-15 in the select list
+#ERR: - (no error)

@@ -5,3 +5,11 @@ INSERT INTO t2 VALUES (1999), (2000), (2001), (2002), (2003);
 SELECT COUNT(*) FROM t1 STRAIGHT_JOIN t2 WHERE t2.y > t1.i;
 #CLI: 0; expected 10 (as with IGNORE INDEX (y))
 #ERR: - (no error)
+
+CREATE TABLE t1 (a YEAR, KEY (a)) ENGINE=InnoDB;
+INSERT INTO t1 VALUES (0),(1901);
+CREATE TABLE t2 (b VARCHAR(10)) ENGINE=InnoDB;
+INSERT INTO t2 VALUES ('0');
+SELECT COUNT(*) FROM t1 JOIN t2 ON t1.a > t2.b;
+#CLI: 0; expected 1 (as with IGNORE INDEX (a))
+#ERR: - (no error)

@@ -42,3 +42,19 @@ SET max_statement_time=2;
 SELECT COUNT(*) FROM t1, t1 AS t2, t1 AS t3, t1 AS t4 WHERE t1.a + t2.a + t3.a + t4.a < 0;
 #CLI: no result after 25 seconds; expected ERROR 1969 (70100) after 2 seconds
 #ERR: - (no error)
+
+INSTALL SONAME 'ha_duckdb';
+CREATE TABLE t1 (a INT PRIMARY KEY, b CHAR(5)) ENGINE=DuckDB;
+INSERT INTO t1 VALUES (1, 'ab');
+SET sql_mode='PAD_CHAR_TO_FULL_LENGTH';
+SELECT LENGTH(b) FROM t1;
+#CLI: 2; expected 5
+#ERR: - (no error)
+
+INSTALL SONAME 'ha_duckdb';
+CREATE TABLE t1 (a INT PRIMARY KEY, b BIGINT) ENGINE=DuckDB;
+INSERT INTO t1 VALUES (1, 3000000000);
+SELECT CAST(b AS SIGNED) FROM t1;
+SELECT CAST(a AS UNSIGNED) FROM t1;
+#CLI: ERROR 1296 (HY000): Got error 122 'Conversion Error: Type INT64 with value 3000000000 can't be cast because the value is out of range for the destination type INT32 ...' from DuckDB, then ERROR 1296 (HY000): Got error 122 'Catalog Error: Type with name UNSIGNED does not exist! ...' from DuckDB; expected 3000000000 and 1
+#ERR: - (no error)

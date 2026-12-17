@@ -1,0 +1,7 @@
+INSTALL SONAME 'ha_duckdb';
+CREATE TABLE t1 (id INT PRIMARY KEY, a INT) ENGINE=DuckDB;
+INSERT INTO t1 VALUES (1, 1), (2, 2);
+ALTER TABLE t1 ADD COLUMN b DATETIME DEFAULT (NOW()), ADD COLUMN c INT DEFAULT (a + 10);
+SELECT id, b, c FROM t1 ORDER BY id;
+#CLI: 1 NULL NULL and 2 NULL NULL; expected the time of the ALTER in b and 11, 12 in c
+#ERR: - (no error)

@@ -1,0 +1,14 @@
+CREATE TABLE t0(c0 CHAR(100) NOT NULL, PRIMARY KEY(c0));
+CREATE TABLE t1 LIKE t0;
+INSERT INTO t0 VALUES ('1464731614');
+SELECT COUNT(1) OVER () FROM t1 RIGHT JOIN t0 ON ((t1.c0 != t0.c0) AND (t1.c0 IS NULL)) GROUP BY LENGTH(t0.c0) HAVING MAX(t0.c0) LIKE 'z]>4' ORDER BY t1.c0;
+DROP TABLE t0, t1;
+#CLI: one row, 1; expected no rows
+#ERR: - (no error)
+
+CREATE TABLE t1 (a INT, b INT);
+INSERT INTO t1 VALUES (1,1),(2,2);
+SELECT COUNT(1) OVER () AS w FROM t1 GROUP BY a HAVING MAX(b) > 5 ORDER BY NULL;
+DROP TABLE t1;
+#CLI: two rows, 2 and 2; expected no rows
+#ERR: - (no error)

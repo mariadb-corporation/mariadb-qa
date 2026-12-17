@@ -15,3 +15,12 @@ SET SESSION character_set_collations='utf8mb4=utf8mb4_bin';
 FLUSH TABLES;
 SELECT a, b FROM t1;
 DELETE FROM t1;
+
+SET NAMES utf8mb4;
+CREATE OR REPLACE TABLE t1 (a VARCHAR(5) CHARACTER SET utf8mb4, b INT AS (CAST(a AS NCHAR(5)) = 's') STORED);
+INSERT INTO t1 (a) VALUES ('ß');
+CREATE OR REPLACE VIEW v1 AS SELECT a FROM t1 WHERE CAST(a AS NCHAR(5)) = 's';
+SELECT a, b, CAST(a AS NCHAR(5)) = 's' AS q FROM t1;
+SELECT COUNT(*) FROM v1;
+#CLI: b is 0 and the view finds 0 rows, while q is 1; expected b 1 and 1 row
+#ERR: - (no error)

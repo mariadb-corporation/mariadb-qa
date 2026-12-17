@@ -27,3 +27,9 @@ SELECT COUNT(*) FROM t1 WHERE a = 0.6e0;
 SELECT COUNT(*) FROM t1 WHERE d = 1.005;
 #CLI: 1 and 1; expected 0 and 0 (as with IGNORE INDEX (a, d))
 #ERR: - (no error)
+
+CREATE TABLE t1 (a INT, KEY (a));
+INSERT INTO t1 VALUES (1),(2);
+SELECT a FROM t1 WHERE a = '1.5';
+#CLI: 2; expected no row
+#ERR: - (no error)

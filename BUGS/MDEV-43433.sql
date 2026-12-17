@@ -1,0 +1,6 @@
+INSTALL SONAME 'ha_duckdb';
+CREATE TABLE t1 (a INT PRIMARY KEY, b INET4, c INET6) ENGINE=DuckDB;
+INSERT INTO t1 VALUES (1, '1.2.3.4', '1:2:3:4:5:6:7:89');
+SELECT b, c FROM t1;
+#CLI: NULL, 313a:323a:333a:343a:353a:363a:373a:3839; expected 1.2.3.4, 1:2:3:4:5:6:7:89
+#ERR: - (no error)

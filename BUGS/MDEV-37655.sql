@@ -35,3 +35,12 @@ SELECT x FROM t1 WHERE x < ANY (SELECT c FROM t2);
 SELECT x FROM t1 WHERE x > ALL (SELECT c FROM t2);
 #CLI: x < ANY gives 1; expected 1 and 9. x > ALL gives 10 and 20; expected 20
 #ERR: - (no error)
+
+CREATE TABLE t1 (a BIGINT);
+INSERT INTO t1 VALUES (20010615),(374813590);
+CREATE TABLE t2 (d DATE);
+INSERT INTO t2 VALUES ('1970-01-01');
+SELECT COUNT(*) FROM t2 WHERE d < ANY (SELECT a FROM t1);
+SELECT COUNT(*) FROM t2 WHERE d > ALL (SELECT a FROM t1);
+#CLI: d < ANY gives 0; expected 1 (1970-01-01 < 2001-06-15). d > ALL gives 1; expected 0
+#ERR: - (no error)

@@ -1,0 +1,7 @@
+# The first SELECT gives a UBSAN report on a UBASAN build
+CREATE TABLE t1 (a INT);
+INSERT INTO t1 VALUES (1),(2),(3);
+SELECT LAG(a, 9223372036854775808) OVER (ORDER BY a) FROM t1;
+SELECT a, LAG(a, 18446744073709551615) OVER (ORDER BY a) AS l, LEAD(a, 18446744073709551615) OVER (ORDER BY a) AS m FROM t1;
+#CLI: l is 2, 3, NULL and m is NULL, 1, 2; expected NULL in every row
+#ERR: - (no error)

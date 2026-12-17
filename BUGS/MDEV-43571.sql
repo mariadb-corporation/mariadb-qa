@@ -1,0 +1,9 @@
+SET SESSION group_concat_max_len= 1048576;
+SELECT GROUP_CONCAT(CONCAT('c', seq, ' INT')) INTO @c FROM seq_1_to_2000;
+EXECUTE IMMEDIATE CONCAT('CREATE TABLE t1 (', @c, ') ENGINE=MyISAM');
+EXECUTE IMMEDIATE CONCAT('CREATE TABLE t2 (', @c, ') ENGINE=MyISAM');
+INSERT INTO t1 (c1) VALUES (1);
+INSERT INTO t2 (c1) VALUES (1);
+SELECT COUNT(*) FROM t1 JOIN t2 USING (c1);
+#CLI: 1, in about 70 ms; expected about 0.13 ms, as SELECT COUNT(*) FROM t1 JOIN t2 ON t1.c1 = t2.c1 takes
+#ERR: - (no error)
