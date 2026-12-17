@@ -274,6 +274,7 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+sp == nullptr || sp->cache_offset == my_b_tell(cache)|SIGABRT|binlog_spill_to_engine|my_b_flush_io_cache|MYSQL_BIN_LOG::log_xa_prepare|ha_prepare                              ## MDEV-43857
 name.length == strlen(name.str)|SIGABRT|Item_field::make_send_field|Item_sp_variable::make_send_field|Send_field::Send_field|Protocol_text::store_item_metadata                ## MDEV-43849
 SIGSEGV|Item_field::fix_fields|Item::fix_fields_if_needed|Item_subselect::fix_fields|Item::fix_fields_if_needed                                                                ## MDEV-43765
 SIGSEGV|Item_ident::get_depended_from|Item_field::fix_after_pullout|Item_singlerow_subselect::select_transformer|check_and_do_in_subquery_rewrites                             ## MDEV-43765
