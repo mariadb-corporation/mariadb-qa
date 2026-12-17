@@ -274,6 +274,7 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+size|SIGABRT|buf_buddy_condense_free|buf_pool_t::shrink|buf_pool_t::garbage_collect|buf_pool_t::resize                                                                         ## MDEV-43756
 (mem_root->flags & 4) == 0|SIGABRT|alloc_root|mem_root_allocate_dynamic|mem_root_dynamic_array_resize_and_set_val|read_array                                                   ## MDEV-43751
 SIGSEGV|FVectorNode::distance_to|mhnsw_read_next|TABLE::hlindex_read_next|join_hlindex_read_next                                                                               ## MDEV-43750
 SIGSEGV|dict_col_t::is_nullable|rec_fold<true>|btr_search_build_page_hash_index|btr_cur_t::search_leaf                                                                         ## MDEV-43721
