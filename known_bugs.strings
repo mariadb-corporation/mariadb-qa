@@ -274,6 +274,8 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+share->gtt_mdl_count > 0|SIGABRT|release_gtt_mdl_locks|open_tables|open_tables|open_tables_for_query                                                                           ## MDEV-43879
+SIGSEGV|ilist<MDL_ticket, void>::erase|ilist<MDL_ticket, void>::remove|MDL_lock::Ticket_list::remove_ticket|MDL_lock::remove_ticket                                            ## MDEV-43879
 SIGSEGV|insert_element_between|process_outer_relations|process_inner_relations|setup_oracle_join                                                                               ## MDEV-43858
 sp == nullptr || sp->cache_offset == my_b_tell(cache)|SIGABRT|binlog_spill_to_engine|my_b_flush_io_cache|MYSQL_BIN_LOG::log_xa_prepare|ha_prepare                              ## MDEV-43857
 name.length == strlen(name.str)|SIGABRT|Item_field::make_send_field|Item_sp_variable::make_send_field|Send_field::Send_field|Protocol_text::store_item_metadata                ## MDEV-43849
