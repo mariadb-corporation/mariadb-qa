@@ -1,5 +1,5 @@
 #!/bin/bash
-# This script was originally developed in connection with testing https://jira.mariadb.org/browse/MDEV-25440
+# This script was originally developed in connection with testing https://mariadb.atlassian.net/browse/MDEV-25440
 # It should howerver be easy to update/adapt for any SE SQL generation or variation (and it is quite powerful)
 
 INPUT="${HOME}/mariadb-qa/pquery/main-ms-ps-md.sql"

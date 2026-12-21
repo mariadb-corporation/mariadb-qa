@@ -65,11 +65,7 @@ cleanup(){
     else
       TRIALS_MATCHED="$(grep -Flif "${STRINGS_CLEAN}" --binary-files=text reducer[0-9]* 2>/dev/null | sed 's/[^0-9]//g' | sort -un)"
     fi
-    if [ "${1}" == "1" ]; then  # Also wipe trials which pquery-del-trial.sh would normally prevent from being deleted by the fact that they have error messages within them. This is used for when clean_all calls pquery-clean-all.sh which in turn calls this script. The "1" is passed in all cases, and here set to be the second option to pquery-del-trial thereby enabling pquery-del-trial to delete all trials. Note this does not delete all trials which have error log items in it, it only enables deleting trials which would normally be deleted by ./clean_all (i.e. they have a matched crash UniqueID in known_bugs.strings) and happen to have an error log string as well.
-      printf '%s\n' "${TRIALS_MATCHED}" | grep -v '^$' | xargs -I{} ${SCRIPT_PWD}/pquery-del-trial.sh {} 1
-    else
-      printf '%s\n' "${TRIALS_MATCHED}" | grep -v '^$' | xargs -I{} ${SCRIPT_PWD}/pquery-del-trial.sh {}
-    fi
+    printf '%s\n' "${TRIALS_MATCHED}" | grep -v '^$' | xargs -I{} ${SCRIPT_PWD}/pquery-del-trial.sh {}
     TRIALS_MATCHED=
   fi
   rm -f "${STRINGS_CLEAN}"
@@ -78,9 +74,17 @@ cleanup(){
 
 STRINGS_FILE=${SCRIPT_PWD}/known_bugs.strings  # All normal bugs (CS/ES/MDG). This will always run (i.e. even for *SAN runs)
 cleanup
+if [ -r ${SCRIPT_PWD}/known_bugs.strings.sec ]; then  # The .sec list holds the dev-only security bugs; it is not in git and may be absent
+  STRINGS_FILE=${SCRIPT_PWD}/known_bugs.strings.sec
+  cleanup
+fi
 if [ "${SAN}" -eq 1 ]; then
   STRINGS_FILE=${SCRIPT_PWD}/known_bugs.strings.SAN  # All *SAN bugs(ASAN/TSAN/UBSAN) (CS/ES/MDG)
   cleanup
+  if [ -r ${SCRIPT_PWD}/known_bugs.strings.SAN.sec ]; then
+    STRINGS_FILE=${SCRIPT_PWD}/known_bugs.strings.SAN.sec
+    cleanup
+  fi
 fi
 
 # Other cleanups

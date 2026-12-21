@@ -227,7 +227,7 @@ cp -R ${CURPATH} ${CURPATH}_opt_val
 cd ${CURPATH}_opt_val
 
 # Replace any old CMAKE_MINIMUM_REQUIRED strings like 'CMAKE_MINIMUM_REQUIRED(VERSION 2.8.12)' in all CMakeLists.txt files
-# Ref for example https://jira.mariadb.org/browse/MCOL-6004 and https://jira.mariadb.org/browse/MENT-2383
+# Ref for example https://mariadb.atlassian.net/browse/MCOL-6004 and https://mariadb.atlassian.net/browse/MENT-2383
 # Even if issues in this area are resolved over time, please leave this code, as older revisions will still require
 # this patch to be in place, so as to be able to build (think for example about git-bisect using older revisions)
 # Examples observed: CMakeLists.txt, storage/mroonga/CMakeLists.txt, wsrep-lib/CMakeLists.txt, blackbox/CMakeLists.txt,

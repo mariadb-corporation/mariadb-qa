@@ -12,5 +12,5 @@ fi
 # Delete 0-byte files
 find . -size 0 -type f -print0 | xargs -0 -I{} rm '{}'
 
-# Delete known bugs
-grep --binary-files=text -vE '^[ \t]*$|^#' ${KNOWN_BUGS} 2>/dev/null | sed 's|[ \t]\+##.*$||' | xargs -I{} grep --binary-files=text -Fi "{}" ${PWD}/*.string 2>/dev/null | sed 's|.string:.*$|.*|' | xargs -I{} echo "rm {}" | xargs -I{} bash -c "{}"
+# Delete known bugs. ${KNOWN_BUGS}.sec holds the dev-only security bugs; it is not in git and may be absent. Each line is one search string: -d '\n' stops xargs from reading quotes. -H names the file also when there is only one .string file
+grep --binary-files=text -hvE '^[ \t]*$|^#' ${KNOWN_BUGS} ${KNOWN_BUGS}.sec 2>/dev/null | sed 's|[ \t]\+##.*$||' | xargs -d '\n' -I{} grep --binary-files=text -HFi "{}" ${PWD}/*.string 2>/dev/null | sed 's|.string:.*$|.*|' | xargs -I{} echo "rm {}" | xargs -I{} bash -c "{}"

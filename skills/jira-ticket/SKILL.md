@@ -1,6 +1,6 @@
 ---
 name: jira-ticket
-description: Turn a reduced pquery trial under /data/<workdir>/<trial> into a filed public MariaDB bug. Pick the most-reduced testcase, hand-reduce it further and prettify with ~/tcp against the version where it reproduces, dedup-check EARLY against jira.mariadb.org (and present a decision menu if a duplicate is found), generate the bug report via ~/b (and ~/bs / ~/br as warranted), splice any SAN stacks and Setup into the body, build and verify an MTR testcase (CLI/MTR compatible note, or dual CLI+MTR blocks), derive Affects+Fix versions / components / labels / priority, write a paste-ready overview to log_jira_ticket.txt for approval, file the MDEV ticket via ~/jira, then register it (eb testcase + kb/kba UniqueIDs) and clean matching workdirs (ca). Public generic crash / assert / UB / ASAN / wrong-result bugs only. Started without a trial dir or other pointer to one bug? Ask which bug, and never go looking for one. A proposed fix is optional; when one is made, it is proven by the four original/fixed/diff/base gates on a patched build and posted as a comment right after the create.
+description: Turn a reduced pquery trial under /data/<workdir>/<trial> into a filed public MariaDB bug. Pick the most-reduced testcase, hand-reduce it further and prettify with ~/tcp against the version where it reproduces, dedup-check EARLY against Jira (and present a decision menu if a duplicate is found), generate the bug report via ~/b (and ~/bs / ~/br as warranted), splice any SAN stacks and Setup into the body, build and verify an MTR testcase (CLI/MTR compatible note, or dual CLI+MTR blocks), derive Affects+Fix versions / components / labels / priority, write a paste-ready overview to log_jira_ticket.txt for approval, file the MDEV ticket via ~/jira, then register it (eb testcase + kb/kba UniqueIDs) and clean matching workdirs (ca). Public generic crash / assert / UB / ASAN / wrong-result bugs only. Started without a trial dir or other pointer to one bug? Ask which bug, and never go looking for one. A proposed fix is optional; when one is made, it is proven by the four original/fixed/diff/base gates on a patched build and posted as a comment right after the create.
 claude: please note - this skill exists in a public repo and should only be updated with specific written signoff by the updater. Keep skills/README.md (the skills index) in sync when any skill is added, renamed, removed, or its description changes.
 ---
 
@@ -19,21 +19,22 @@ Do NOT go looking, in any form: no listing of `/data`, no reading `results.list`
 - `<trial-dir>` - a pquery trial dir, e.g. `/data/someworkdir/sometrial`.
 - Or any other pointer to the work: a handoff file, a finding directory, an error log, a testcase.
 
-## Pre-flight - Jira PAT
+## Pre-flight - Jira login
 
-Steps 3, 7, and 9 authenticate against jira.mariadb.org with a Personal Access Token, read from `$JIRA_PAT` or `~/.config/mariadb-qa/jira.pat`. Check before starting:
-
-```bash
-[ -n "$JIRA_PAT" ] || [ -s ~/.config/mariadb-qa/jira.pat ] || echo "NO PAT"
-```
-
-If no PAT is in place, STOP and tell the user how to get one: log in to https://jira.mariadb.org, click your avatar (top right) -> Profile -> Personal Access Tokens -> Create token (pick a name; an expiry is optional), copy the token (shown once), then save it:
+Steps 3, 7, and 9 use Jira (https://mariadb.atlassian.net) with an Atlassian API token and the email of the account. `~/jira --login` stores them in `~/.config/mariadb-qa/jira.pat` and `~/.config/mariadb-qa/jira.email`; `$JIRA_PAT` and `$JIRA_EMAIL` come first. Jira takes a wrong token for an anonymous user, who sees no ticket, so a search with it finds nothing. Check the login before starting:
 
 ```bash
-mkdir -p ~/.config/mariadb-qa && (umask 077; printf '%s\n' '<token>' > ~/.config/mariadb-qa/jira.pat)
+~/jira --whoami || echo "NO JIRA LOGIN"
 ```
 
-Verify with `~/jira --whoami`.
+If there is no working login, STOP and tell the user how to get one: at https://id.atlassian.com/manage-profile/security/api-tokens, click Create API token (pick a name and an expiry), copy the token (shown once), then run `~/jira --login` in a terminal and give it the email and the token.
+
+Each `curl` below logs in with the same two values, kept out of the process list:
+
+```bash
+AUTH="user = \"$(< ~/.config/mariadb-qa/jira.email):$(< ~/.config/mariadb-qa/jira.pat)\""
+curl -sS -K <(echo "$AUTH") -H 'Accept: application/json' 'https://mariadb.atlassian.net/rest/api/2/myself' | jq -r .displayName
+```
 
 ## Hard rules (read first)
 
@@ -56,7 +57,7 @@ Verify with `~/jira --whoami`.
 - Every testcase SQL statement stays on ONE unbroken line - in `log_jira_ticket.body`, the eb file, the `.test`, AND in any chat display. Wrapping/splitting a line breaks pquery/reducer/MTR replay. When presenting CLI + MTR testcases, stack them as separate full-width blocks; never side-by-side (it wraps lines).
 - NEVER post a comment (`~/jira --comment`) on the user's behalf without BOTH (a) the user's explicit instruction to comment AND (b) the user's review and approval of the EXACT, literal comment text. Comments are outward-facing - draft it in a file, show it as its full path, with no `cat` in front, wait for sign-off; never auto-post.
 - A comment on a ticket pings every watcher plus the creator, so it interrupts real people who did not ask to be interrupted. That sets the bar: post when the comment carries something they need, and never when it only restates or tidies what is there.
-- **Read the whole ticket before you draft a comment, and add to it.** Pull the description, every comment, the work log (`/rest/api/2/issue/<KEY>/worklog`, where anyone may have left additional comments) and the links with the PAT, and read them. Then write only what the ticket does not already hold. A sweep row that repeats a test the reporter already ran, or a restatement of a conclusion already in the description, is not a contribution - it reads as redoing their work, and worse as correcting it. Say what you bring and stop: a version the ticket does not cover, an additional different testcase, a case it has not seen, a measurement nobody took. Where your finding narrows something already there, say only what is new about it. If it turns out you cannot answer a question the ticket asks, say so in one line and give the bound you did establish; do not restate the part already known as if it were the answer.
+- **Read the whole ticket before you draft a comment, and add to it.** Pull the description, every comment, the work log (`/rest/api/2/issue/<KEY>/worklog`, where anyone may have left additional comments) and the links with the Jira login, and read them. Then write only what the ticket does not already hold. A sweep row that repeats a test the reporter already ran, or a restatement of a conclusion already in the description, is not a contribution - it reads as redoing their work, and worse as correcting it. Say what you bring and stop: a version the ticket does not cover, an additional different testcase, a case it has not seen, a measurement nobody took. Where your finding narrows something already there, say only what is new about it. If it turns out you cannot answer a question the ticket asks, say so in one line and give the bound you did establish; do not restate the part already known as if it were the answer.
 - All deliverable prose is timeless and literal (CLAUDE.md). No "fixed in", "re-scored", build-internal paths, or `MD<DDMMYY>`/`EMD` shorthand in the Jira body - use CS/ES + version.
 - Ticket prose follows the writing rules in `~/mariadb-qa/claude/writing/rules/common.md` and `rules/role-tester.md`; read them before you write. If a voice profile skill is installed (`voice-profile` from that writing kit, or `voice-profile-comments-prose`), load it as well and follow it for the ticket prose.
 
@@ -125,14 +126,14 @@ With a reproducing basedir (core present), run the dedup now - a duplicate must 
 
   ```bash
   cd <reproducing-basedir>          # frames are build-dependent: run tt where the reported stack came from
-  PAT="$(< ~/.config/mariadb-qa/jira.pat)"
+  AUTH="user = \"$(< ~/.config/mariadb-qa/jira.email):$(< ~/.config/mariadb-qa/jira.pat)\""
   TTOUT="$(~/tt 2>/dev/null)"
   printf '%s\n' "$TTOUT" | grep -A1 'Search URL' | grep '^https'   # the URLs, verbatim, for the user to click
   while IFS= read -r U; do
     JQL="${U#*\?jql=}"              # already-encoded jql, used UNCHANGED
     echo "== $U"
-    curl -sS -H "Authorization: Bearer $PAT" -H 'Accept: application/json' \
-      "https://jira.mariadb.org/rest/api/2/search?jql=${JQL}&fields=key,summary,status,resolution&maxResults=25" \
+    curl -sS -K <(echo "$AUTH") -H 'Accept: application/json' \
+      "https://mariadb.atlassian.net/rest/api/2/search/jql?jql=${JQL}&fields=key,summary,status,resolution&maxResults=25" \
       | jq -r '.issues[]? | "\(.key)\t\(.fields.status.name)\t\(.fields.resolution.name // "-")\t\(.fields.summary)"'
   done < <(printf '%s\n' "$TTOUT" | grep -A1 'Search URL' | grep '^https')
   ```
@@ -298,6 +299,7 @@ Every report needs an MTR testcase alongside the CLI one. If the exact CLI SQL r
 - Expected errors: gate any statement that legitimately errors with `--error <ER_NAME|errno>` so mtr does not abort early.
 - Server options: a `# mysqld options required for replay: <opt>` header becomes inline `SET` or `SET GLOBAL` where possible (`--sql_mode=` -> `SET sql_mode='';`), which is preferred, else `--mysqld=--<opt>` on the mtr run line, named on the first line of the test: `# Run with: ./mtr --mysqld=--<opt> <test>`. A developer copies the testcase block alone, so the option must show at its top. Never a `.opt`, `-master.opt` or `.cnf` file, unless `--mysqld=` cannot do it; the first line then names that file and what it holds.
 - One SQL statement per line. Plain `test` db is fine for a functional crash repro.
+- The simplest form that shows the bug: plain SQL first, then `DEBUG_SYNC`, then other code written for the test, such as perl or a C++ program, as the `mtr_testcase` skill (Form) sets out. A testcase outside MTR only when MTR cannot reproduce the bug, or when MTR would be very cumbersome.
 
 Reproduce the SAME failure as the CLI testcase (fail / inverse gate): a crash kills the server; an error-message bug is gated with `--error`. Do NOT `--record` buggy output. Run it on the reproducing dbg basedir: `cd <basedir>/mariadb-test && KEEP=1 ~/mariadb-qa/claude/claude_mtr_run.sh <path>/<name>.test`.
 
@@ -560,35 +562,35 @@ still does not fire on every run".
 - **Versions - THREE fields, all from the Bug Detection Matrix** (rows whose UniqueID column is not "No bug found"; ignore MS rows; `Rel` is already `X.Y`). MDEV tracks CS and ES affects SEPARATELY:
 
   ```bash
-  curl -sS -H "Authorization: Bearer $PAT" -H 'Accept: application/json' \
-    'https://jira.mariadb.org/rest/api/2/project/MDEV/versions' | jq -r '.[].name'
+  AUTH="user = \"$(< ~/.config/mariadb-qa/jira.email):$(< ~/.config/mariadb-qa/jira.pat)\""
+  curl -sS -K <(echo "$AUTH") -H 'Accept: application/json' \
+    'https://mariadb.atlassian.net/rest/api/2/project/MDEV/versions' | jq -r '.[].name'
   ```
 
   - **Affects Version/s** (`--affects-version`) = the **CS** rows. Map each `X.Y` to the live Jira version `X.Y` (validate against the list above). Never add an EOL branch to any version field: one named `X.Y(EOL)` in the list, or one the user has named EOL before Jira marks it. Leave it out, and say so in a bullet of the overview. An EOL entry already on a ticket stays in Affects and comes out of Fix.
-  - **Affects ES Version/s** (`--es-version` -> `customfield_13204`, a labels field) = the **ES** rows, as bare `X.Y` tokens (no version validation - it is free-text labels). This is a DISTINCT field from CS Affects; populate it whenever the matrix has ES rows, otherwise it defaults to "Unknown". (There is no separate ES Fix field.)
+  - **Affects ES Version/s** (`--es-version` -> `customfield_10270`, a labels field) = the **ES** rows, as bare `X.Y` tokens (no version validation - it is free-text labels). This is a DISTINCT field from CS Affects; populate it whenever the matrix has ES rows, otherwise it defaults to "Unknown". (There is no separate ES Fix field.)
   - **Fix Version/s** (`--fix-version`) = the CS-affected set minus the version main builds (read `VERSION` on main) - it lands by up-merge. Real Jira names only.
   - Surface all three in the overview for adjustment.
   - A clean (`No bug found`) cell can mean *already fixed in that build*, not *unaffected* (step 4 up-merge gate); a crashing older-dated cell can be *stale* (predates an up-merged fix). Reconcile each Affects/Fix entry against the fix-commit status; never set them from build version strings/dates alone.
-- **Components** (1-3) - infer from the crashing subsystem/frames + SQL: `Optimizer`, `Optimizer - Window functions`, `Storage Engine - InnoDB`, `Replication`, `Parser`, `Server`, `GIS`, `Character Sets`, `Partitioning`, `Data Definition - Temporary`, `Data Manipulation - Insert`, `Stored routines`, `Triggers`, `Views`, `Virtual Columns`, `Storage Engine - <Engine>`. Component names are case- and spelling-EXACT - `~/jira` create 400s on a bad one (`Component name '<X>' is not valid`). Common traps: `Stored routines` (lowercase r), DML is split into separate `Data Manipulation - Insert` / `- Update` / `- Delete` / `- Subquery` (no combined name). Validate every `-c` against the live list before filing: `curl -sS -H "Authorization: Bearer $(< ~/.config/mariadb-qa/jira.pat)" 'https://jira.mariadb.org/rest/api/2/project/MDEV/components' | jq -r '.[].name'`. Add an engine component (`Storage Engine - InnoDB`, `Partitioning`, `Storage Engine - <X>`) ONLY when that engine is load-bearing for the repro (per the step-2 engine test) - not merely because the reduced testcase happens to use it. If InnoDB is NOT load-bearing, drop `ENGINE=InnoDB` from the testcase instead (no `have_innodb.inc` needed). **`wsrep` and `Galera` are two different components, and the project says so: `Galera` is "the galera library (libgalera_smm.so)" and `wsrep` is "wsrep-patch in the server".** A bug in server code under `#ifdef WITH_WSREP` is `wsrep`. `Galera` is for the library itself. Take both only when both are genuinely implicated. Reading a neighbouring ticket's components is not a guide here - the two are mixed up in practice.
-- **Labels** - pick from in-use labels, validate each via `https://jira.mariadb.org/rest/api/1.0/labels/suggest?query=<label>`; never invent one. **NEVER post `crash` or `assertion`** as labels - they exist in Jira but are not used as tags (the crash/assert nature is already clear from the title and the body stack/assert message). **NEVER post `contribution` on a bug**, not even when the feature ticket or its sibling bugs carry it. Use specific class/context labels instead: `regression` + `regression-X.Y` (e.g. `regression-10.6`), `ASAN`/`UBSAN`/`MSAN` (the tool), the SAN class, `debug` (debug-only - opt shows "No bug found"), `optimizer_trace`, `affects-tests` (when it genuinely affects testing), `sporadic` (the testcase does not reproduce on every run). A plain crash with no regression/SAN/feature angle may carry NO labels.
+- **Components** (1-3) - infer from the crashing subsystem/frames + SQL: `Optimizer`, `Optimizer - Window functions`, `Storage Engine - InnoDB`, `Replication`, `Parser`, `Server`, `GIS`, `Character Sets`, `Partitioning`, `Data Definition - Temporary`, `Data Manipulation - Insert`, `Stored routines`, `Triggers`, `Views`, `Virtual Columns`, `Storage Engine - <Engine>`. Component names are case- and spelling-EXACT - `~/jira` create 400s on a bad one (`Component name '<X>' is not valid`). Common traps: `Stored routines` (lowercase r), DML is split into separate `Data Manipulation - Insert` / `- Update` / `- Delete` / `- Subquery` (no combined name). Validate every `-c` against the live list before filing: `curl -sS -K <(echo "$AUTH") 'https://mariadb.atlassian.net/rest/api/2/project/MDEV/components' | jq -r '.[].name'`, with `$AUTH` as in the pre-flight. Add an engine component (`Storage Engine - InnoDB`, `Partitioning`, `Storage Engine - <X>`) ONLY when that engine is load-bearing for the repro (per the step-2 engine test) - not merely because the reduced testcase happens to use it. If InnoDB is NOT load-bearing, drop `ENGINE=InnoDB` from the testcase instead (no `have_innodb.inc` needed). **`wsrep` and `Galera` are two different components, and the project says so: `Galera` is "the galera library (libgalera_smm.so)" and `wsrep` is "wsrep-patch in the server".** A bug in server code under `#ifdef WITH_WSREP` is `wsrep`. `Galera` is for the library itself. Take both only when both are genuinely implicated. Reading a neighbouring ticket's components is not a guide here - the two are mixed up in practice.
+- **Labels** - pick from in-use labels, validate each via `https://mariadb.atlassian.net/rest/api/2/jql/autocompletedata/suggestions?fieldName=labels&fieldValue=<label>`; never invent one. **NEVER post `crash` or `assertion`** as labels - they exist in Jira but are not used as tags (the crash/assert nature is already clear from the title and the body stack/assert message). **NEVER post `contribution` on a bug**, not even when the feature ticket or its sibling bugs carry it. Use specific class/context labels instead: `regression` + `regression-X.Y` (e.g. `regression-10.6`), `ASAN`/`UBSAN`/`MSAN` (the tool), the SAN class, `debug` (debug-only - opt shows "No bug found"), `optimizer_trace`, `affects-tests` (when it genuinely affects testing), `sporadic` (the testcase does not reproduce on every run). A plain crash with no regression/SAN/feature angle may carry NO labels.
   **A regression takes both `regression` and `regression-X.Y`.** It is one when the same testcase runs on the older branches and gives the right result there. X.Y is the oldest affected release series in the matrix, often the version of the change that the "is caused by" link names. Check this on every matrix, a wrong result included. For example, when 11.8 and newer give a wrong result and 11.4 gives the right one, the labels are `regression regression-11.8`. An older branch that cannot run the testcase, such as one where the CREATE fails for a missing type or collation, does not make the bug a regression.
 
   For an ASAN/UBSAN/MSAN bug, derive the SAN class label from the `SUMMARY:` line of the SAN log - `SUMMARY: <AddressSanitizer|UndefinedBehaviorSanitizer|MemorySanitizer>: <class> <file>:<line>` - take the `<class>` token (e.g. `null-pointer-use`, `heap-use-after-free`, `heap-buffer-overflow`, `stack-buffer-overflow`, `dynamic-stack-buffer-overflow`, `use-after-poison`, `use-of-uninitialized-value`). The SAME bug often emits DIFFERENT wording across builds at the SAME `file:line` (e.g. dbg `load of null pointer` vs opt `member access within null pointer`; both are null-pointer-use). EVERY such applicable variant the matrix sweep produced for this bug IS part of the bug - capture ALL of them for the kb/kba registration (step 11), and use the primary class as the label. (Only a SUMMARY at a genuinely DIFFERENT `file:line` belongs to a different bug.) Validate the label token before use.
 
   **MySQL labels.** When MySQL has the bug too, add one `upstream-X.Y` label for each MySQL version that has it (`upstream-5.5`, `upstream-5.6`, `upstream-5.7`, `upstream-8.0`, `upstream-9.1`), plus `upstream-not-8.0` when MySQL 8.0 and newer do not have it, as on MDEV-41455: `upstream-5.5 upstream-5.6 upstream-5.7 upstream-not-8.0`. Base them on the values each MySQL build gives (step 4), not on a matrix `Yes`. There is no `upstream-not-5.5`.
 - **Priority** - `Major` for a typical crash/assert; `Critical` for a high-impact bug or a regression present for some time; `Blocker` only for a security issue, or for a regression since the last release, that is a bug that was never in any release (check with `git merge-base --is-ancestor <commit> <release tag>` in a full clone). A wrong result is not a `Blocker`, and a plain crash that needs a login is not security related. Never below `Major`.
-- **Assignee** - if someone's patch introduced the bug, that person fixes it. Otherwise it is most often the owner of the area. The patch author is the assignee of the ticket that patch was for, the one the "is caused by" link names; confirm the account is active. For the owner of the area, derive the default by the subsystem owning the bug's ROOT cause (the feature fundamentally involved, not the surface symptom). A virtual-column bug goes to the Virtual columns owner even when it surfaces via the optimizer's filesort. A sibling's assignee (from dedup) is only a weak hint, and only if it is TRULY the same bug - do NOT override the map from a loosely-related sibling. Take the Jira username from the PRE-RESOLVED list at the top of `~/mariadb-qa/skills/_shared/default_assignees.md` - do not re-derive one that is already there. For a name the file does not list, resolve via `https://jira.mariadb.org/rest/api/2/user/search?username=<prefix>` (the param is `username`, NOT `query`) and take the **`name`** field, NOT `key` - see the gotcha below. Set with `--assignee <name>`, and surface it (Display Name + username) in the overview for signoff. Consult the subsystem-to-assignee map in `~/mariadb-qa/skills/_shared/default_assignees.md` to pre-fill the suggestion.
+- **Assignee** - if someone's patch introduced the bug, that person fixes it. Otherwise it is most often the owner of the area. The patch author is the assignee of the ticket that patch was for, the one the "is caused by" link names; confirm the account is active. For the owner of the area, derive the default by the subsystem owning the bug's ROOT cause (the feature fundamentally involved, not the surface symptom). A virtual-column bug goes to the Virtual columns owner even when it surfaces via the optimizer's filesort. A sibling's assignee (from dedup) is only a weak hint, and only if it is TRULY the same bug - do NOT override the map from a loosely-related sibling. Take the user name from the PRE-RESOLVED list at the top of `~/mariadb-qa/skills/_shared/default_assignees.md` - do not re-derive one that is already there. `~/jira` maps that name to the Jira account through `~/.config/mariadb-qa/jira_users.tsv`. For somebody the file does not list, pass the exact display name or the account ID - see the gotcha below. Set with `--assignee <name>`, and surface it (display name + user name) in the overview for signoff. Consult the subsystem-to-assignee map in `~/mariadb-qa/skills/_shared/default_assignees.md` to pre-fill the suggestion.
 
-**Username fields (gotcha).** `user/search` returns BOTH a `key` and a `name`, and they are NOT always the same string. Sergei Petrunia is `key=psergey` but `name=psergei`. **`--assignee` takes the `name`.** Passing the `key` fails the create with `User '<key>' does not exist.` So always read `.name`, never `.key`, for `--assignee`:
+**Accounts (gotcha).** Jira knows a user by an account ID only; there is no user name. `~/jira` maps the user names of `default_assignees.md` to account IDs through `~/.config/mariadb-qa/jira_users.tsv`. For somebody the map does not list, find the account with the assignable search. It matches the start of a display name, so pick the exact one:
 
 ```bash
-curl -sS -H "Authorization: Bearer $PAT" 'https://jira.mariadb.org/rest/api/2/user/search?username=<prefix>' \
-  | jq -r '.[] | "name=\(.name)  key=\(.key)  display=\(.displayName)"'
+AUTH="user = \"$(< ~/.config/mariadb-qa/jira.email):$(< ~/.config/mariadb-qa/jira.pat)\""
+curl -sS -K <(echo "$AUTH") 'https://mariadb.atlassian.net/rest/api/2/user/assignable/search?project=MDEV&query=<display name>' \
+  | jq -r '.[] | "\(.accountId)  \(.displayName)  active=\(.active)"'
 ```
 
-Better still, do not resolve it at all: `~/mariadb-qa/skills/_shared/default_assignees.md` carries the usernames PRE-RESOLVED for every subsystem owner. Read the name out of that file and use it as-is. Only fall back to `user/search` for somebody the file does not list, and then take `.name`.
-
-The `key` is still the right field for JQL (`reporter = <key>`, `assignee = <key>`), for `[~handle]` mentions, and for matching comment authorship. The current user's own identity comes from their PAT: `~/jira --whoami` prints it, and `curl -sS -H "Authorization: Bearer $PAT" https://jira.mariadb.org/rest/api/2/myself | jq -r .key` gives the exact lowercase key. But a comment's `author.name` can be CAPITALISED and `author.displayName` is the full display name. When matching comment authorship programmatically (e.g. "find comments by the current user"), compare `author.key` (lowercase) or case-insensitively - NEVER `author.name`, which can silently match nothing.
+The account ID is also what JQL (`reporter = <account ID>`), a mention (`[~accountid:<account ID>]`) and comment authorship (`author.accountId`) need. A user name in JQL matches nothing, with no error. `~/jira` turns a `[~name]` mention of a name in the map into the account form. The current user's own account ID: `curl -sS -K <(echo "$AUTH") https://mariadb.atlassian.net/rest/api/2/myself | jq -r .accountId`.
 - **Issue type** - `Bug`.
 
 ## Step 8 - Assemble the overview and get approval
@@ -611,12 +613,12 @@ Write two files into `<trial-dir>`:
   Components  : <c1, c2>
   Labels      : <l1, l2>
   Assignee    : <Display Name> / <username> (<one-line reason: owning subsystem, or the precedent - e.g. "fixed the identical MDEV-NNNNN">)
-  Related     : <https://jira.mariadb.org/browse/MDEV-...>, ...   (link as "Relates" - your signoff, step 10)
+  Related     : <https://mariadb.atlassian.net/browse/MDEV-...>, ...   (link as "Relates" - your signoff, step 10)
 
   Duplicate check (step 3):
     String Scan : <verdict + any MDEV key>
-    JQL hits    : <https://jira.mariadb.org/browse/MDEV-...   status   resolution   summary> ... (or "none")
-    Assessment  : <new | likely dup of https://jira.mariadb.org/browse/MDEV-xxxxx (why) | regression of fixed MDEV-xxxxx>
+    JQL hits    : <https://mariadb.atlassian.net/browse/MDEV-...   status   resolution   summary> ... (or "none")
+    Assessment  : <new | likely dup of https://mariadb.atlassian.net/browse/MDEV-xxxxx (why) | regression of fixed MDEV-xxxxx>
 
   ----- description (log_jira_ticket.body) -----
   <full body>
@@ -638,15 +640,15 @@ Present the overview in this reply shape (keep identical across sessions), in th
    Fix       11.4, 11.8, 12.3, 13.1, 13.2
    ES        11.4, 11.8, 12.3
    Labels    upstream-5.7, upstream-8.0, upstream-9.1
-   Links     is part of https://jira.mariadb.org/browse/TODO-6010
-             relates to https://jira.mariadb.org/browse/MDEV-22164
-             relates to https://jira.mariadb.org/browse/MDEV-33128
+   Links     is part of https://mariadb.atlassian.net/browse/TODO-<n>
+             relates to https://mariadb.atlassian.net/browse/MDEV-22164
+             relates to https://mariadb.atlassian.net/browse/MDEV-33128
    ```
 
 4. One full absolute path per file that gets posted, with no `cat` in front, in a fence, as the first lines after the fields fence, with no `-` in front: `log_jira_ticket.body` and each comment file, such as `comment_fix.txt`. Never the other files of the dir. Nothing goes between the two fences but one blank line: no question such as "Shall I file?", no label, no testcase.
 5. The four-gate block from step 6, with the result of each command as a `#` line under it, always last. Nothing follows it.
 
-Render every referenced MDEV/MENT key (dedup hits, related candidates) as a full clickable `https://jira.mariadb.org/browse/<KEY>` URL, not a bare key, so the approver can click through. A comment is named by its full link, `https://jira.mariadb.org/browse/<KEY>?focusedCommentId=<id>&page=com.atlassian.jira.plugin.system.issuetabpanels:comment-tabpanel#comment-<id>`, never as "the first comment" or "the comment above". The Assignee line is presented as `Display Name / username (reason)` - the reason in parentheses is the owning subsystem OR the precedent (e.g. "fixed the identical MDEV-NNNNN"; prefer the latter when dedup found a truly-same-path issue, as its assignee/owner is the strongest signal). Never `(none)`, `suggest`, or a `signoff` qualifier; the signoff is the overall approval, not a per-line hedge. After filing, show the new ticket's URL and the link of the fix comment the same way; `~/jira --comment` prints that link. The approval is asked in the bottom line of item 1 and nowhere else, so no "File?" line and no "Files:" label sit between the fences. If ANYTHING changes after a presentation (further reduction, a version/label/component/assignee fix, a testcase or body edit), RE-PRESENT THE FULL overview from scratch, in the whole reply shape above - never just the delta or the fixed line. The approver must always see the entire current report in one place before approving.
+Render every referenced MDEV/MENT key (dedup hits, related candidates) as a full clickable `https://mariadb.atlassian.net/browse/<KEY>` URL, not a bare key, so the approver can click through. A comment is named by its full link, `https://mariadb.atlassian.net/browse/<KEY>?focusedCommentId=<id>`, never as "the first comment" or "the comment above". The Assignee line is presented as `Display Name / username (reason)` - the reason in parentheses is the owning subsystem OR the precedent (e.g. "fixed the identical MDEV-NNNNN"; prefer the latter when dedup found a truly-same-path issue, as its assignee/owner is the strongest signal). Never `(none)`, `suggest`, or a `signoff` qualifier; the signoff is the overall approval, not a per-line hedge. After filing, show the new ticket's URL and the link of the fix comment the same way; `~/jira --comment` prints that link. The approval is asked in the bottom line of item 1 and nowhere else, so no "File?" line and no "Files:" label sit between the fences. If ANYTHING changes after a presentation (further reduction, a version/label/component/assignee fix, a testcase or body edit), RE-PRESENT THE FULL overview from scratch, in the whole reply shape above - never just the delta or the fixed line. The approver must always see the entire current report in one place before approving.
 
 **Gate:** explicit user approval.
 
@@ -699,16 +701,16 @@ A side effect of the patch goes in too, such as an existing test whose result ch
 
 **Body rule - a file is always posted with `--description-file`.** `-d` takes the body text itself, so `-d <file>` posts the path as the body. The script refuses a body that is one line or starts with `/`, and names the right flag in the error. `--oneline` overrides, and is only for a body genuinely meant to be a single line. Re-read the `=== Body ===` block it echoes before confirming, and after any post.
 
-**Create flags:** `-p MDEV` / `-t Bug` / `-s "<summary>"` / `--description-file <file>` (Jira wiki markup) / `--affects-version V` (CS Affects, repeatable) / `--es-version V` (Enterprise Affects -> `customfield_13204`, repeatable, SEPARATE from CS) / `--fix-version V` (repeatable) / `-c NAME` (component, repeatable) / `-l NAME` (label, repeatable) / `--priority NAME` / `--assignee USER` (Jira username, e.g. `some_user`) / `--dedup-jql <tt URL or JQL>` (repeatable, at least one required) / `--dedup-since <time>` (required) / `--dry-run` / `-y`.
+**Create flags:** `-p MDEV` / `-t Bug` / `-s "<summary>"` / `--description-file <file>` (Jira wiki markup) / `--affects-version V` (CS Affects, repeatable) / `--es-version V` (Enterprise Affects -> `customfield_10270`, repeatable, SEPARATE from CS) / `--fix-version V` (repeatable) / `-c NAME` (component, repeatable) / `-l NAME` (label, repeatable) / `--priority NAME` / `--assignee USER` (a user name of the map, a display name, or an account ID) / `--dedup-jql <tt URL or JQL>` (repeatable, at least one required) / `--dedup-since <time>` (required) / `--dry-run` / `-y`.
 
 **The dedup runs again at submit.** `~/jira` runs each `--dedup-jql` again right before the create, limited to tickets created since `--dedup-since`. A hit stops the create, and nothing is posted. Pass every search that step 3 read: each `tt` URL verbatim, from every build flavour, and any other search the dedup used. `--dedup-since` is the time those results were read. A stop is new information. Read each ticket it lists, with the step 3.3 gate. When a hit is clearly another bug, do not ask again: move `--dedup-since` to the `Searched at` time that the stop printed, dry-run, submit, and name the hit in the report with one line of reading. Ask the user again only when a hit can be the same bug, or changes the ticket (a duplicate, a link, a field).
 
 **Argument checks:** a flag whose value is missing is rejected by name; two mode flags in one call are rejected; a flag belonging to another mode is rejected, not ignored (`--relates` / `--reverse` / `--link-type` outside `--link`, `--dev-only` outside `--comment`, `--sec-comment` outside create, `--security-bug` outside create and `--edit`).
 
-**Auth:** PAT from `$JIRA_PAT` then `~/.config/mariadb-qa/jira.pat` (already set up). **Output on success:** `Created: MDEV-xxxxx` + URL - relay both. On HTTP error it prints Jira's `errors` block; fix the field and re-run.
+**Auth:** the API token and email from `$JIRA_PAT` and `$JIRA_EMAIL`, then `~/.config/mariadb-qa/jira.pat` and `jira.email` (already set up). **Output on success:** `Created: MDEV-xxxxx` + URL - relay both. On HTTP error it prints Jira's `errors` block; fix the field and re-run.
 
 **Confirmation - this is the gotcha:** after printing the payload the script reads `Enter` 3x from **`/dev/tty`** (NOT stdin), so it cannot be satisfied by a pipe. In an interactive terminal a human presses Enter 3x. In a non-interactive/agent shell there is no `/dev/tty`, so:
-1. First run with `--dry-run` (no auth, no POST; `--link` is the one mode that still reads the link types from the server) and verify the payload (versions, fixVersions, `customfield_13204` ES, components, labels, priority).
+1. First run with `--dry-run` (no auth, no POST; `--link` is the one mode that still reads the link types from the server) and verify the payload (versions, fixVersions, `customfield_10270` ES, components, labels, priority).
 2. Then submit with `-y` (skips the tty confirm). The user's explicit in-conversation approval of `log_jira_ticket.txt` (the Step 8 gate) IS the confirmation the tty prompt would otherwise capture - `-y` is correct ONLY after that approval, never before.
 
 ```bash
@@ -770,7 +772,7 @@ Verify after: `GET /issue/MDEV-xxxxx?fields=issuelinks` - the PartOf link must s
 
 With the `MDEV-xxxxx` key, register so the framework recognises future occurrences, then purge matching trials.
 
-**Check the ticket's security level first.** `eb`, `kb` and `kba` write into the public repo, and a UniqueID tagged with a key names the crash site of that ticket. A ticket at a security level (developer-only) is never registered, whoever filed it. Read the level with the PAT, `https://jira.mariadb.org/rest/api/2/issue/<KEY>?fields=security`. When `.fields.security` is set, skip `eb`, `kb` and `kba`, and ask the user.
+**Check the ticket's security level first.** `eb`, `kb` and `kba` write into the public repo, and a UniqueID tagged with a key names the crash site of that ticket. A ticket at a security level (developer-only) is never registered, whoever filed it. Read the level with the login, `https://mariadb.atlassian.net/rest/api/2/issue/<KEY>?fields=security`. Register the ticket only when that read returns HTTP 200 and `.fields.security` is empty. When the level is set, or the read fails, skip `eb`, `kb` and `kba`, and ask the user. A commit that adds the number of a ticket at a security level is stopped by `hooks/pre-commit`.
 
 **Order matters - registering DELETES the trial dir.** While a `my_cleanup_script` screen runs, `ca` sweeps on a loop, so the moment a UniqueID lands in `kb`/`kba` that screen deletes every matching trial dir, within a minute or two. It takes `log_jira_ticket.txt`, `log_jira_ticket.body`, the reduced `_out` files and the core with it. So BEFORE the `kb`/`kba` step, copy anything you still need out of the trial dir - the two `log_jira_ticket.*` files at minimum, plus the `~/b`/`~/bs` logs if they are not already elsewhere. Keep the copies in your scratchpad; do not invent a new directory under `~/mariadb-qa` or `/data` for them. Never re-read a trial dir after registering, and never point the user at a path inside one.
 
@@ -858,5 +860,5 @@ Status icons per `~/mariadb-qa/skills/_shared/tickbox_icons.md` (full set: 🟢 
 
 ## Related
 
-- `~/mariadb-qa/log_jira_ticket.sh` - the filing/commenting script (PAT auth, 3x confirm).
+- `~/mariadb-qa/log_jira_ticket.sh` - the filing/commenting script (API token auth, 3x confirm).
 - Jira wiki markup: `~/mariadb-qa/skills/_shared/jira_markup.md`. MTR craft: the `mtr_testcase` skill.

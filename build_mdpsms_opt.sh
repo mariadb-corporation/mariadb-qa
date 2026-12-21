@@ -16,7 +16,7 @@ DISABLE_DBUG_TRACE=1    # 0 or 1 # If 1, then -DWITH_DBUG_TRACE=OFF is used. Def
 CLANG_LOCATION="/usr/bin/clang"  # Should end in /clang (and assumes presence of /clang++)
 USE_AFL=0               # 0 or 1 # Use the American Fuzzy Lop gcc/g++ wrapper instead of gcc/g++
 AFL_LOCATION="$(cd `dirname $0` && pwd)/fuzzer/afl-2.52b"
-IGNORE_WARNINGS=1       # 0 or 1 # Ignore warnings by using -DMYSQL_MAINTAINER_MODE=OFF. When ignoring warnings, regularly check that existing bugs are fixed. This option additionally sets -DWARNING_AS_ERROR empty so warnings will never be treated as errors. #TODO: consider implementing -DMYSQL_MAINTAINER_MODE=WARN (also disables -Werror, just like, presumably, =OFF, though it will likely not work to avoid for example the lib https://jira.mariadb.org/browse/MDEV-32483 compile error wheras -DWARNING_AS_ERROR='' does)
+IGNORE_WARNINGS=1       # 0 or 1 # Ignore warnings by using -DMYSQL_MAINTAINER_MODE=OFF. When ignoring warnings, regularly check that existing bugs are fixed. This option additionally sets -DWARNING_AS_ERROR empty so warnings will never be treated as errors. #TODO: consider implementing -DMYSQL_MAINTAINER_MODE=WARN (also disables -Werror, just like, presumably, =OFF, though it will likely not work to avoid for example the lib https://mariadb.atlassian.net/browse/MDEV-32483 compile error wheras -DWARNING_AS_ERROR='' does)
 
 # To install the latest clang from Chromium devs (and this automatically updates previous version installed with this method too);
 # sudo yum remove clang    # Or sudo apt-get remove clang    # Only required if this procedure has never been followed yet
@@ -223,7 +223,7 @@ if [ $USE_AFL -eq 1 ]; then
 elif [ $FB -eq 1 ]; then
   FLAGS='-DCMAKE_CXX_FLAGS=-march=native'  # -DCMAKE_CXX_FLAGS="-march=native" is the default for FB tree
 else
-  # Regular builds. The '-fPIC' option prevents https://jira.mariadb.org/browse/MDEV-39148
+  # Regular builds. The '-fPIC' option prevents https://mariadb.atlassian.net/browse/MDEV-39148
   FLAGS="-DCMAKE_CXX_FLAGS=-fPIC"
 fi
 
@@ -251,7 +251,7 @@ cp -R ${CURPATH} ${CURPATH}_opt
 cd ${CURPATH}_opt
 
 # Replace any old CMAKE_MINIMUM_REQUIRED strings like 'CMAKE_MINIMUM_REQUIRED(VERSION 2.8.12)' in all CMakeLists.txt files
-# Ref for example https://jira.mariadb.org/browse/MCOL-6004 and https://jira.mariadb.org/browse/MENT-2383
+# Ref for example https://mariadb.atlassian.net/browse/MCOL-6004 and https://mariadb.atlassian.net/browse/MENT-2383
 # Even if issues in this area are resolved over time, please leave this code, as older revisions will still require
 # this patch to be in place, so as to be able to build (think for example about git-bisect using older revisions)
 # Examples observed: CMakeLists.txt, storage/mroonga/CMakeLists.txt, wsrep-lib/CMakeLists.txt, blackbox/CMakeLists.txt,

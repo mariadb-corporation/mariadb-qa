@@ -47,7 +47,7 @@ import time
 from collections import deque
 from datetime import datetime
 
-VERSION = 2              # cache format; bump on any parsing or scoring change
+VERSION = 3              # cache format; bump on any parsing or scoring change
 RING = 70                # events held in the recency window
 STEPS = ((7, 1.0), (13, 0.75), (20, 0.5), (30, 0.25))   # newest first
 RAMP_AT = 35             # events for full confidence
@@ -92,11 +92,11 @@ SCALE = {'tool_errors': 75, 'edit_errors': 44, 'streak': 6, 'run_step': 2,
 
 # Raw points to the shown 0-100 scale. The anchors are fitted against a set of
 # labelled sessions, so 20, 35 and 55 keep their meaning.
-CALIBRATION = ((0.0, 0.0), (18.0, 20.0), (23.0, 35.0), (29.0, 55.0),
-               (40.0, 80.0), (55.0, 100.0))
+CALIBRATION = ((0.0, 0.0), (18.0, 20.0), (20.0, 35.0), (22.0, 55.0),
+               (32.0, 80.0), (50.0, 100.0))
 
 KNEE = 0.3               # share of a cap a part reads at face value below
-GLIDE = 8.0              # points the shown score may move on one event
+GLIDE = 2.5              # points the shown score may move on one event
 BIAS_CAP = 25.0          # the most a hand move can hold the score down or up
 BIAS_SPAN = 35           # events over which a hand move fades to nothing
 
@@ -159,6 +159,16 @@ CORRECT_SEVERE = alt(
   r'\bpoor(ly)?\b',
   r'^[ \t]*no\b(?![,.!]?[ \t]+(' + KIND_NO + r')\b)[,\s]',
   r'^[ \t]*no[.!]*[ \t]*$',
+  # a complaint about the work itself, the clearest sign the session is failing
+  r'\bwall of text\b', r'\bWOT\b', r'\bmeans nothing\b',
+  r'\bmakes no sense\b', r'\bmissed the point\b', r'\bnot helpful\b',
+  r'\bthis needs work\b', r'\boverdone\b', r'\boverworded\b',
+  r'\btoo (long|verbose|slow)\b', r'\b(huge|endless) mess\b',
+  r'\bmess you made\b', r'\bundo your\b', r'\byour mistakes\b',
+  r'\bgetting things wrong\b', r'\bendless mistakes\b',
+  r'\bserious mistake\b', r'\byou should ?n.t have\b',
+  r'\byou should not have\b', r'\bstill not clear\b',
+  r'\bhalf.finished\b', r'\bincomplete work\b',
 )
 
 CORRECT_HEAVY = alt(

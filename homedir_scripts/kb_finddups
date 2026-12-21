@@ -10,11 +10,11 @@ find_dups(){
     if [ -z "${i}" ]; then continue; fi  # Skip empty lines
     if [[ "${i}" == "##"* ]]; then continue; fi  # Skip remarks
     if [ "$(grep --binary-files=text -Fi -c "${i}" ${KB})" -gt 1 ]; then  # Search for the string in the known bugs and count
-      grep --binary-files=text -Finh "${i}" ${KB} > ./kb_findups.res
+      grep --binary-files=text -Finh "${i}" ${KB} >> ./kb_findups.res
     fi
   done < ${KB}
   if [ -r ./kb_findups.res ]; then
-    sort -h ./kb_findups.res  # Output list of duplicate lines
+    sort -h ./kb_findups.res | uniq  # Output list of duplicate lines. A set can be found more than once, so uniq drops the repeats
     rm -f ./kb_findups.res
   fi
 }
@@ -23,3 +23,6 @@ KB=~/mariadb-qa/known_bugs.strings
 find_dups
 KB=~/mariadb-qa/known_bugs.strings.SAN
 find_dups
+for KB in ~/mariadb-qa/known_bugs.strings.sec ~/mariadb-qa/known_bugs.strings.SAN.sec; do  # The .sec lists hold the dev-only security bugs; they are not in git and may be absent
+  if [ -r "${KB}" ]; then find_dups; fi
+done

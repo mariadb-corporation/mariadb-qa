@@ -32,7 +32,7 @@ OWN_MARK = '\U0001F642'     # a symbol a settings file adds as a hand mark
 
 # The cache version must move whenever parsing or scoring moves. Bump VERSION
 # in the meter and the fingerprint here together.
-FINGERPRINTS = {2: '42a96c069dd7bbf2'}
+FINGERPRINTS = {2: '42a96c069dd7bbf2', 3: '477b76995b025425'}
 
 
 def fingerprint():
@@ -246,6 +246,13 @@ class WordTiers(unittest.TestCase):
     self.assertEqual(self.corr('you did it again'), 5)
     self.assertEqual(self.corr('no, that is not it'), 5)
     self.assertEqual(self.corr('no'), 5)
+
+  def test_a_complaint_about_the_work_is_severe(self):
+    for text in ('this is a wall of text', 'that means nothing',
+                 'you missed the point', 'not helpful',
+                 'this is overdone', 'undo your mistakes',
+                 'you should not have filed it', 'still not clear'):
+      self.assertEqual(self.corr(text), 5, text)
 
   def test_heavy(self):
     self.assertEqual(self.corr('but I asked for the other one'), 3)

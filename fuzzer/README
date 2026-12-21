@@ -44,7 +44,7 @@ https://www.percona.com/blog/2015/03/17/free-mysql-qa-and-bash-linux-training-se
 If you get stuck, often the best way is to first view the script you were just using/running. There is a plethora of inline
 documentation within scripts which may help one better understand what is happening or why something was done in a certain way
 
-When you find a bug, please create a JIRA ticket in the MDEV project at https://jira.mariadb.org/ (account creation required)
+When you find a bug, please create a JIRA ticket in the MDEV project at https://mariadb.atlassian.net/ (account creation required)
 
 Additionally, if you regularly test MariaDB, then please submit pull requests to include the UniqueID's for these bugs to:
 https://github.com/mariadb-corporation/mariadb-qa/blob/master/known_bugs.strings 

@@ -1,15 +1,18 @@
 #!/bin/bash
-# Create a bug ticket on jira.mariadb.org via the REST API.
+# Create a bug ticket on the MariaDB Jira (mariadb.atlassian.net) via the REST API.
 # Scope: public generic bugs (crash / assert / UB / ASAN), and with
 # --security-bug a developer-only ticket whose comments are developer-only too.
-# No credentials live in this script or the repo. A Personal Access Token is
-# read from $JIRA_PAT, else from a chmod-600 file under ~/.config. On first use
-# the script guides token creation and stores it securely.
+# No credentials live in this script or the repo. An Atlassian API token is read
+# from $JIRA_PAT, else from a chmod-600 file under ~/.config, and the account
+# email from $JIRA_EMAIL, else from a file beside it. On first use the script
+# guides token creation and stores both securely.
 
 set -euo pipefail
 
-JIRA_URL="${JIRA_URL:-https://jira.mariadb.org}"
+JIRA_URL="${JIRA_URL:-https://mariadb.atlassian.net}"
 CRED_FILE="${JIRA_PAT_FILE:-$HOME/.config/mariadb-qa/jira.pat}"
+EMAIL_FILE="${JIRA_EMAIL_FILE:-$HOME/.config/mariadb-qa/jira.email}"
+USERS_FILE="${JIRA_USERS_FILE:-$HOME/.config/mariadb-qa/jira_users.tsv}"
 
 PROJECT="MDEV"
 ISSUETYPE="Bug"
@@ -40,9 +43,10 @@ MODE_FLAG=""
 LINK_TYPE_SET=0
 WHOAMI=""
 PAT=""
+EMAIL=""
 SEC_BUG=0
 DEV_ONLY=0
-SEC_LEVEL_ID="${JIRA_SEC_LEVEL_ID:-10400}"
+SEC_LEVEL_ID="${JIRA_SEC_LEVEL_ID:-10000}"
 SEC_LEVEL_NAME="${JIRA_SEC_LEVEL_NAME:-Developers}"
 SEC_ROLE="${JIRA_SEC_ROLE:-Developers}"
 DEDUP_SINCE=""
@@ -96,7 +100,7 @@ Usage: log_jira_ticket.sh [MODE] [options]
 
 Modes:
   (default)          Create a ticket (public, generic bug)
-  --login            (Re)authenticate and store a Personal Access Token
+  --login            (Re)authenticate and store an API token and the account email
   --whoami           Print the authenticated Jira account
   --createmeta       List required fields for --project / --type
   --comment KEY      Add a comment to issue KEY. A comment held in a file is
@@ -169,7 +173,9 @@ Create options:
   -c, --component NAME     Component (repeatable)
   -l, --label NAME         Label (repeatable)
       --priority NAME      Priority name
-      --assignee USER      Assignee Jira username (e.g. psergei)
+      --assignee USER      Assignee: a user name of the old jira.mariadb.org (e.g.
+                           psergei), found in the user map below, an account ID,
+                           or a display name the project can assign
       --environment TEXT   Environment field
       --json-extra FILE    Merge extra "fields" JSON (custom fields)
       --dedup-jql JQL      A duplicate search, run again right before the create
@@ -189,8 +195,9 @@ Create options:
 
 Security bug options:
       --security-bug       File a developer-only security ticket: security level
-                           $SEC_LEVEL_NAME (id $SEC_LEVEL_ID), and the description defaults
-                           to the summary, so nothing but the title is public.
+                           $SEC_LEVEL_NAME (id $SEC_LEVEL_ID). The description defaults to
+                           the summary, and is public once the level comes off: give a few
+                           lines with no attack detail in --description-file.
                            With --edit KEY: set that level on an existing issue.
       --sec-comment FILE   Comment file to post after create, visible to the
                            $SEC_ROLE role only (repeatable, posted in order).
@@ -204,7 +211,15 @@ Security bug options:
 
 Auth:
   Token order: \$JIRA_PAT, then $CRED_FILE
+  Email order: \$JIRA_EMAIL, then $EMAIL_FILE
   Base URL:    \$JIRA_URL (default $JIRA_URL)
+
+Users:
+  The user map holds a user name of the old jira.mariadb.org and its account ID,
+  one "name<TAB>account ID<TAB>display name" line each:
+    $USERS_FILE
+  It serves --assignee, and turns a [~name] mention in a body into
+  [~accountid:ID], the form this Jira needs.
 EOF
 }
 
@@ -286,62 +301,133 @@ fi
 command -v jq >/dev/null || die "jq is required"
 command -v curl >/dev/null || die "curl is required"
 
-# Authenticated curl: the token is fed via a -K config built by the printf
-# builtin, so it never appears in argv / ps.
+# Authenticated curl: the email and token are fed via a -K config built by the
+# printf builtin, so they never appear in argv / ps.
+# At times a new connection from this box to Jira does not open. So a connection
+# gets 10 seconds to open, and a call that could not connect is made again, up
+# to 6 tries, after a wait that grows to 30 seconds. Such a call sent nothing, so
+# a POST or a PUT is safe to make again too. "Could not connect" is curl exit 7,
+# or exit 28, which is a connect timeout only while curl has no --max-time. Only
+# the output and the error message of the last try reach the caller
 jira_curl() {
-  curl -sS -K <(printf 'header = "Authorization: Bearer %s"\n' "$PAT") "$@"
+  local waits=(5 10 20 30 30) try out rc err
+  err="$(mktemp)"
+  for try in 1 2 3 4 5 6; do
+    rc=0
+    out="$(curl -sS --connect-timeout 10 -K <(printf 'user = "%s:%s"\n' "$EMAIL" "$PAT") "$@" 2> "$err")" || rc=$?
+    [ "$rc" = 7 ] || [ "$rc" = 28 ] || break
+    [ "$try" = 6 ] || sleep "${waits[try - 1]}"
+  done
+  cat "$err" >&2
+  rm -f "$err"
+  printf '%s' "$out"
+  return "$rc"
 }
 
 load_pat() {
+  EMAIL="${JIRA_EMAIL:-}"
+  if [ -z "$EMAIL" ] && [ -f "$EMAIL_FILE" ]; then EMAIL="$(< "$EMAIL_FILE")"; fi
+  [ -n "$EMAIL" ] || return 1
   if [ -n "${JIRA_PAT:-}" ]; then PAT="$JIRA_PAT"; return 0; fi
   if [ -f "$CRED_FILE" ]; then PAT="$(< "$CRED_FILE")"; [ -n "$PAT" ] && return 0; fi
   return 1
 }
 
+# Jira Cloud answers a wrong or missing token as anonymous: a search gives no
+# issues and no error, and an issue read gives 404. Only /myself gives 401, so
+# check the login here before a read is trusted
 whoami_check() {
   local resp code body
-  resp="$(jira_curl -H 'Accept: application/json' -w $'\n%{http_code}' "$JIRA_URL/rest/api/2/myself")" || return 1
+  resp="$(jira_curl -H 'Accept: application/json' -w $'\n%{http_code}' "$JIRA_URL/rest/api/2/myself")" || return 2
   code="${resp##*$'\n'}"; body="${resp%$'\n'*}"
   [ "$code" = "200" ] || { echo "Auth check failed (HTTP $code): $body" >&2; return 1; }
-  WHOAMI="$(printf '%s' "$body" | jq -r '"\(.displayName) <\(.name)>"')"
+  WHOAMI="$(printf '%s' "$body" | jq -r '"\(.displayName) <\(.emailAddress // .accountId)>"')"
   return 0
 }
 
 prompt_and_store_pat() {
-  { : < /dev/tty; } 2>/dev/null || die "No terminal to read the token. Store it once from a terminal, or set JIRA_PAT_FILE."
+  { : < /dev/tty; } 2>/dev/null || die "No terminal to read the token. Store it once from a terminal, or set JIRA_PAT_FILE and JIRA_EMAIL_FILE."
   cat >&2 <<EOF
 
 No Jira credentials stored yet.
 
-Create a Personal Access Token (one time, in a browser logged into Jira):
-  1. Open  $JIRA_URL/secure/ViewProfile.jspa
-  2. Left sidebar -> "Personal Access Tokens"
-  3. "Create token" -> name it (e.g. mariadb-qa-cli) -> set/skip expiry
-  4. Copy the token (shown once)
+Create an API token (one time, in a browser logged into Atlassian):
+  1. Open  https://id.atlassian.com/manage-profile/security/api-tokens
+  2. "Create API token" -> name it (e.g. mariadb-qa-cli) -> pick an expiry
+  3. Copy the token (shown once)
+The token works together with the email address of your Atlassian account.
 EOF
-  local token
-  read -rsp "Paste PAT (input hidden): " token < /dev/tty; echo >&2
+  local token email
+  read -rp "Atlassian account email: " email < /dev/tty
+  [ -n "$email" ] || die "Empty email."
+  read -rsp "Paste API token (input hidden): " token < /dev/tty; echo >&2
   [ -n "$token" ] || die "Empty token."
-  PAT="$token"
+  EMAIL="$email"; PAT="$token"
   whoami_check || die "Token rejected by $JIRA_URL."
-  mkdir -p "$(dirname "$CRED_FILE")"
+  mkdir -p "$(dirname "$CRED_FILE")" "$(dirname "$EMAIL_FILE")"
   chmod 700 "$(dirname "$CRED_FILE")" 2>/dev/null || true
-  ( umask 077; printf '%s' "$token" > "$CRED_FILE" )
-  chmod 600 "$CRED_FILE"
-  echo "Stored credential at $CRED_FILE (chmod 600)." >&2
+  rm -f "$CRED_FILE" "$EMAIL_FILE"
+  ( umask 077; printf '%s' "$token" > "$CRED_FILE"; printf '%s\n' "$email" > "$EMAIL_FILE" )
+  chmod 600 "$CRED_FILE" "$EMAIL_FILE"
+  echo "Stored the token at $CRED_FILE and the email at $EMAIL_FILE (chmod 600)." >&2
   echo "Authenticated as: $WHOAMI" >&2
+}
+
+# The user map: a name of the old jira.mariadb.org -> its account ID here
+user_id() {
+  [ -f "$USERS_FILE" ] || return 1
+  awk -F'\t' -v n="$1" '!/^#/ && tolower($1) == tolower(n) { print $2; f = 1; exit } END { exit !f }' "$USERS_FILE"
+}
+
+# Turn each [~name] mention of a mapped user into [~accountid:ID]; this Jira
+# shows a [~name] mention as plain text. A name not in the map is left as it is,
+# with a warning, as [~ can also be part of code
+map_mentions() {
+  local body="$1" out="" rest n id
+  rest="$body"
+  while [[ "$rest" =~ \[~([^]:]+)\] ]]; do
+    n="${BASH_REMATCH[1]}"
+    out+="${rest%%"${BASH_REMATCH[0]}"*}"
+    rest="${rest#*"${BASH_REMATCH[0]}"}"
+    if id="$(user_id "$n")"; then
+      out+="[~accountid:$id]"
+    else
+      echo "WARNING: [~$n] is not in $USERS_FILE, so it is posted as it is, and does not mention anyone." >&2
+      out+="[~$n]"
+    fi
+  done
+  printf '%s' "$out$rest"
+}
+
+# --assignee: a mapped name, an account ID, or a display name the project can assign
+resolve_assignee() {
+  local a="$1" proj="$2" hits n
+  if user_id "$a"; then return 0; fi
+  if [[ "$a" =~ ^([0-9a-f]{24}|[0-9]+:[0-9a-f-]{36})$ ]]; then printf '%s\n' "$a"; return 0; fi
+  load_pat || die "--assignee $a: not in $USERS_FILE, and no token to look it up."
+  whoami_check || die "--assignee $a: not in $USERS_FILE, and the Jira login check failed, so it cannot be looked up."
+  hits="$(jira_curl -G -H 'Accept: application/json' --data-urlencode "project=$proj" \
+    --data-urlencode "query=$a" --data-urlencode 'maxResults=50' "$JIRA_URL/rest/api/2/user/assignable/search")" \
+    || die "Cannot reach $JIRA_URL to look up --assignee $a."
+  hits="$(printf '%s' "$hits" | jq -c --arg a "$a" 'if type == "array" then [.[] | select(.active and ((.displayName | ascii_downcase) == ($a | ascii_downcase)))] else [] end')"
+  n="$(printf '%s' "$hits" | jq 'length')"
+  [ "$n" = 1 ] || die "--assignee $a: $n active users in $proj have that display name. Use a name from $USERS_FILE or an account ID."
+  printf '%s' "$hits" | jq -r '.[0].accountId'
 }
 
 require_auth() {
   if [ "$MODE" = "login" ]; then PAT=""; prompt_and_store_pat; return; fi
   if ! load_pat; then prompt_and_store_pat; return; fi
-  whoami_check || { echo "Stored token invalid or expired; re-authenticating." >&2; prompt_and_store_pat; }
+  local rc=0
+  whoami_check || rc=$?
+  [ "$rc" != 2 ] || die "Could not reach $JIRA_URL. The stored token is kept; run the command again."
+  [ "$rc" = 0 ] || { echo "Stored token invalid or expired; re-authenticating." >&2; prompt_and_store_pat; }
 }
 
 # Post one comment file, visible to the $SEC_ROLE role only.
 post_dev_comment() {
   local key="$1" file="$2" payload resp code cbody
-  payload="$(jq -n --rawfile b "$file" --arg r "$SEC_ROLE" \
+  payload="$(jq -n --arg b "$(map_mentions "$(< "$file")")" --arg r "$SEC_ROLE" \
     '{body: $b, visibility: {type: "role", value: $r}}')"
   resp="$(jira_curl -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' \
     --data-binary "$payload" -w $'\n%{http_code}' "$JIRA_URL/rest/api/2/issue/$key/comment")"
@@ -425,14 +511,22 @@ arr_delstr() {
 # the source. Affects ES is left out: an ES branch keeps its own support dates,
 # so ES 10.6 is current while CS 10.6 is not. A removal is exempt: a stale EOL
 # value has to be able to come off. No token or no answer from the server skips
-# the check rather than blocking the edit.
+# the check rather than blocking the edit. A token Jira does not accept stops a
+# real run, and a dry run says that it skipped the check.
 reject_eol_versions() {
-  local key="$1" resp code body v stripped
+  local key="$1" resp code body v stripped rc=0
   local -a eol=() bad=()
   [ "${#AFFECTS[@]}" -gt 0 ] || [ "${#FIXINS[@]}" -gt 0 ] || return 0
   resp="$(jira_curl -H 'Accept: application/json' -w $'\n%{http_code}' "$JIRA_URL/rest/api/2/project/$key/versions" 2>/dev/null)" || return 0
   code="${resp##*$'\n'}"; body="${resp%$'\n'*}"
-  [ "$code" = "200" ] || return 0
+  if [ "$code" != "200" ]; then
+    # A token Jira does not accept reads as anonymous, which sees no project
+    whoami_check 2>/dev/null || rc=$?
+    [ "$rc" = 1 ] || return 0
+    [ "$DRY_RUN" = 1 ] || die "Jira did not accept the stored token, so the versions were not checked for end of life. Run ~/jira --login."
+    echo "[dry-run] versions not checked for end of life: Jira did not accept the token." >&2
+    return 0
+  fi
   mapfile -t eol < <(printf '%s' "$body" | jq -r '.[].name | select(endswith("(EOL)")) | sub("\\(EOL\\)$";"")')
   [ "${#eol[@]}" -gt 0 ] || return 0
   for v in "${AFFECTS[@]}" "${FIXINS[@]}"; do
@@ -472,12 +566,12 @@ dedup_check() {
     resp="$(jira_curl -G -H 'Accept: application/json' -w $'\n%{http_code}' \
       --data-urlencode "jql=($jql) AND created >= -${mins}m" \
       --data-urlencode 'fields=summary,status' --data-urlencode 'maxResults=50' \
-      "$JIRA_URL/rest/api/2/search")" || die "Duplicate search failed: $jql"
+      "$JIRA_URL/rest/api/2/search/jql")" || die "Duplicate search failed: $jql"
     code="${resp##*$'\n'}"; body="${resp%$'\n'*}"
     [ "$code" = "200" ] || die "Duplicate search failed (HTTP $code): $jql
 $(printf '%s' "$body" | jq -r '.errorMessages[]?' 2>/dev/null)"
     echo "  $jql" >&2
-    if [ "$(printf '%s' "$body" | jq -r '.total')" = "0" ]; then
+    if [ "$(printf '%s' "$body" | jq -r '.issues | length')" = "0" ]; then
       echo "    none" >&2
     else
       found=1
@@ -517,11 +611,12 @@ case "$MODE" in
     fi
     [ -n "$DESCRIPTION" ] || die "comment body required (-d or --description-file)"
     check_body "The comment body" "$DESCRIPTION"
+    DESCRIPTION="$(map_mentions "$DESCRIPTION")"
     if [ -n "$COMMENT_ID" ]; then
       [[ "$COMMENT_ID" =~ ^[0-9]+$ ]] || die "--comment-id takes the comment number, as in focusedCommentId=NNN: $COMMENT_ID"
       require_auth
       curl_url="$JIRA_URL/rest/api/2/issue/$COMMENT_KEY/comment/$COMMENT_ID"
-      link="$JIRA_URL/browse/$COMMENT_KEY?focusedCommentId=$COMMENT_ID&page=com.atlassian.jira.plugin.system.issuetabpanels:comment-tabpanel#comment-$COMMENT_ID"
+      link="$JIRA_URL/browse/$COMMENT_KEY?focusedCommentId=$COMMENT_ID"
       resp="$(jira_curl -H 'Accept: application/json' -w $'\n%{http_code}' "$curl_url")"
       code="${resp##*$'\n'}"; old="${resp%$'\n'*}"
       [ "$code" = "200" ] || die "Cannot read comment $COMMENT_ID on $COMMENT_KEY (HTTP $code)"
@@ -580,7 +675,7 @@ case "$MODE" in
     if [ "$code" = "201" ]; then
       echo "Comment added to $COMMENT_KEY"
       id="$(printf '%s' "$cbody" | jq -r '.id // empty')"
-      echo "URL: $JIRA_URL/browse/$COMMENT_KEY${id:+?focusedCommentId=$id&page=com.atlassian.jira.plugin.system.issuetabpanels:comment-tabpanel#comment-$id}"
+      echo "URL: $JIRA_URL/browse/$COMMENT_KEY${id:+?focusedCommentId=$id}"
     else
       echo "Comment failed (HTTP $code):" >&2
       printf '%s' "$cbody" | jq . >&2 2>/dev/null || printf '%s\n' "$cbody" >&2
@@ -617,7 +712,7 @@ case "$MODE" in
     if [ "$code" = "201" ]; then
       echo "Work log added to $WORKLOG_KEY"
       id="$(printf '%s' "$wbody" | jq -r '.id // empty')"
-      echo "URL: $JIRA_URL/browse/$WORKLOG_KEY${id:+?focusedWorklogId=$id&page=com.atlassian.jira.plugin.system.issuetabpanels:worklog-tabpanel#worklog-$id}"
+      echo "URL: $JIRA_URL/browse/$WORKLOG_KEY${id:+?focusedWorklogId=$id}"
     else
       echo "Work log failed (HTTP $code):" >&2
       printf '%s' "$wbody" | jq . >&2 2>/dev/null || printf '%s\n' "$wbody" >&2
@@ -673,16 +768,20 @@ case "$MODE" in
       '{}
        + (if ($av|length) > 0 then {versions: $av}            else {} end)
        + (if ($fv|length) > 0 then {fixVersions: $fv}         else {} end)
-       + (if ($ev|length) > 0 then {customfield_13204: $ev}   else {} end)
+       + (if ($ev|length) > 0 then {customfield_10270: $ev}   else {} end)
        + (if ($lb|length) > 0 then {labels: $lb}              else {} end)
-       + (if ($si|length) > 0 then {customfield_11500: $si}   else {} end)')"
-    if [ -n "$ASSIGNEE" ]; then fld_json="$(jq -n --arg a "$ASSIGNEE" '{assignee:{name:$a}}')"; else fld_json='{}'; fi
+       + (if ($si|length) > 0 then {customfield_10279: $si}   else {} end)')"
+    if [ -n "$ASSIGNEE" ]; then
+      aid="$(resolve_assignee "$ASSIGNEE" "${EDIT_KEY%%-*}")"
+      fld_json="$(jq -n --arg a "$aid" '{assignee:{accountId:$a}}')"
+    else fld_json='{}'; fi
     if [ -n "$PRIORITY" ]; then fld_json="$(printf '%s' "$fld_json" | jq --arg p "$PRIORITY" '. + {priority: {name: $p}}')"; fi
     if [ -n "$SUMMARY" ]; then fld_json="$(printf '%s' "$fld_json" | jq --arg s "$SUMMARY" '. + {summary: $s}')"; fi
     if [ -n "$DESC_FILE" ]; then
       [ -f "$DESC_FILE" ] || die "description file not found: $DESC_FILE"
       DESCRIPTION="$(< "$DESC_FILE")"
       check_body "The description" "$DESCRIPTION"
+      DESCRIPTION="$(map_mentions "$DESCRIPTION")"
       fld_json="$(printf '%s' "$fld_json" | jq --arg d "$DESCRIPTION" '. + {description: $d}')"
     fi
     if [ "$SEC_BUG" = 1 ]; then fld_json="$(printf '%s' "$fld_json" | jq --arg id "$SEC_LEVEL_ID" '. + {security: {id: $id}}')"; fi
@@ -762,7 +861,7 @@ case "$MODE" in
       [ -n "$BUG_CATEGORY" ]    || BUG_CATEGORY="Not for Release Notes"
     fi
     if [ -n "$BUG_CATEGORY" ]; then
-      CAT_NAMES="$(printf '%s' "$tr_json" | jq -r --arg id "$TR_ID" '.transitions[] | select(.id==$id) | .fields.customfield_13205.allowedValues[]?.value')"
+      CAT_NAMES="$(printf '%s' "$tr_json" | jq -r --arg id "$TR_ID" '.transitions[] | select(.id==$id) | .fields.customfield_10274.allowedValues[]?.value')"
       grep -qxF -- "$BUG_CATEGORY" <<< "$CAT_NAMES" \
         || die "Unknown --bug-category '$BUG_CATEGORY'. Valid: $(paste -sd, - <<< "$CAT_NAMES" | sed 's/,/, /g')"
     fi
@@ -770,7 +869,7 @@ case "$MODE" in
     payload="$(jq -n --arg id "$TR_ID" --arg r "$RESOLUTION" --arg c "$BUG_CATEGORY" --argjson fv "$fv_json" \
       '{transition:{id:$id},fields:({resolution:{name:$r}}
         + (if ($fv|length) > 0 then {fixVersions:$fv} else {} end)
-        + (if $c != "" then {customfield_13205:{value:$c}} else {} end))}')"
+        + (if $c != "" then {customfield_10274:{value:$c}} else {} end))}')"
     echo "=== Close $JIRA_URL/browse/$CLOSE_KEY  (resolution: $RESOLUTION, as $WHOAMI) ===" >&2
     [ "${#FIXINS[@]}" -eq 0 ] || echo "  Fix Version/s: $(IFS=,; echo "${FIXINS[*]}")" >&2
     [ -z "$BUG_CATEGORY" ]    || echo "  Bug Category: $BUG_CATEGORY" >&2
@@ -804,6 +903,7 @@ if [ "${#SEC_COMMENTS[@]}" -gt 0 ]; then
   for f in "${SEC_COMMENTS[@]}"; do
     [ -f "$f" ] || die "sec-comment file not found: $f"
     check_body "The comment in $f" "$(< "$f")"
+    map_mentions "$(< "$f")" > /dev/null
   done
 fi
 if [ -n "$DESC_FILE" ]; then
@@ -812,7 +912,7 @@ if [ -n "$DESC_FILE" ]; then
 fi
 # A --security-bug with no body of its own falls back to the summary below, and
 # a summary is one line by design, so the check runs before that fallback.
-if [ -n "$DESCRIPTION" ]; then check_body "The description" "$DESCRIPTION"; fi
+if [ -n "$DESCRIPTION" ]; then check_body "The description" "$DESCRIPTION"; DESCRIPTION="$(map_mentions "$DESCRIPTION")"; fi
 if [ -z "$DESCRIPTION" ] && [ "$SEC_BUG" = 1 ]; then DESCRIPTION="$SUMMARY"; fi
 [ -n "$DESCRIPTION" ] || die "--description or --description-file is required"
 [ "${#DEDUP_JQL[@]}" -gt 0 ] && [ -n "$DEDUP_SINCE" ] \
@@ -823,6 +923,8 @@ DEDUP_SINCE_S="$(date -d "$DEDUP_SINCE" +%s 2>/dev/null)" || die "--dedup-since 
 [ "$DEDUP_SINCE_S" -le "$(date +%s)" ] || die "--dedup-since is in the future: $DEDUP_SINCE"
 
 if load_pat; then reject_eol_versions "$PROJECT"; fi
+ASSIGNEE_ID=""
+if [ -n "$ASSIGNEE" ]; then ASSIGNEE_ID="$(resolve_assignee "$ASSIGNEE" "$PROJECT")"; fi
 
 versions_json="$(arr_named AFFECTS)"
 fixins_json="$(arr_named FIXINS)"
@@ -833,7 +935,7 @@ esvers_json="$(arr_plain ESVERS)"
 fields="$(jq -n \
   --arg proj "$PROJECT" --arg type "$ISSUETYPE" \
   --arg summary "$SUMMARY" --arg desc "$DESCRIPTION" \
-  --arg prio "$PRIORITY" --arg env "$ENVIRONMENT" --arg assignee "$ASSIGNEE" \
+  --arg prio "$PRIORITY" --arg env "$ENVIRONMENT" --arg assignee "$ASSIGNEE_ID" \
   --argjson versions "$versions_json" \
   --argjson fixins "$fixins_json" \
   --argjson components "$components_json" \
@@ -849,9 +951,9 @@ fields="$(jq -n \
    + (if ($fixins|length)     > 0 then {fixVersions: $fixins}      else {} end)
    + (if ($components|length) > 0 then {components: $components}    else {} end)
    + (if ($labels|length)     > 0 then {labels: $labels}           else {} end)
-   + (if ($esvers|length)     > 0 then {customfield_13204: $esvers}  else {} end)
+   + (if ($esvers|length)     > 0 then {customfield_10270: $esvers}  else {} end)
    + (if $prio != "" then {priority: {name: $prio}} else {} end)
-   + (if $assignee != "" then {assignee: {name: $assignee}} else {} end)
+   + (if $assignee != "" then {assignee: {accountId: $assignee}} else {} end)
    + (if $env  != "" then {environment: $env}       else {} end)')"
 
 if [ -n "$EXTRA_FILE" ]; then
@@ -875,10 +977,10 @@ if [ "$DRY_RUN" = 1 ]; then
     echo "[dry-run] would post as $SEC_ROLE-only comments, in order:" >&2
     printf '  %s\n' "${SEC_COMMENTS[@]}" >&2
   fi
-  if load_pat; then
+  if load_pat && whoami_check; then
     dedup_check || echo "[dry-run] a ticket created since --dedup-since matches: the create would stop here." >&2
   else
-    echo "[dry-run] duplicate searches not run: no stored token." >&2
+    echo "[dry-run] duplicate searches not run: no stored token, or Jira did not accept it." >&2
   fi
   exit 0
 fi

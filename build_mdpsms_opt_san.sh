@@ -20,7 +20,7 @@ CLANG_LOCATION="/usr/bin/clang"  # Should end in /clang (and assumes presence of
 LD_LOCATION="/usr/bin/ld.lld"
 USE_AFL=0               # 0 or 1 # Use the American Fuzzy Lop gcc/g++ wrapper instead of gcc/g++
 AFL_LOCATION="$(cd `dirname $0` && pwd)/fuzzer/afl-2.52b"
-IGNORE_WARNINGS=1       # 0 or 1 # Ignore warnings by using -DMYSQL_MAINTAINER_MODE=OFF. When ignoring warnings, regularly check that existing bugs are fixed. This option additionally sets -DWARNING_AS_ERROR empty so warnings will never be treated as errors. #TODO: consider implementing -DMYSQL_MAINTAINER_MODE=WARN (also disables -Werror, just like, presumably, =OFF, though it will likely not work to avoid for example the lib https://jira.mariadb.org/browse/MDEV-32483 compile error wheras -DWARNING_AS_ERROR='' does) 
+IGNORE_WARNINGS=1       # 0 or 1 # Ignore warnings by using -DMYSQL_MAINTAINER_MODE=OFF. When ignoring warnings, regularly check that existing bugs are fixed. This option additionally sets -DWARNING_AS_ERROR empty so warnings will never be treated as errors. #TODO: consider implementing -DMYSQL_MAINTAINER_MODE=WARN (also disables -Werror, just like, presumably, =OFF, though it will likely not work to avoid for example the lib https://mariadb.atlassian.net/browse/MDEV-32483 compile error wheras -DWARNING_AS_ERROR='' does) 
 
 # Prevent compilation termiation errors alike to:
 #==1574414==Shadow memory range interleaves with an existing memory mapping. ASan cannot proceed correctly. ABORTING.
@@ -279,7 +279,7 @@ else
         # FLAGS='-DCMAKE_CXX_FLAGS=-fsanitize-coverage=trace-pc-guard'  Removed: '-fsanitize-coverage=trace-pc-guard' is only helpful for code coverage analysis, ref https://clang.llvm.org/docs/SanitizerCoverage.html
         #FLAGS="-D_FORTIFY_SOURCE=2 -DCMAKE_C{,XX}_FLAGS='-O${O_LEVEL} -march=native -mtune=native -fstack-protector-all -fno-omit-frame-pointer -fno-inline -fno-builtin -fno-common -fsanitize=address,undefined,leak,alignment,bounds,integer,null,enum,pointer-compare,pointer-subtract,return,unreachable,vla-bound'"
         # undefined,null,nullability-assign,pointer-overflow,pointer-overflow,pointer-overflow,pointer-overflow,alignment,alignment,object-size,signed-integer-overflow,unsigned-integer-overflow,integer-divide-by-zero,float-divide-by-zero,invalid-builtin-use,invalid-objc-cast,implicit-unsigned-integer-truncation,implicit-signed-integer-truncation,implicit-integer-sign-change,implicit-signed-integer-truncation,implicit-integer-sign-change,shift-base,shift-exponent,bounds,local-bounds,unreachable,return,vla-bound,float-cast-overflow,bool,enum,function,returns-nonnull-attribute,nullability-return,nonnull-attribute,nullability-arg,vptr,cfi,vptr_check
-        # The '-fPIC' option prevents https://jira.mariadb.org/browse/MDEV-39148
+        # The '-fPIC' option prevents https://mariadb.atlassian.net/browse/MDEV-39148
         if [ "$(cmake --version | grep -o '[0-9]' | head -n1)" -ge 4 ]; then  # cmake > v4.0 (also assumes Clang/LLVM 21)
           RTDIR="$(${CLANG_LOCATION} -print-runtime-dir 2>/dev/null)"  # clang runtime dir (version-agnostic) for the -shared-libasan/-shared-libsan rpath
           if [ ${USE_TSAN} -eq 1 ]; then
@@ -324,7 +324,7 @@ cp -R ${CURPATH} ${CURPATH}${SCRATCH_SUFFIX}
 cd ${CURPATH}${SCRATCH_SUFFIX}
 
 # Replace any old CMAKE_MINIMUM_REQUIRED strings like 'CMAKE_MINIMUM_REQUIRED(VERSION 2.8.12)' in all CMakeLists.txt files
-# Ref for example https://jira.mariadb.org/browse/MCOL-6004 and https://jira.mariadb.org/browse/MENT-2383
+# Ref for example https://mariadb.atlassian.net/browse/MCOL-6004 and https://mariadb.atlassian.net/browse/MENT-2383
 # Even if issues in this area are resolved over time, please leave this code, as older revisions will still require
 # this patch to be in place, so as to be able to build (think for example about git-bisect using older revisions)
 # Examples observed: CMakeLists.txt, storage/mroonga/CMakeLists.txt, wsrep-lib/CMakeLists.txt, blackbox/CMakeLists.txt,

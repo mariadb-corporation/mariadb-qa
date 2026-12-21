@@ -638,7 +638,7 @@ generate_reducer_script(){
    > ${REDUCER_FILENAME}
 
   # We want to use the originally detected TEXT string here (stored in ORIGINAL_TEXT) as the TEXT variable has been modified above for strings that contain '&' or '|'
-  FINDBUG="$(grep -hFi --binary-files=text "${ORIGINAL_TEXT}" ${SCRIPT_PWD}/known_bugs.strings ${SCRIPT_PWD}/known_bugs.strings.SAN)"
+  FINDBUG="$(grep -hsFi --binary-files=text "${ORIGINAL_TEXT}" ${SCRIPT_PWD}/known_bugs.strings ${SCRIPT_PWD}/known_bugs.strings.SAN ${SCRIPT_PWD}/known_bugs.strings.sec ${SCRIPT_PWD}/known_bugs.strings.SAN.sec | grep --binary-files=text -v '^[ \t]*#')"  # The .sec lists hold the dev-only security bugs; they are not in git and may be absent
   if [[ "${FINDBUG}" =~ ^[[:space:]]*# ]]; then FINDBUG=""; fi  # Bugs marked as fixed need to be excluded
   # Note that if a known bug was found, FINDBUG is not empty and the next section is skipped, immediately proceeding with using the error log found issue, provided it is not empty
   if [ -z "${FINDBUG}" ]; then  # In case we did not find the bug in the known bugs lists, there may still be scenario's in which we can use the error log string (for example: no core found etc.), if present;

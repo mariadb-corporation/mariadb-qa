@@ -4,7 +4,7 @@
 
 # Modified for Ubuntu 24.04 LTS by Roel based, with thanks, on the original by Daniel at;
 # https://raw.githubusercontent.com/MariaDB/buildbot/refs/heads/main/ci_build_images/msan.instrumentedlibs.sh
-# Which in turn is based on the invaluable build-msanX.sh scripts in https://jira.mariadb.org/browse/MDEV-20377 by Marko
+# Which in turn is based on the invaluable build-msanX.sh scripts in https://mariadb.atlassian.net/browse/MDEV-20377 by Marko
 
 # The general principle here is:
 # 0. for all runtime dependencies of MariaDB
@@ -27,7 +27,7 @@ if [ "$(grep -o 'DISTRIB_RELEASE=.*' /etc/lsb-release | grep -o '24.04')" != "24
 fi
 
 # Clang version used for all MSAN instrumentation. IMPORTANT: clang-21 MSAN flags InnoDB startup code and the
-# server cannot even bootstrap (https://jira.mariadb.org/browse/MDEV-38419, stalled). Use clang-20 until resolved.
+# server cannot even bootstrap (https://mariadb.atlassian.net/browse/MDEV-38419, stalled). Use clang-20 until resolved.
 # Keep this in sync with CLANG_VERSION in build_mdpsms_dbg_msan.sh and build_mdpsms_opt_msan.sh
 CLANG_VERSION="${CLANG_VERSION:-20}"
 
@@ -313,7 +313,7 @@ cp -aL lib/.libs/libgnutls.so* "$MSAN_LIBDIR"
 cd ..
 rm -rf -- gnutls28-*
 
-# From: https://jira.mariadb.org/browse/MDEV-20377?focusedCommentId=290259&page=com.atlassian.jira.plugin.system.issuetabpanels:comment-tabpanel#comment-290259
+# From: https://mariadb.atlassian.net/browse/MDEV-20377?focusedCommentId=238571
 # In the current Debian Sid, apt source libnettle8 would fetch Nettle 3.9, while libnettle8t64 includes Nettle 3.10, which the libgnutls would be built against.
 # Note: If Valgrind is installed, the configure script for Nettle 3.10 build may hit Valgrind bug 492255 (hang when trying to execute valgrind on an empty MemorySanitizer compiled program). You can send SIGKILL to the memcheck (or similar) process to work around that, or you can uninstall Valgrind before executing the build script.
 

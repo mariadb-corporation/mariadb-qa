@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Write your own Jira comments to a text file, newest first.
 
-The token comes from JIRA_PAT, else from the file JIRA_PAT_FILE names
-(default ~/.config/mariadb-qa/jira.pat). JIRA_URL names the server
-(default https://jira.mariadb.org). Standard library only.
+The Atlassian API token comes from JIRA_PAT, else from the file JIRA_PAT_FILE
+names (default ~/.config/mariadb-qa/jira.pat), and the account email from
+JIRA_EMAIL, else from the file JIRA_EMAIL_FILE names (default
+~/.config/mariadb-qa/jira.email). JIRA_URL names the server
+(default https://mariadb.atlassian.net). Standard library only.
 
 Code, noformat and quote blocks are replaced by a short marker unless
 --keep-blocks is given, so the file holds prose.
 """
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -18,8 +21,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-DEFAULT_URL = "https://jira.mariadb.org"
+DEFAULT_URL = "https://mariadb.atlassian.net"
 DEFAULT_PAT_FILE = "~/.config/mariadb-qa/jira.pat"
+DEFAULT_EMAIL_FILE = "~/.config/mariadb-qa/jira.email"
 DEFAULT_JQL = (
   "(reporter = currentUser() OR assignee = currentUser() OR "
   "watcher = currentUser() OR creator = currentUser()) ORDER BY updated DESC"
@@ -28,11 +32,11 @@ PAGE = 50
 BLOCK_RE = re.compile(r"\{(code|noformat|quote)(?::[^}]*)?\}.*?\{\1\}", re.S)
 
 
-def load_pat():
-  pat = os.environ.get("JIRA_PAT", "").strip()
-  if pat:
-    return pat
-  path = os.path.expanduser(os.environ.get("JIRA_PAT_FILE", DEFAULT_PAT_FILE))
+def load(env, env_file, default_file):
+  value = os.environ.get(env, "").strip()
+  if value:
+    return value
+  path = os.path.expanduser(os.environ.get(env_file, default_file))
   try:
     with open(path, encoding="utf-8") as fh:
       return fh.read().strip()
@@ -44,7 +48,7 @@ def get(url, pat, params=None):
   if params:
     url = url + "?" + urllib.parse.urlencode(params)
   req = urllib.request.Request(url, headers={
-    "Authorization": "Bearer " + pat,
+    "Authorization": pat,
     "Accept": "application/json",
   })
   try:
@@ -53,7 +57,7 @@ def get(url, pat, params=None):
   except urllib.error.HTTPError as err:
     body = err.read().decode("utf-8", "replace")[:300]
     if err.code == 401:
-      sys.exit("Jira rejected the token (HTTP 401). Check JIRA_PAT or the token file.")
+      sys.exit("Jira rejected the token (HTTP 401). Check JIRA_PAT and JIRA_EMAIL, or their files.")
     sys.exit("Jira returned HTTP %d for %s\n%s" % (err.code, url, body))
   except urllib.error.URLError as err:
     sys.exit("Cannot reach %s: %s" % (url, err.reason))
@@ -93,24 +97,30 @@ def main():
   args = ap.parse_args()
 
   base = args.url.rstrip("/")
-  pat = load_pat()
-  if not pat:
+  token = load("JIRA_PAT", "JIRA_PAT_FILE", DEFAULT_PAT_FILE)
+  email = load("JIRA_EMAIL", "JIRA_EMAIL_FILE", DEFAULT_EMAIL_FILE)
+  if not token or not email:
     sys.exit(
-      "No token. Set JIRA_PAT, or store a Personal Access Token in %s (mode 600).\n"
-      "Create one in Jira: your profile, then Personal Access Tokens, then Create token."
-      % os.path.expanduser(os.environ.get("JIRA_PAT_FILE", DEFAULT_PAT_FILE)))
+      "No token or email. Set JIRA_PAT and JIRA_EMAIL, or store an Atlassian API token in %s\n"
+      "and your account email in %s (mode 600). Create the token at\n"
+      "https://id.atlassian.com/manage-profile/security/api-tokens."
+      % (os.path.expanduser(os.environ.get("JIRA_PAT_FILE", DEFAULT_PAT_FILE)),
+         os.path.expanduser(os.environ.get("JIRA_EMAIL_FILE", DEFAULT_EMAIL_FILE))))
+  pat = "Basic " + base64.b64encode(("%s:%s" % (email, token)).encode()).decode()
 
+  # Jira Cloud answers a token it does not accept as anonymous, whose search finds no
+  # ticket and says nothing; /myself answers it with 401, which stops the run here
   me = get(base + "/rest/api/2/myself", pat)
-  me_ids = {me.get("name"), me.get("key")} - {None}
+  me_ids = {me.get("accountId")} - {None}
 
   found = []
   scanned = 0
-  start = 0
+  token = None
   while scanned < args.max_issues and len(found) < args.max:
-    page = get(base + "/rest/api/2/search", pat, {
-      "jql": args.jql, "startAt": start, "maxResults": PAGE,
-      "fields": "comment,summary",
-    })
+    params = {"jql": args.jql, "maxResults": PAGE, "fields": "comment,summary"}
+    if token:
+      params["nextPageToken"] = token
+    page = get(base + "/rest/api/2/search/jql", pat, params)
     issues = page.get("issues") or []
     if not issues:
       break
@@ -118,7 +128,7 @@ def main():
       scanned += 1
       for c in all_comments(base, pat, issue):
         author = c.get("author") or {}
-        if author.get("name") in me_ids or author.get("key") in me_ids:
+        if author.get("accountId") in me_ids:
           body = (c.get("body") or "").replace("\r\n", "\n").strip()
           if not args.keep_blocks:
             body = strip_blocks(body)
@@ -126,8 +136,8 @@ def main():
             found.append((c.get("created", ""), issue["key"], body))
       if scanned >= args.max_issues:
         break
-    start += len(issues)
-    if start >= page.get("total", 0):
+    token = page.get("nextPageToken")
+    if page.get("isLast", True) or not token:
       break
 
   found.sort(key=lambda t: t[0], reverse=True)
@@ -151,7 +161,7 @@ def main():
     print("held out: %d comments  file: %s" % (len(holdout), args.holdout), file=sys.stderr)
 
   print("user: %s  issues scanned: %d  comments written: %d  file: %s"
-        % (me.get("displayName") or me.get("name"), scanned, len(found), args.out),
+        % (me.get("displayName") or me.get("accountId"), scanned, len(found), args.out),
         file=sys.stderr)
   if len(found) < 50 and len(found) < args.max:
     print("fewer than 50 comments: the voice profile will come out generic. "

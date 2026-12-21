@@ -20,6 +20,8 @@ if [ -z "${1}" ]; then
   echo
   echo "* Use it where you would use ./mtr or ./mtra. It runs ./mtra when the test directory"
   echo "  has it, else ./mtr, in the build itself, so no copy of the build is needed."
+  echo "* The ASAN, UBSAN, MSAN and TSAN options are set as ./mtra sets them, so a build with"
+  echo "  no ./mtra has them too."
   echo "* A testcase given as a file is copied into the build under a name of its own made"
   echo "  with mktemp, and the copy is removed after the run. It is a path to a .test file"
   echo "  that is not in this test directory. The files that MTR reads beside it are copied"
@@ -43,7 +45,9 @@ if [ -z "${1}" ]; then
   echo "  claude_mtr_matrix.sh uses. So the run does not collide with a sweep, with another"
   echo "  run of this script, nor with another MTR run on this box. For more than one"
   echo "  worker, give the number as --parallel=N."
-  echo "* The MTR output is shown as MTR prints it, and the exit code is that of MTR."
+  echo "* The MTR output is shown as MTR prints it, and the exit code is that of MTR. On a"
+  echo "  terminal, a line that starts with mysqltest:, which gives the reason a test fails,"
+  echo "  is shown in red."
   echo "* A run that is stopped ends its MTR and its servers, and removes what it made."
   exit 1
 elif [ ! -x ./mtr ]; then
@@ -70,6 +74,13 @@ RUNNER=./mtr
 [ -x ./mtra ] && RUNNER=./mtra
 [ "${SUITE}" = main ] && SUITE=    # the main suite is the one that takes no suite name
 
+# The options that ./mtra sets, so that a build with no ./mtra has them too. add_san_options
+# in startup.sh writes them to ./mtra
+export ASAN_OPTIONS="suppressions=${HOME}/mariadb-qa/ASAN.filter:quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1:handle_segv=2"
+export UBSAN_OPTIONS="suppressions=${HOME}/mariadb-qa/UBSAN.filter:print_stacktrace=1:report_error_type=1"
+export TSAN_OPTIONS="suppressions=${HOME}/mariadb-qa/TSAN.filter:suppress_equal_stacks=1:history_size=7:second_deadlock_stack=1:verbosity=1:exitcode=0"
+export MSAN_OPTIONS="abort_on_error=1:poison_in_dtor=0"
+
 export DEBUGINFOD_URLS=     # Ubuntu sets this system-wide; llvm-symbolizer then stalls per SAN report
 
 # The var directory of the run goes below WORK, a directory of its own with a random name.
@@ -88,6 +99,7 @@ fi
 # does after --start-and-exit
 : > "${WORK}/copies"
 MTRPID=
+SEDPID=
 LAST_LINK=
 cleanup() {
   local F WAITED=0
@@ -113,9 +125,11 @@ cleanup() {
   fi
   rm -rf "${WORK}"
 }
-# A run that is stopped first ends its MTR, as the var directory goes with WORK
+# A run that is stopped first ends its MTR, as the var directory goes with WORK. The script
+# closes its end of the pipe to sed first, so that sed ends when MTR does
 stop() {
   trap '' INT TERM HUP
+  exec 4>&-
   [ -n "${MTRPID}" ] && kill "${MTRPID}" 2>/dev/null
   wait
   exit "$1"
@@ -186,10 +200,26 @@ if ! mtr_port_claim "${WORKERS}"; then
   echo "Assert: --parallel=${WORKERS} needs more port blocks than the $(( (MTR_PORT_LAST - MTR_PORT_FIRST) / 30 + 1 )) there are"
   exit 1
 fi
+# The output of MTR goes to fd 4. On a terminal that is a pipe to sed, which passes each line
+# on as it comes, and shows each line that starts with mysqltest:, the reason a test fails, in
+# red. sed ignores Ctrl+C, so it passes on what MTR prints as it stops. MTR gets the pipe on
+# its output only: a server that lives on after MTR, as after --start-and-exit, would else
+# keep it open
+if [ -t 1 ]; then
+  exec 4> >(trap '' INT; exec sed -u "s/^mysqltest:.*/"$'\e[31m'"&"$'\e[0m'"/")
+  SEDPID=$!
+else
+  exec 4>&1
+fi
 # timeout sets no time limit here, as MTR has timeouts of its own. It puts MTR and all that
 # MTR starts in a process group of their own, and passes a TERM on to all of them. The
 # options of this script come last, so they win over the same ones in the arguments
-timeout 0 "${RUNNER}" "${EXTRA[@]}" "${ARGS[@]}" --port-base="$(mtr_port_base "${MTRDIR}")" --vardir="${MTR_VAR_DIR}" &
+timeout 0 "${RUNNER}" "${EXTRA[@]}" "${ARGS[@]}" --port-base="$(mtr_port_base "${MTRDIR}")" --vardir="${MTR_VAR_DIR}" >&4 4>&- &
 MTRPID=$!
+exec 4>&-
 wait "${MTRPID}"
-exit $?
+RC=$?
+# sed ends when MTR closes the pipe. Waiting for it keeps the last MTR lines above what the
+# script prints when it ends
+[ -n "${SEDPID}" ] && wait "${SEDPID}"
+exit "${RC}"

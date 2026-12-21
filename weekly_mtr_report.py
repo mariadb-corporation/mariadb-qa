@@ -2,14 +2,15 @@
 """weekly_mtr_report.py - weekly MTR failure report for the MariaDB buildbot, meant to run from cron.
 
 It does the same job as the cloud routine "Weekly MTR failure report (galera)", without an AI step,
-so it needs no Claude login and no token:
+so it needs no Claude login. Jira needs the email and API token that ~/jira --login stores in ~/.config/mariadb-qa
+(or JIRA_EMAIL and JIRA_PAT):
   1. Runs build_mtr_test_failures_report.py for the suite groups (--suite-groups, comma separated) over the
      7 UTC days before today. Every job has a label (--label); the run date (UTC) names the report folder
      REPORT_ROOT/<label>/<run date>/.
   2. For every ranked test (top_fail_tests_all_suites + not_merged_to_all_yet) it works out the failures
      per release branch, the last commit per branch, the top builders, the dominant failure text and a
      builder verdict (every failure on one builder = likely builder/environment problem).
-  3. Looks every test up on jira.mariadb.org (anonymous, read-only, exact-phrase JQL; a test named after
+  3. Looks every test up in Jira (read-only, exact-phrase JQL; a test named after
      its own MDEV is fetched by key) and sorts it into "needs a bug", "fixed in Jira but still failing",
      "fixed in Jira, failed only before the fix reached the branch", "known, open MDEV" or "only closed
      tickets". A ticket whose title names the test (suite.test, or the bare test name, as in "Galera test failure on
@@ -88,7 +89,7 @@ WINDOW_DAYS = 7
 TOP_BUILDERS = 3
 # Tests listed in the single-slide summary at the top of the report
 SLIDE_TESTS = 10
-JIRA_URL = "https://jira.mariadb.org"
+JIRA_URL = "https://mariadb.atlassian.net"
 JIRA_SLEEP_SECONDS = 1.0
 # A test whose failures sit (nearly) all on a few platforms, e.g. the new Fedora 45 and Ubuntu 26.10 builders, is also
 # looked up by platform: PLATFORM_SHARE of its failures must sit on at most PLATFORM_MAX platforms, the ticket must have
@@ -350,11 +351,17 @@ def analyse(entry: dict, rows_by_test: dict[str, list[dict]]) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------
-# Jira (anonymous, read-only)
+# Jira (read-only)
 # ---------------------------------------------------------------------------------------------
-def jira_json(path: str, params: dict | None = None) -> dict:
+def jira_json(path: str, params: dict | None = None, body: dict | None = None) -> dict:
+    """A GET, or a POST of body as JSON, with the Jira login of the pull script."""
     url = JIRA_URL + path + ("?" + urlencode(params) if params else "")
-    request = Request(url, headers={"Accept": "application/json", "User-Agent": "weekly-mtr-report"})
+    try:
+        auth = pull_module().jira_auth()
+    except RuntimeError as exc:
+        raise JiraError(str(exc))
+    request = Request(url, data=json.dumps(body).encode() if body else None,
+                      headers={"Accept": "application/json", "Content-Type": "application/json", "User-Agent": "weekly-mtr-report", **auth})
     for attempt in range(3):
         try:
             with urlopen(request, timeout=60) as response:
@@ -399,7 +406,7 @@ def issue_row(issue: dict) -> dict:
 def jira_search(term: str) -> list[dict]:
     # The escaped inner quotes make JQL match the exact phrase; without them it ORs the tokens
     jql = 'project = MDEV AND text ~ "\\"%s\\"" ORDER BY created DESC' % term
-    data = jira_json("/rest/api/2/search", {"jql": jql, "fields": JIRA_FIELDS, "maxResults": 20})
+    data = jira_json("/rest/api/2/search/jql", {"jql": jql, "fields": JIRA_FIELDS, "maxResults": 20})
     return [issue_row(i) for i in data.get("issues", [])]
 
 
@@ -655,15 +662,20 @@ def platform_tickets(platform: str) -> tuple[int, list[dict]]:
     ticket it duplicates. A phrase that more than PLATFORM_MAX_HITS tickets carry gives no tickets."""
     if platform not in PLATFORM_TICKETS:
         jql = 'project = MDEV AND text ~ "\\"%s\\"" ORDER BY created DESC' % platform
-        data = jira_json("/rest/api/2/search", {"jql": jql, "fields": JIRA_FIELDS, "maxResults": PLATFORM_MAX_HITS})
+        data = jira_json("/rest/api/2/search/jql", {"jql": jql, "fields": JIRA_FIELDS, "maxResults": PLATFORM_MAX_HITS})
         time.sleep(JIRA_SLEEP_SECONDS)
         tickets: list[dict] = []
-        if data.get("total", 0) <= PLATFORM_MAX_HITS:
+        total = len(data.get("issues", []))
+        if not data.get("isLast"):
+            # A search gives no total; Jira counts the hits on request
+            total = jira_json("/rest/api/2/search/approximate-count", body={"jql": jql})["count"]
+            time.sleep(JIRA_SLEEP_SECONDS)
+        if total <= PLATFORM_MAX_HITS:
             for issue in data.get("issues", []):
                 ticket = follow_duplicates(issue_row(issue))
                 if ticket["status"] == "Closed" and ticket["resolution"] == "Fixed" and ticket["key"] not in {t["key"] for t in tickets}:
                     tickets.append(ticket)
-        PLATFORM_TICKETS[platform] = (data.get("total", 0), tickets)
+        PLATFORM_TICKETS[platform] = (total, tickets)
     return PLATFORM_TICKETS[platform]
 
 
@@ -1360,7 +1372,7 @@ def build(args, run_dir: Path, from_date: str, until_date: str) -> tuple[dict, l
     notes += [f"Report script warning: {l}" for l in stderr_lines[:10]]
     head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     notes += [f"mariadb-qa commit {head or 'unknown'} on {socket.gethostname()}.",
-              "Jira lookups are anonymous and read-only; a ticket counts as a match when its title contains the test name (suite.test or the bare test name) or the failure line, and its text holds this failure line. "
+              "Jira lookups are read-only; a ticket counts as a match when its title contains the test name (suite.test or the bare test name) or the failure line, and its text holds this failure line. "
               "A title match whose text lacks the failure line is listed as only mentioned. A test whose failures sit on a few platforms that few tickets mention is also looked up by platform (a ticket fixed shortly before the first failure). "
               "For a fixed ticket GitHub says which branches have the fix: its commit (the MDEV key in the subject, on the oldest Fix Version/s branch) is compared with every branch head, as Jira's Fix Version/s say where a fix is meant to go and not where it has got to. "
               "It is compared with the commit of every failing build too: a failure dated after the ticket was resolved counts as still failing after the fix only when its build contains the fix commit, as a fix reaches a branch by a merge-up, often days after the ticket is closed. "

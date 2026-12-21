@@ -1,0 +1,19 @@
+SET NAMES utf8mb4;
+SET @s= CONCAT('a', REPEAT(' ', 20000));
+SET @t= UNIX_TIMESTAMP(NOW(6));
+SELECT LENGTH(RTRIM(@s)) INTO @n1;
+SET @rtrim= UNIX_TIMESTAMP(NOW(6)) - @t;
+SET @t= UNIX_TIMESTAMP(NOW(6));
+SELECT LENGTH(TRIM(@s)) INTO @n2;
+SET @trim= UNIX_TIMESTAMP(NOW(6)) - @t;
+SET @ab= CONCAT('a', REPEAT('ab', 20000));
+SET @ba= CONCAT(REPEAT('ab', 20000), 'a');
+SET @t= UNIX_TIMESTAMP(NOW(6));
+SELECT LENGTH(TRIM(LEADING 'ab' FROM @ba)) INTO @n3;
+SET @leading= UNIX_TIMESTAMP(NOW(6)) - @t;
+SET @t= UNIX_TIMESTAMP(NOW(6));
+SELECT LENGTH(TRIM(TRAILING 'ab' FROM @ab)) INTO @n4;
+SET @trailing= UNIX_TIMESTAMP(NOW(6)) - @t;
+SELECT ROUND(@trim / GREATEST(@rtrim, 0.001)) AS r1, ROUND(@trailing / GREATEST(@leading, 0.001)) AS r2;
+#CLI: r1 312, r2 619; expected 20 or less each (MySQL 8.0.42 gives r1 0)
+#ERR: - (no error)

@@ -315,13 +315,13 @@ b                     # Full bug report for in.sql, over every build. 10 to 30 m
 bs                    # The same against the UBSAN plus ASAN builds
 m                     # The version banner
 as / asm / asn        # UniqueIDs per version after b: all / merged / new
-jira                  # File the ticket on jira.mariadb.org
+jira                  # File the ticket on mariadb.atlassian.net
 ```
 
 Reproduce on a Community and on an Enterprise build before you report.
 
-`jira` needs your own personal access token for jira.mariadb.org. Nothing in the
-image holds a credential.
+`jira` needs your own Atlassian API token and email for mariadb.atlassian.net, which
+`jira --login` stores. Nothing in the image holds a credential.
 
 ## 10. Screens
 

@@ -22,6 +22,15 @@ LSAN|memory leak|mysys/my_malloc.c|malloc|my_malloc|alloc_root|memdup_root  ## M
 #LSAN|memory leak|mysys/my_malloc.c|malloc|my_malloc|get_new_start_alter_info|Query_log_event::handle_split_alter_query_log_event                                               ## MDEV-37770 (needs testcase)
 
 ##### CURRENT BUGS (Search key: Mac) #####
+ASAN|heap-use-after-free|sql/field.h|Field::set_notnull|Item::save_int_in_field|Item::save_in_field|fill_record ## MDEV-42932
+UBSAN|X is outside the range of representable values of type 'unsigned long long'|sql/sql_select.cc|best_extension_by_limited_search|best_extension_by_limited_search|greedy_search|choose_plan ## MDEV-43713
+UBSAN|X is outside the range of representable values of type 'unsigned long long'|sql/sql_select.cc|optimize_straight_join|choose_plan|make_join_statistics|JOIN::optimize_inner ## MDEV-43713
+UBSAN|X is outside the range of representable values of type 'int'|sql/json_schema.cc|Json_schema_max_items::handle_keyword|create_object_and_handle_keyword|Item_func_json_schema_valid::fix_length_and_dec|Item_func::fix_fields ## MDEV-42634
+UBSAN|X is outside the range of representable values of type 'int'|sql/json_schema.cc|Json_schema_max_len::handle_keyword|create_object_and_handle_keyword|Item_func_json_schema_valid::fix_length_and_dec|Item_func::fix_fields ## MDEV-42634
+UBSAN|X is outside the range of representable values of type 'int'|sql/json_schema.cc|Json_schema_max_prop::handle_keyword|create_object_and_handle_keyword|Item_func_json_schema_valid::fix_length_and_dec|Item_func::fix_fields ## MDEV-42634
+UBSAN|X is outside the range of representable values of type 'int'|sql/json_schema.cc|Json_schema_min_items::handle_keyword|create_object_and_handle_keyword|Item_func_json_schema_valid::fix_length_and_dec|Item_func::fix_fields ## MDEV-42634
+UBSAN|X is outside the range of representable values of type 'int'|sql/json_schema.cc|Json_schema_min_len::handle_keyword|create_object_and_handle_keyword|Item_func_json_schema_valid::fix_length_and_dec|Item_func::fix_fields ## MDEV-42634
+UBSAN|X is outside the range of representable values of type 'int'|sql/json_schema.cc|Json_schema_min_prop::handle_keyword|create_object_and_handle_keyword|Item_func_json_schema_valid::fix_length_and_dec|Item_func::fix_fields ## MDEV-42634
 UBSAN|signed integer overflow: -X * -Y cannot be represented in type 'longlong' (aka 'long long')|sql/sql_window.cc|Frame_positional_cursor::save_offset_value|Frame_positional_cursor::pre_next_partition|Cursor_manager::notify_cursors_partition_changed|compute_window_func ## MDEV-42371
 UBSAN|member access within null pointer of type 'que_fork_t'|include/que0que.inl|que_fork_get_first_thr|dberr_t|ha_innobase::general_fetch|handler::ha_index_prev              ## MDEV-42274
 ASAN|stack-overflow|sql/item.h|Item_args::walk_args|Item_func_or_sum::walk|Item_args::walk_args|Item_func_or_sum::walk                                                         ## MDEV-43423
@@ -29,126 +38,128 @@ ASAN|stack-overflow|sql/item.h|Item_func_or_sum::walk|Item_args::walk_args|Item_
 UBSAN|member access within null pointer of type 'struct _global'|storage/connect/tabjson.cpp|TDBJSN::ReadDB|XINDEX::Make|TDBDOS::MakeIndex|TDBDOS::ResetTableOpt               ## MDEV-43316
 ASAN|heap-use-after-free|storage/connect/bson.h|BJSON::BJSON|BDOC::BDOC|BTUTIL::BTUTIL|BCUTIL::BCUTIL                                                                          ## MDEV-43316
 UBSAN|member call on null pointer of type 'sp_rcontext'|sql/item.cc|Item_splocal::get_variable|Item_splocal::fix_fields|Item::fix_fields_if_needed|Item::fix_fields_if_needed_for_scalar ## MDEV-43314
-ASAN|SEGV|sql/mysqld.cc|my_malloc_size_cb_func|my_malloc|init_alloc_root|init_sql_alloc ## MDEV-26330
+ASAN|SEGV|sql/mysqld.cc|my_malloc_size_cb_func|my_malloc|init_alloc_root|init_sql_alloc                                                                                        ## MDEV-26330
 UBSAN|reference binding to null pointer of type 'const fil_space_t'|storage/innobase/handler/i_s.cc|i_s_sys_tablespaces_fill_table|get_schema_tables_result|JOIN::exec_inner|JOIN::exec ## MDEV-31814
-ASAN|SEGV|include/fil0fil.h|fil_space_t::full_crc32|fil_space_t::full_crc32|i_s_sys_tablespaces_fill|get_schema_tables_result ## MDEV-31814
-ASAN|SEGV|include/fil0fil.h|fil_space_t::full_crc32|fil_space_t::full_crc32|i_s_sys_tablespaces_fill|i_s_sys_tablespaces_fill_table ## MDEV-31814
+ASAN|SEGV|include/fil0fil.h|fil_space_t::full_crc32|fil_space_t::full_crc32|i_s_sys_tablespaces_fill|get_schema_tables_result                                                  ## MDEV-31814
+ASAN|SEGV|include/fil0fil.h|fil_space_t::full_crc32|fil_space_t::full_crc32|i_s_sys_tablespaces_fill|i_s_sys_tablespaces_fill_table                                            ## MDEV-31814
 UBSAN|member call on null pointer of type 'Item_cache'|sql/item_windowfunc.h|Item_sum_hybrid_simple::clear|compute_window_func|Window_func_runner::exec|Window_funcs_sort::exec ## MDEV-37741
-ASAN|SEGV|sql/item_windowfunc.h|Item_sum_hybrid_simple::clear|compute_window_func|Window_func_runner::exec|Window_funcs_sort::exec ## MDEV-37741
-ASAN|SEGV|sql/item_sum.h|Aggregator_simple::add|Item_sum::aggregator_add|update_sum_func|end_send_group ## MDEV-41059
+ASAN|SEGV|sql/item_windowfunc.h|Item_sum_hybrid_simple::clear|compute_window_func|Window_func_runner::exec|Window_funcs_sort::exec                                             ## MDEV-37741
+ASAN|SEGV|sql/item_sum.h|Aggregator_simple::add|Item_sum::aggregator_add|update_sum_func|end_send_group                                                                        ## MDEV-41059
 UBSAN|applying non-zero offset X to null pointer|storage/rocksdb/rdb_datadic.cc|myrocks::Rdb_field_packing::get_field_in_table|myrocks::Rdb_key_def::pack_record|myrocks::Rdb_key_def::pack_index_tuple|myrocks::ha_rocksdb::index_read_map_impl ## MDEV-42656
 ASAN|SEGV|storage/rocksdb/rdb_datadic.cc|myrocks::Rdb_field_packing::get_field_in_table|myrocks::Rdb_key_def::pack_record|myrocks::Rdb_key_def::pack_index_tuple|myrocks::ha_rocksdb::index_read_map_impl ## MDEV-42656
 UBSAN|member access within null pointer of type 'base_list'|sql/opt_subselect.cc|select_value_catcher::setup|execute_degenerate_jtbm_semi_join|setup_jtbm_semi_joins|JOIN::optimize_inner ## MDEV-22700
 UBSAN|member access within null pointer of type 'KEY' (aka 'struct st_key')|sql/table.cc|calculate_key_len|handler::index_read_map|handler::index_read_idx_map|handler::ha_index_read_idx_map ## MDEV-25160
-UBSAN|store to null pointer of type 'my_bitmap_map' (aka 'unsigned long long')|include/my_bitmap.h|bitmap_clear_bit|temp_pool_clear_bit|free_tmp_table|close_thread_tables ## MDEV-26334
+UBSAN|store to null pointer of type 'my_bitmap_map' (aka 'unsigned long long')|include/my_bitmap.h|bitmap_clear_bit|temp_pool_clear_bit|free_tmp_table|close_thread_tables     ## MDEV-26334
 UBSAN|member access within null pointer of type 'KEY' (aka 'struct st_key')|sql/sql_statistics.cc|Stat_table::common_init_stat_table|Stat_table::Stat_table|Column_stat::Column_stat|rename_columns_in_stat_table ## MDEV-28780
-UBSAN|member access within null pointer of type 'Field'|sql/item_cmpfunc.cc|Item_equal::val_bool|JOIN::exec_inner|JOIN::exec|subselect_single_select_engine::exec ## MDEV-29733
-ASAN|unknown-crash|asan_interceptors_memintrinsics.cpp|__asan_memcpy|memcpy|_my_b_write|Log_event_writer::write_internal ## MDEV-30409
-ASAN|heap-use-after-free|asan_interceptors_memintrinsics.cpp|__asan_memcpy|Field::set_default|Field::save_in_field_default_value|Item_param::save_in_field ## MDEV-31849
-ASAN|heap-use-after-free|asan_interceptors_memintrinsics.cpp|__asan_memcpy|memcpy|Field::set_default|Field::save_in_field_default_value ## MDEV-31849
-ASAN|heap-use-after-free|sql/sql_list.h|base_list_iterator::next_fast|List_iterator_fast<Item>::operator++|Item_cond::print|st_select_lex::print ## MDEV-31850
+UBSAN|member access within null pointer of type 'Field'|sql/item_cmpfunc.cc|Item_equal::val_bool|JOIN::exec_inner|JOIN::exec|subselect_single_select_engine::exec              ## MDEV-29733
+ASAN|unknown-crash|asan_interceptors_memintrinsics.cpp|__asan_memcpy|memcpy|_my_b_write|Log_event_writer::write_internal                                                       ## MDEV-30409
+ASAN|heap-use-after-free|asan_interceptors_memintrinsics.cpp|__asan_memcpy|Field::set_default|Field::save_in_field_default_value|Item_param::save_in_field                     ## MDEV-31849
+ASAN|heap-use-after-free|asan_interceptors_memintrinsics.cpp|__asan_memcpy|memcpy|Field::set_default|Field::save_in_field_default_value                                        ## MDEV-31849
+ASAN|heap-use-after-free|sql/sql_list.h|base_list_iterator::next_fast|List_iterator_fast<Item>::operator++|Item_cond::print|st_select_lex::print                               ## MDEV-31850
 UBSAN|member access within null pointer of type 'Field'|storage/spider/ha_spider.cc|ha_spider::field_exchange|ha_spider::set_searched_bitmap|ha_spider::set_select_column_mode|ha_spider::rnd_init ## MDEV-34639
-ASAN|heap-use-after-free|storage/spider/spd_conn.cc|spider_tree_first|spider_rollback|ha_rollback_trans|trans_rollback_stmt ## MDEV-34997
-ASAN|use-after-poison|sql/table.cc|TR_table::store|TR_table::update|ha_commit_trans|trans_commit_stmt ## MDEV-35842
-ASAN|use-after-poison|sql/table.h|TR_table::operator[]|TR_table::query|Item_func_trt_id::get_by_commit_ts|Item_func_trt_id::val_int ## MDEV-36119
+ASAN|heap-use-after-free|storage/spider/spd_conn.cc|spider_tree_first|spider_rollback|ha_rollback_trans|trans_rollback_stmt                                                    ## MDEV-34997
+ASAN|use-after-poison|sql/table.cc|TR_table::store|TR_table::update|ha_commit_trans|trans_commit_stmt                                                                          ## MDEV-35842
+ASAN|use-after-poison|sql/table.h|TR_table::operator[]|TR_table::query|Item_func_trt_id::get_by_commit_ts|Item_func_trt_id::val_int                                            ## MDEV-36119
 UBSAN|null pointer passed as argument 1, which is declared to never be null|include/page0page.inl|page_rec_is_infimum|dberr_t|ha_innobase::index_read|handler::ha_index_read_map ## MDEV-36773
-ASAN|heap-use-after-free|sql/sql_rename.cc|do_rename|rename_tables|mysql_rename_tables|mysql_execute_command ## MDEV-37265
+ASAN|heap-use-after-free|sql/sql_rename.cc|do_rename|rename_tables|mysql_rename_tables|mysql_execute_command                                                                   ## MDEV-37265
 UBSAN|member access within null pointer of type 'buf_block_t'|storage/innobase/dict/dict0boot.cc|dict_hdr_get|dict_hdr_get_new_id|dict_build_table_def_step|dict_create_table_step ## MDEV-38285
 UBSAN|member access within null pointer of type 'CHARSET_INFO' (aka 'const struct charset_info_st')|sql/sql_class.h|is_supported_parser_charset|check_cs_client|sys_var::check|set_var::check ## MDEV-38466
 UBSAN|member access within null pointer of type 'Explain_select'|sql/sql_select.cc|JOIN::exec|subselect_single_select_engine::exec|Item_subselect::exec|Item_singlerow_subselect::get_date ## MDEV-38482
 UBSAN|member access within null pointer of type 'TABLE'|storage/myisammrg/ha_myisammrg.cc|ha_myisammrg::set_lock_type|TABLE_LIST::set_lock_type|Multiupdate_prelocking_strategy::handle_end|open_tables ## MDEV-38816
 UBSAN|member call on null pointer of type 'TABLE_SHARE'|sql/temporary_tables.cc|THD::free_tmp_table_share|THD::drop_temporary_table|mysql_alter_table|Sql_cmd_alter_table::execute ## MDEV-39454
-UBSAN|member access within null pointer of type 'TABLE'|sql/sql_show.cc|process_i_s_table_temporary_tables|get_all_tables|get_schema_tables_result|JOIN::exec_inner ## MDEV-39609
-ASAN|heap-use-after-free|sql/handler.h|ha_storage_engine_is_enabled|get_new_handler|mysql_rename_table|mysql_alter_table ## MDEV-39747
-ASAN|use-after-poison|storage/innobase/handler/ha_innodb.cc|build_template_field|ha_innobase::build_template|ha_innobase::write_row|handler::ha_write_row ## MDEV-39801
+UBSAN|member access within null pointer of type 'TABLE'|sql/sql_show.cc|process_i_s_table_temporary_tables|get_all_tables|get_schema_tables_result|JOIN::exec_inner            ## MDEV-39609
+ASAN|heap-use-after-free|sql/handler.h|ha_storage_engine_is_enabled|get_new_handler|mysql_rename_table|mysql_alter_table                                                       ## MDEV-39747
+ASAN|use-after-poison|storage/innobase/handler/ha_innodb.cc|build_template_field|ha_innobase::build_template|ha_innobase::write_row|handler::ha_write_row                      ## MDEV-39801
 UBSAN|member call on null pointer of type 'dict_table_t'|storage/innobase/handler/ha_innodb.cc|innobase_copy_frm_flags_from_table|ha_innobase::commit_inplace_alter_table|mysql_inplace_alter_table|mysql_alter_table ## MDEV-40274
-ASAN|use-after-poison|storage/connect/ha_connect.cc|GetStringTableOption|ha_connect::GetStringOption|RELDEF::GetStringCatInfo|TABDEF::Define ## MDEV-40371
+ASAN|use-after-poison|storage/connect/ha_connect.cc|GetStringTableOption|ha_connect::GetStringOption|RELDEF::GetStringCatInfo|TABDEF::Define                                   ## MDEV-40371
 UBSAN|null pointer passed as argument 1, which is declared to never be null|include/page0page.inl|page_rec_is_infimum|dberr_t|ha_innobase::index_read|handler::ha_index_read_map ## MDEV-41023
-ASAN|use-after-poison|mysys/my_malloc.c|my_free|ignore_db_dirs_append|myrocks::rocksdb_init_func|ha_initialize_handlerton ## MDEV-41076
+ASAN|use-after-poison|mysys/my_malloc.c|my_free|ignore_db_dirs_append|myrocks::rocksdb_init_func|ha_initialize_handlerton                                                      ## MDEV-41076
 UBSAN|null pointer passed as argument 1, which is declared to never be null|mysys/mf_iocache2.c|my_b_vprintf|my_b_printf|MYSQL_QUERY_LOG::write|Log_to_file_event_handler::log_slow ## MDEV-41338
 UBSAN|member access within null pointer of type 'Item_trigger_field'|sql/sql_trigger.cc|bool|Table_triggers_list::mark_fields_used|TABLE::mark_columns_needed_for_delete|Sql_cmd_delete::delete_from_single_table ## MDEV-41439
 UBSAN|member access within null pointer of type 'TABLE'|sql/sql_type_vector.cc|Field_vector::store|Column_stat::get_stat_values|read_statistics_for_table|read_statistics_for_tables ## MDEV-41717
-UBSAN|member access within null pointer of type 'LEX'|sql/sql_class.h|THD::in_stored_procedure|THD::reset_slow_query_state|sp_instr_stmt::execute|sp_head::execute ## MDEV-41874
-UBSAN|applying non-zero offset X to null pointer|strings/strings_def.h|MY_HASH_ADD_STR|my_hash_sort_bin|my_ci_hash_sort|hp_hashnr ## MDEV-42027
+UBSAN|member access within null pointer of type 'LEX'|sql/sql_class.h|THD::in_stored_procedure|THD::reset_slow_query_state|sp_instr_stmt::execute|sp_head::execute             ## MDEV-41874
+UBSAN|applying non-zero offset X to null pointer|strings/strings_def.h|MY_HASH_ADD_STR|my_hash_sort_bin|my_ci_hash_sort|hp_hashnr                                              ## MDEV-42027
 UBSAN|load of null pointer of type 'dict_index_t *'|storage/innobase/row/row0merge.cc|row_merge_read_clustered_index|row_merge_build_indexes|ha_innobase::inplace_alter_table|handler::ha_inplace_alter_table ## MDEV-42314
-UBSAN|member call on null pointer of type 'THD'|sql/item.cc|Item::save_in_field|fill_record|fill_record_n_invoke_before_triggers|select_create::store_values ## MENT-3190/MDEV-42491
-UBSAN|member call on null pointer of type 'Item'|sql/sql_select.cc|create_ref_for_key|test_if_skip_sort_order|JOIN::optimize_stage2|JOIN::optimize_inner ## MDEV-43114
-ASAN|SEGV|sql/opt_subselect.cc|select_value_catcher::setup|execute_degenerate_jtbm_semi_join|setup_jtbm_semi_joins|JOIN::optimize_inner ## MDEV-22700
-ASAN|SEGV|sql/sql_bitmap.h|Bitmap<64u>::set_bit|sort_and_filter_keyuse|make_join_statistics|JOIN::optimize_inner ## MDEV-24513
-ASAN|SEGV|include/srw_lock.h|srw_lock_impl<true>::wr_lock|buf_block_t*|trx_undo_report_row_operation|btr_cur_ins_lock_and_undo ## MDEV-24812
-ASAN|SEGV|sql/table.cc|calculate_key_len|handler::index_read_map|handler::index_read_idx_map|handler::ha_index_read_idx_map ## MDEV-25160
-ASAN|SEGV|sql/json_table.cc|Table_function_json_table::print|TABLE_LIST::print|print_table_array|print_join ## MDEV-25784
-ASAN|SEGV|include/my_bitmap.h|bitmap_clear_bit|temp_pool_clear_bit|free_tmp_table|close_thread_tables ## MDEV-26334
-ASAN|SEGV|sql/sql_statistics.cc|Stat_table::common_init_stat_table|Stat_table::Stat_table|Column_stat::Column_stat|rename_columns_in_stat_table ## MDEV-28780
-ASAN|SEGV|<unknown_module>|ha_connect::CloseTable|ha_connect::external_lock|handler::ha_external_lock ## MDEV-29079
-ASAN|SEGV|sql/item_cmpfunc.cc|Item_equal::val_bool|JOIN::exec_inner|JOIN::exec|subselect_single_select_engine::exec ## MDEV-29733
-ASAN|SEGV|sql/item.h|Item::fix_fields_if_needed_for_scalar|fix_fields_for_tvc|table_value_constr::prepare|st_select_lex_unit::prepare ## MDEV-31178
-ASAN|SEGV|storage/innobase/trx/trx0rec.cc|trx_undo_report_row_operation|row_ins_clust_index_entry_low|row_ins_clust_index_entry|row_ins_index_entry ## MDEV-31667
+UBSAN|member call on null pointer of type 'THD'|sql/item.cc|Item::save_in_field|fill_record|fill_record_n_invoke_before_triggers|select_create::store_values                   ## MENT-3190/MDEV-42491
+UBSAN|member call on null pointer of type 'Item'|sql/sql_select.cc|create_ref_for_key|test_if_skip_sort_order|JOIN::optimize_stage2|JOIN::optimize_inner                       ## MDEV-43114
+ASAN|SEGV|sql/opt_subselect.cc|select_value_catcher::setup|execute_degenerate_jtbm_semi_join|setup_jtbm_semi_joins|JOIN::optimize_inner                                        ## MDEV-22700
+ASAN|SEGV|sql/sql_bitmap.h|Bitmap<64u>::set_bit|sort_and_filter_keyuse|make_join_statistics|JOIN::optimize_inner                                                               ## MDEV-24513
+ASAN|SEGV|include/srw_lock.h|srw_lock_impl<true>::wr_lock|buf_block_t*|trx_undo_report_row_operation|btr_cur_ins_lock_and_undo                                                 ## MDEV-24812
+ASAN|SEGV|sql/table.cc|calculate_key_len|handler::index_read_map|handler::index_read_idx_map|handler::ha_index_read_idx_map                                                    ## MDEV-25160
+ASAN|SEGV|sql/json_table.cc|Table_function_json_table::print|TABLE_LIST::print|print_table_array|print_join                                                                    ## MDEV-25784
+ASAN|SEGV|include/my_bitmap.h|bitmap_clear_bit|temp_pool_clear_bit|free_tmp_table|close_thread_tables                                                                          ## MDEV-26334
+ASAN|SEGV|sql/sql_statistics.cc|Stat_table::common_init_stat_table|Stat_table::Stat_table|Column_stat::Column_stat|rename_columns_in_stat_table                                ## MDEV-28780
+ASAN|SEGV|<unknown_module>|ha_connect::CloseTable|ha_connect::external_lock|handler::ha_external_lock                                                                          ## MDEV-29079
+ASAN|SEGV|sql/item_cmpfunc.cc|Item_equal::val_bool|JOIN::exec_inner|JOIN::exec|subselect_single_select_engine::exec                                                            ## MDEV-29733
+ASAN|SEGV|sql/item.h|Item::fix_fields_if_needed_for_scalar|fix_fields_for_tvc|table_value_constr::prepare|st_select_lex_unit::prepare                                          ## MDEV-31178
+ASAN|SEGV|storage/innobase/trx/trx0rec.cc|trx_undo_report_row_operation|row_ins_clust_index_entry_low|row_ins_clust_index_entry|row_ins_index_entry                            ## MDEV-31667
 ASAN|SEGV|sql/sql_prepare.cc|Reprepare_observer::report_error|Prepared_statement::check_charset_collation_map_version|Prepared_statement::execute|Prepared_statement::execute_loop ## MDEV-31844
-ASAN|SEGV|sql/sql_string.h|Binary_string::free_buffer|Binary_string::free|Binary_string::~Binary_string|String::~String ## MDEV-31860
-ASAN|SEGV|storage/connect/xindex.cpp|XINDEX::FastFind|XINDEX::Range|CntIndexRange|ha_connect::records_in_range ## MDEV-31911
-ASAN|SEGV|storage/connect/array.cpp|ARRAY::AddValue|MakeValueArray|MakeFilter|ha_connect::CondFilter ## MDEV-33077
-ASAN|SEGV|sql/filesort.cc|sortlength|filesort|Sql_cmd_delete::delete_from_single_table|Sql_cmd_delete::execute_inner ## MDEV-33121
-ASAN|SEGV|sql/sql_base.cc|wait_while_table_is_used|fast_alter_partition_table|mysql_alter_table|Sql_cmd_alter_table::execute ## MDEV-33131
-ASAN|SEGV|sql/filesort.cc|sortlength|filesort|Sql_cmd_update::update_single_table|Sql_cmd_update::execute_inner ## MDEV-33177
-ASAN|SEGV|storage/spider/spd_db_conn.cc|spider_db_get_row_from_tmp_tbl|spider_db_fetch_minimum_columns|spider_db_fetch|ha_spider::rnd_next_internal ## MDEV-33197
-ASAN|SEGV|storage/innobase/handler/ha_innodb.cc|innobase_fts_retrieve_ranking|Item_func_match::val_real|Type_handler_real_result::Item_val_bool|evaluate_join_record ## MDEV-33221
-ASAN|SEGV|include/srw_lock.h|srw_lock_impl<true>::wr_lock|buf_block_t*|trx_undo_report_row_operation|btr_cur_ins_lock_and_undo ## MDEV-33597
-ASAN|SEGV|storage/connect/ha_connect.cc|GetDefaultPrec|Serialize|MakeResult|json_array_add ## MDEV-34400
-ASAN|SEGV|storage/spider/ha_spider.cc|ha_spider::field_exchange|ha_spider::set_searched_bitmap|ha_spider::set_select_column_mode|ha_spider::rnd_init ## MDEV-34639
+ASAN|SEGV|sql/sql_string.h|Binary_string::free_buffer|Binary_string::free|Binary_string::~Binary_string|String::~String                                                        ## MDEV-31860
+ASAN|SEGV|storage/connect/xindex.cpp|XINDEX::FastFind|XINDEX::Range|CntIndexRange|ha_connect::records_in_range                                                                 ## MDEV-31911
+ASAN|SEGV|storage/connect/array.cpp|ARRAY::AddValue|MakeValueArray|MakeFilter|ha_connect::CondFilter                                                                           ## MDEV-33077
+ASAN|SEGV|sql/filesort.cc|sortlength|filesort|Sql_cmd_delete::delete_from_single_table|Sql_cmd_delete::execute_inner                                                           ## MDEV-33121
+ASAN|SEGV|sql/sql_base.cc|wait_while_table_is_used|fast_alter_partition_table|mysql_alter_table|Sql_cmd_alter_table::execute                                                   ## MDEV-33131
+ASAN|SEGV|sql/filesort.cc|sortlength|filesort|Sql_cmd_update::update_single_table|Sql_cmd_update::execute_inner                                                                ## MDEV-33177
+ASAN|SEGV|storage/spider/spd_db_conn.cc|spider_db_get_row_from_tmp_tbl|spider_db_fetch_minimum_columns|spider_db_fetch|ha_spider::rnd_next_internal                            ## MDEV-33197
+ASAN|SEGV|storage/innobase/handler/ha_innodb.cc|innobase_fts_retrieve_ranking|Item_func_match::val_real|Type_handler_real_result::Item_val_bool|evaluate_join_record           ## MDEV-33221
+ASAN|SEGV|include/srw_lock.h|srw_lock_impl<true>::wr_lock|buf_block_t*|trx_undo_report_row_operation|btr_cur_ins_lock_and_undo                                                 ## MDEV-33597
+ASAN|SEGV|storage/connect/ha_connect.cc|GetDefaultPrec|Serialize|MakeResult|json_array_add                                                                                     ## MDEV-34400
+ASAN|SEGV|storage/spider/ha_spider.cc|ha_spider::field_exchange|ha_spider::set_searched_bitmap|ha_spider::set_select_column_mode|ha_spider::rnd_init                           ## MDEV-34639
 ASAN|SEGV|strings/decimal.c|internal_str2dec|str2my_decimal|Value_source::Converter_str2my_decimal::Converter_str2my_decimal|Value_source::Converter_str2my_decimal_with_warn::Converter_str2my_decimal_with_warn ## MDEV-36354
-ASAN|SEGV|strings/dtoa.c|my_strtod_int|my_strtod|charset_info_st::strntod|Value_source::Converter_strntod::Converter_strntod ## MDEV-36355
-ASAN|SEGV|sql/sql_analyze_stmt.h|Time_and_counter_tracker::incr_loops|JOIN::exec|subselect_single_select_engine::exec|Item_subselect::exec ## MDEV-36750
-ASAN|SEGV|include/rem0rec.inl|rec_get_bit_field_1|rec_get_info_bits|dberr_t|ha_innobase::index_read ## MDEV-36773
-ASAN|SEGV|sql/sql_class.cc|thd_get_ha_data|spider_get_trx|spider_ping_table_init_body|udf_handler::fix_fields ## MDEV-36865
+ASAN|SEGV|strings/dtoa.c|my_strtod_int|my_strtod|charset_info_st::strntod|Value_source::Converter_strntod::Converter_strntod                                                   ## MDEV-36355
+ASAN|SEGV|sql/sql_analyze_stmt.h|Time_and_counter_tracker::incr_loops|JOIN::exec|subselect_single_select_engine::exec|Item_subselect::exec                                     ## MDEV-36750
+ASAN|SEGV|include/rem0rec.inl|rec_get_bit_field_1|rec_get_info_bits|dberr_t|ha_innobase::index_read                                                                            ## MDEV-36773
+ASAN|SEGV|sql/sql_class.cc|thd_get_ha_data|spider_get_trx|spider_ping_table_init_body|udf_handler::fix_fields                                                                  ## MDEV-36865
 ASAN|SEGV|sql/sql_class.h|THD::query_start|Item_func_current_timestamp::val_native|Type_handler_timestamp_common::Item_val_native_with_conversion|Timestamp_or_zero_datetime_native_null::Timestamp_or_zero_datetime_native_null ## MDEV-37171
-ASAN|SEGV|sql/field.h|Field::is_null|Item_field::val_real|Item_sum_sum::add_helper|Item_sum_sum::add ## MDEV-37565
-ASAN|SEGV|include/srw_lock.h|srw_lock_impl<true>::wr_lock|buf_block_t*|trx_undo_report_row_operation|btr_cur_del_mark_set_clust_rec ## MDEV-37954
-ASAN|SEGV|include/srw_lock.h|srw_lock_impl<true>::wr_lock|buf_block_t*|trx_undo_report_row_operation|btr_cur_ins_lock_and_undo ## MDEV-38034
-ASAN|SEGV|storage/connect/value.cpp|DTVAL::FormatValue|ha_connect::MakeRecord|ha_connect::ReadIndexed|handler::ha_index_first ## MDEV-38065
-ASAN|SEGV|storage/connect/ha_connect.cc|ha_connect::ScanRecord|ha_connect::write_row|handler::ha_write_row|ha_partition::write_row ## MDEV-38066
-ASAN|SEGV|storage/connect/connect.cc|CntCloseTable|ha_connect::CloseTable|ha_connect::external_lock|handler::ha_external_lock ## MDEV-38088
-ASAN|SEGV|storage/connect/ha_connect.cc|ha_connect::create|handler::ha_create|ha_partition::create|handler::ha_create ## MDEV-38089
-ASAN|SEGV|sanitizer_common_interceptors.inc|strcasecmp|ha_connect::GetTDB|ha_connect::OpenTable|ha_connect::rnd_init ## MDEV-38256
-ASAN|SEGV|include/c++/current_version/bits/atomic_base.h|std::__atomic_base<unsigned|Atomic_relaxed<unsigned|buf_page_t::state|buf_page_t::in_file ## MDEV-38285
-ASAN|SEGV|sql/sql_class.h|is_supported_parser_charset|check_cs_client|sys_var::check|set_var::check ## MDEV-38466
-ASAN|SEGV|sql/sql_analyze_stmt.h|Time_and_counter_tracker::incr_loops|JOIN::exec|subselect_single_select_engine::exec|Item_subselect::exec ## MDEV-38482
-ASAN|SEGV|string/../sysdeps/x86_64/multiarch/strlen-evex-base.S|__strlen_evex|strlen|set_to_string|sys_var::value_ptr ## MDEV-38504
-ASAN|SEGV|storage/myisammrg/ha_myisammrg.cc|ha_myisammrg::set_lock_type|TABLE_LIST::set_lock_type|Multiupdate_prelocking_strategy::handle_end|open_tables ## MDEV-38816
+ASAN|SEGV|sql/field.h|Field::is_null|Item_field::val_real|Item_sum_sum::add_helper|Item_sum_sum::add                                                                           ## MDEV-37565
+ASAN|SEGV|include/srw_lock.h|srw_lock_impl<true>::wr_lock|buf_block_t*|trx_undo_report_row_operation|btr_cur_del_mark_set_clust_rec                                            ## MDEV-37954
+ASAN|SEGV|include/srw_lock.h|srw_lock_impl<true>::wr_lock|buf_block_t*|trx_undo_report_row_operation|btr_cur_ins_lock_and_undo                                                 ## MDEV-38034
+ASAN|SEGV|storage/connect/value.cpp|DTVAL::FormatValue|ha_connect::MakeRecord|ha_connect::ReadIndexed|handler::ha_index_first                                                  ## MDEV-38065
+ASAN|SEGV|storage/connect/ha_connect.cc|ha_connect::ScanRecord|ha_connect::write_row|handler::ha_write_row|ha_partition::write_row                                             ## MDEV-38066
+ASAN|SEGV|storage/connect/connect.cc|CntCloseTable|ha_connect::CloseTable|ha_connect::external_lock|handler::ha_external_lock                                                  ## MDEV-38088
+ASAN|SEGV|storage/connect/ha_connect.cc|ha_connect::create|handler::ha_create|ha_partition::create|handler::ha_create                                                          ## MDEV-38089
+ASAN|SEGV|sanitizer_common_interceptors.inc|strcasecmp|ha_connect::GetTDB|ha_connect::OpenTable|ha_connect::rnd_init                                                           ## MDEV-38256
+ASAN|SEGV|include/c++/current_version/bits/atomic_base.h|std::__atomic_base<unsigned|Atomic_relaxed<unsigned|buf_page_t::state|buf_page_t::in_file                             ## MDEV-38285
+ASAN|SEGV|sql/sql_class.h|is_supported_parser_charset|check_cs_client|sys_var::check|set_var::check                                                                            ## MDEV-38466
+ASAN|SEGV|sql/sql_analyze_stmt.h|Time_and_counter_tracker::incr_loops|JOIN::exec|subselect_single_select_engine::exec|Item_subselect::exec                                     ## MDEV-38482
+ASAN|SEGV|string/../sysdeps/x86_64/multiarch/strlen-evex-base.S|__strlen_evex|strlen|set_to_string|sys_var::value_ptr                                                          ## MDEV-38504
+ASAN|SEGV|storage/myisammrg/ha_myisammrg.cc|ha_myisammrg::set_lock_type|TABLE_LIST::set_lock_type|Multiupdate_prelocking_strategy::handle_end|open_tables                      ## MDEV-38816
 ASAN|SEGV|storage/innobase/handler/handler0alter.cc|alter_options_need_rebuild|ha_innobase::check_if_supported_inplace_alter|ha_mroonga::wrapper_check_if_supported_inplace_alter|ha_mroonga::check_if_supported_inplace_alter ## MDEV-38867
-ASAN|SEGV|storage/connect/tabxml.cpp|TDBXML::DeleteDB|CntDeleteRow|ha_connect::delete_all_rows|handler::ha_delete_all_rows ## MDEV-38886
-ASAN|SEGV|sql/table.h|TABLE_SHARE::db_type|THD::free_tmp_table_share|THD::drop_temporary_table|mysql_alter_table ## MDEV-39454
-ASAN|SEGV|sql/item_func.h|Item_func::Item_func|Item_real_func::Item_real_func|Item_xpath_cast_number::Item_xpath_cast_number|create_func_number ## MDEV-39593
-ASAN|SEGV|sql/sql_show.cc|process_i_s_table_temporary_tables|get_all_tables|get_schema_tables_result|JOIN::exec_inner ## MDEV-39609
-ASAN|SEGV|sql/opt_range.h|SEL_ARG::index_order_prev|sel_arg_range_seq_next|Range_print_enumerator_impl::next|trace_ranges ## MDEV-40037
+ASAN|SEGV|storage/connect/tabxml.cpp|TDBXML::DeleteDB|CntDeleteRow|ha_connect::delete_all_rows|handler::ha_delete_all_rows                                                     ## MDEV-38886
+ASAN|SEGV|sql/table.h|TABLE_SHARE::db_type|THD::free_tmp_table_share|THD::drop_temporary_table|mysql_alter_table                                                               ## MDEV-39454
+ASAN|SEGV|sql/item_func.h|Item_func::Item_func|Item_real_func::Item_real_func|Item_xpath_cast_number::Item_xpath_cast_number|create_func_number                                ## MDEV-39593
+ASAN|SEGV|sql/sql_show.cc|process_i_s_table_temporary_tables|get_all_tables|get_schema_tables_result|JOIN::exec_inner                                                          ## MDEV-39609
+ASAN|SEGV|sql/opt_range.h|SEL_ARG::index_order_prev|sel_arg_range_seq_next|Range_print_enumerator_impl::next|trace_ranges                                                      ## MDEV-40037
 ASAN|SEGV|include/c++/current_version/bits/atomic_base.h|std::__atomic_base<unsigned|Atomic_relaxed<unsigned|dict_table_t::stat_initialized|innobase_copy_frm_flags_from_table ## MDEV-40274
-ASAN|SEGV|string/../sysdeps/x86_64/multiarch/memset-vec-unaligned-erms.S|__memset_evex_unaligned_erms|__asan_memset|memset|row_mysql_store_blob_ref ## MDEV-40774
-ASAN|SEGV|storage/connect/ha_connect.cc|ha_connect::rnd_pos|handler::ha_rnd_pos|rr_from_pointers|Sql_cmd_delete::delete_from_single_table ## MDEV-40842
-ASAN|SEGV|storage/connect/ha_connect.cc|ha_connect::create|handler::ha_create|ha_mroonga::wrapper_create|ha_mroonga::create ## MDEV-40869
-ASAN|SEGV|include/rem0rec.inl|rec_get_bit_field_1|rec_get_info_bits|dberr_t|ha_innobase::index_read ## MDEV-41023
-ASAN|SEGV|sql/table.cc|closefrm|intern_close_table|tc_purge|purge_tables ## MDEV-41053
-ASAN|SEGV|sql/item.cc|Item::dbug_check_shallow_copy_type|Query_arena::free_items|closefrm|intern_close_table ## MDEV-41065
-ASAN|SEGV|sql/item.h|Item::delete_self|Query_arena::free_items|closefrm|intern_close_table ## MDEV-41065
-ASAN|SEGV|sql/sql_acl.cc|can_grant_role_callback|traverse_role_graph_impl|traverse_role_graph_down|can_grant_role ## MDEV-41122
-ASAN|SEGV|sql/sql_acl.cc|show_role_grants|mysql_show_grants|mysql_execute_command|mysql_parse ## MDEV-41123
-ASAN|SEGV|string/../sysdeps/x86_64/multiarch/strlen-evex-base.S|__strlen_evex|strlen|my_b_vprintf|my_b_printf ## MDEV-41338
-ASAN|SEGV|storage/connect/bson.h|BJSON::GetArray|BJSON::SetArrayValue|BTUTIL::MakeTopTree|TDBBSON::MakeNewDoc ## MDEV-41339
-ASAN|SEGV|storage/maria/ma_key_recover.c|_ma_unpin_all_pages|_ma_search|maria_rkey|ha_maria::get_auto_increment ## MDEV-41396
-ASAN|SEGV|sql/sql_trigger.cc|bool|Table_triggers_list::mark_fields_used|TABLE::mark_columns_needed_for_delete|Sql_cmd_delete::delete_from_single_table ## MDEV-41439
-ASAN|SEGV|sql/sql_type_vector.cc|Field_vector::store|Column_stat::get_stat_values|read_statistics_for_table|read_statistics_for_tables ## MDEV-41717
-ASAN|SEGV|sql/sql_class.h|THD::in_stored_procedure|THD::reset_slow_query_state|sp_instr_stmt::execute|sp_head::execute ## MDEV-41874
-ASAN|SEGV|sql/sql_table.cc|create_table_impl|mysql_create_table_no_lock|mysql_create_table|Sql_cmd_create_table_like::execute ## MDEV-41875
-ASAN|SEGV|sql/opt_table_elimination.cc|Dep_analysis_context::dbug_print_deps|check_func_dependency|eliminate_tables_for_list|eliminate_tables_for_list ## MDEV-41997
-ASAN|SEGV|strings/strings_def.h|MY_HASH_ADD_STR|my_hash_sort_bin|my_ci_hash_sort|hp_hashnr ## MDEV-42027
-ASAN|SEGV|storage/innobase/row/row0merge.cc|row_merge_read_clustered_index|row_merge_build_indexes|ha_innobase::inplace_alter_table|handler::ha_inplace_alter_table ## MDEV-42314
-ASAN|SEGV|sql/ha_partition.cc|ha_partition::swap_blobs|ha_partition::handle_ordered_index_scan|handler::ha_index_read_map|QUICK_RANGE_SELECT_GEOM::get_next ## MDEV-42545
-ASAN|SEGV|sql/sql_select.cc|create_ref_for_key|test_if_skip_sort_order|JOIN::optimize_stage2|JOIN::optimize_inner ## MDEV-43114
-ASAN|SEGV|sql/sql_partition.cc|release_part_info_log_entries|release_log_entries|handle_alter_part_error|fast_alter_partition_table ## MDEV-43243
-ASAN|SEGV|sql/sql_class.h|THD::is_error|Item::save_in_field|fill_record|fill_record_n_invoke_before_triggers ## MENT-3190/MDEV-42491
+ASAN|SEGV|string/../sysdeps/x86_64/multiarch/memset-vec-unaligned-erms.S|__memset_evex_unaligned_erms|__asan_memset|memset|row_mysql_store_blob_ref                            ## MDEV-40774
+ASAN|SEGV|storage/connect/ha_connect.cc|ha_connect::rnd_pos|handler::ha_rnd_pos|rr_from_pointers|Sql_cmd_delete::delete_from_single_table                                      ## MDEV-40842
+ASAN|SEGV|storage/connect/ha_connect.cc|ha_connect::create|handler::ha_create|ha_mroonga::wrapper_create|ha_mroonga::create                                                    ## MDEV-40869
+ASAN|SEGV|include/rem0rec.inl|rec_get_bit_field_1|rec_get_info_bits|dberr_t|ha_innobase::index_read                                                                            ## MDEV-41023
+ASAN|SEGV|sql/table.cc|closefrm|intern_close_table|tc_purge|purge_tables                                                                                                       ## MDEV-41053
+ASAN|SEGV|sql/item.cc|Item::dbug_check_shallow_copy_type|Query_arena::free_items|closefrm|intern_close_table                                                                   ## MDEV-41065
+ASAN|SEGV|sql/item.h|Item::delete_self|Query_arena::free_items|closefrm|intern_close_table                                                                                     ## MDEV-41065
+ASAN|SEGV|sql/sql_acl.cc|can_grant_role_callback|traverse_role_graph_impl|traverse_role_graph_down|can_grant_role                                                              ## MDEV-41122
+ASAN|SEGV|sql/sql_acl.cc|show_role_grants|mysql_show_grants|mysql_execute_command|mysql_parse                                                                                  ## MDEV-41123
+ASAN|SEGV|string/../sysdeps/x86_64/multiarch/strlen-evex-base.S|__strlen_evex|strlen|my_b_vprintf|my_b_printf                                                                  ## MDEV-41338
+ASAN|SEGV|storage/connect/bson.h|BJSON::GetArray|BJSON::SetArrayValue|BTUTIL::MakeTopTree|TDBBSON::MakeNewDoc                                                                  ## MDEV-41339
+ASAN|SEGV|storage/maria/ma_key_recover.c|_ma_unpin_all_pages|_ma_search|maria_rkey|ha_maria::get_auto_increment                                                                ## MDEV-41396
+ASAN|SEGV|sql/sql_trigger.cc|bool|Table_triggers_list::mark_fields_used|TABLE::mark_columns_needed_for_delete|Sql_cmd_delete::delete_from_single_table                         ## MDEV-41439
+ASAN|SEGV|sql/sql_type_vector.cc|Field_vector::store|Column_stat::get_stat_values|read_statistics_for_table|read_statistics_for_tables                                         ## MDEV-41717
+ASAN|SEGV|sql/sql_class.h|THD::in_stored_procedure|THD::reset_slow_query_state|sp_instr_stmt::execute|sp_head::execute                                                         ## MDEV-41874
+ASAN|SEGV|sql/sql_table.cc|create_table_impl|mysql_create_table_no_lock|mysql_create_table|Sql_cmd_create_table_like::execute                                                  ## MDEV-41875
+ASAN|SEGV|sql/opt_table_elimination.cc|Dep_analysis_context::dbug_print_deps|check_func_dependency|eliminate_tables_for_list|eliminate_tables_for_list                         ## MDEV-41997
+ASAN|SEGV|strings/strings_def.h|MY_HASH_ADD_STR|my_hash_sort_bin|my_ci_hash_sort|hp_hashnr                                                                                     ## MDEV-42027
+ASAN|SEGV|storage/innobase/row/row0merge.cc|row_merge_read_clustered_index|row_merge_build_indexes|ha_innobase::inplace_alter_table|handler::ha_inplace_alter_table            ## MDEV-42314
+ASAN|SEGV|sql/ha_partition.cc|ha_partition::swap_blobs|ha_partition::handle_ordered_index_scan|handler::ha_index_read_map|QUICK_RANGE_SELECT_GEOM::get_next                    ## MDEV-42545
+ASAN|SEGV|sql/sql_select.cc|create_ref_for_key|test_if_skip_sort_order|JOIN::optimize_stage2|JOIN::optimize_inner                                                              ## MDEV-43114
+ASAN|SEGV|sql/sql_partition.cc|release_part_info_log_entries|release_log_entries|handle_alter_part_error|fast_alter_partition_table                                            ## MDEV-43243
+ASAN|SEGV|sql/sql_class.h|THD::is_error|Item::save_in_field|fill_record|fill_record_n_invoke_before_triggers                                                                   ## MENT-3190/MDEV-42491
 ASAN|use-after-poison|sql/sql_string.h|Binary_string::c_ptr|Item_func_trunc::get_date|Type_handler::Item_send_datetime|Protocol::send_result_set_row                           ## MDEV-43259
+ASAN|heap-use-after-free|extra/wolfssl/wolfssl/wolfcrypt/src/ed25519.c|wc_ed25519_import_public_ex|wolfSSL_ED25519_verify|verify_ed25519|auth                                  ## MDEV-43535
 UBSAN|division by zero|storage/innobase/handler/innodb_binlog.cc|gtid_search::find_gtid_pos|ha_innodb_binlog_reader::init_gtid_pos|gtid_find_engine_pos|init_binlog_sender     ## MDEV-43136
 ASAN|heap-use-after-free|strings/strings_def.h|MY_HASH_ADD_STR|my_hash_sort_bin|_ma_unique_hash|maria_write ## MDEV-43131
 ASAN|heap-use-after-free|strings/ctype-uca-scanner_next.inl|my_uca_scanner_next_utf8mb4|my_uca_hash_sort_utf8mb4|my_ci_hash_sort|_ma_unique_hash ## MDEV-43131
+UBSAN|member access within null pointer of type 'JOIN_TAB' (aka 'struct st_join_table')|sql/sql_select.cc|check_interleaving_with_nj|greedy_search|choose_plan|make_join_statistics ## MDEV-43730
 LSAN|memory leak|asan_malloc_linux.cpp|malloc|my_malloc|Partial_rows_log_event::do_apply_event|Log_event::apply_event                                                          ## MDEV-43090
 UBSAN|member call on null pointer of type 'THD'|sql/table.cc|TABLE::verify_constraints|copy_data_between_tables|mysql_alter_table|Sql_cmd_alter_table::execute                 ## MDEV-42884
 UBSAN|member access within null pointer of type 'THD'|sql/sql_class.h|handler::increment_statistics|handler::ha_write_row|copy_data_between_tables|mysql_alter_table           ## MDEV-42884

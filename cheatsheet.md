@@ -245,7 +245,7 @@ Output chain per generation: `<input>_out`, `_out_out`, `_out_out_out`. Aim for 
 | `as` / `asm` / `asn` | UniqueIDs per version after `b`: all / merged / new |
 | `tcp <file>` | Tidy up a testcase before it goes in the report |
 | `eb <number>` | Edit the stored SQL for MDEV-<number> or MENT-<number> |
-| `jira` | File the ticket on jira.mariadb.org |
+| `jira` | File the ticket on mariadb.atlassian.net |
 
 Reproduce on both Community and Enterprise before reporting.
 

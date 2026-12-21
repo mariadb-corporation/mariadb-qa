@@ -198,7 +198,7 @@ fi
 
 # Add any bugs not commited yet
 cd /home/${USER}/mariadb-qa/BUGS
-git add *
+git add $(ls -I '*.sec')  # A <KEY>.sql.sec file holds a dev-only security testcase, which stays out of git
 
 # Create REGEX_EXCLUDE if it does not exist yet, adding some common defaults
 if [ ! -r /test/REGEX_EXCLUDE ]; then 
@@ -337,7 +337,7 @@ alias vr='vi /data/results.list'  # Open /data/results.list for editing or revie
 alias vt='${HOME}/vt '     # Open the error log for a trial (pass trial number), or in a BASEDIR
 alias li='${HOME}/li'      # Run linkit (can be rerun as often as needed)
 alias m='${HOME}/myver'    # Shows handy JIRA-based version tags for the current BASEDIR
-alias jira='${HOME}/jira'  # Log a public bug ticket to jira.mariadb.org (ref ${HOME}/mariadb-qa/log_jira_ticket.sh)
+alias jira='${HOME}/jira'  # Log a public bug ticket to mariadb.atlassian.net (ref ${HOME}/mariadb-qa/log_jira_ticket.sh)
 alias ge='cd /test;./grep_in_errorlogs.sh ' # Search for string in all BASEDIR error logs (pass string)
 alias rf='vi ${HOME}/mariadb-qa/REGEX_ERRORS_FILTER'  # Open error log filter list
 alias rfi='vi ${HOME}/mariadb-qa/REGEX_ERRORS_FILTER.info'  # Open error log filter list info file

@@ -1,6 +1,11 @@
 #!/bin/bash
 if [ -z "${1}" ]; then echo "Please pass a MENT bug number!"; exit 1; fi
 BUG="$(echo "${1}" | grep -o '[0-9]\+')"
+# A dev-only security bug keeps its testcase in BUGS/MENT-<n>.sql.sec, which is not in git. Pass 'sec' as the second option to start one
+if [ -r ~/mariadb-qa/BUGS/MENT-${BUG}.sql.sec -o "${2}" == "sec" ]; then
+  vi ~/mariadb-qa/BUGS/MENT-${BUG}.sql.sec
+  exit 0
+fi
 vi ~/mariadb-qa/BUGS/MENT-${BUG}.sql
 if [ -r ~/mariadb-qa/BUGS/MENT-${BUG}.sql ]; then
   cd ~/mariadb-qa/BUGS/

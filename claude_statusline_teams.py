@@ -13,7 +13,8 @@
 # endpoint keeps the use of its login in ~/.cache/claude-statusline, and a login that
 # no session uses is read with its newest copy while its access is valid. So the last
 # known use always shows, also after a restart, and a window past its reset shows 0%.
-# The use kept per login also keeps another login's numbers out of the bands after a swap
+# The use kept per login also keeps another login's numbers out of the bands after a swap,
+# and gives a new session the numbers of its login before its first reply
 # Each render notes the part of the session cost spent on Teams, so after a swap to another
 # login, claude_statusline.py shows the cost from the swap on
 # The line follows the plan of the login in use: on an Enterprise login, claude_statusline.py draws it
@@ -520,6 +521,22 @@ def limits(rate):
                      if one['resets'] != (keep.get(key) or {}).get('resets')}}
 
 
+def replied(login, mine):
+  # the 5h and weekly use of the newest reply on this login, as keep() keeps it for c: {'five_hour': {'pct': 30,
+  # 'resets': <epoch>, 'seen': <epoch>}}. Idle sessions still carry the numbers of the login before a swap, and those
+  # can reach the file. Both windows of a reply are of one login, so the reply counts only when its week is the week
+  # kept for this login
+  got = load(f'{USE}/rate_limits_{login}.json')
+  out = {}
+  for key, one in (got.get('rate_limits') or {}).items():
+    if isinstance(one, dict) and one.get('used_percentage') is not None and one.get('resets_at'):
+      out[key] = {'pct': one['used_percentage'], 'resets': one['resets_at'], 'seen': got.get('at') or 0}
+  week = stored(mine, 'seven_day')
+  if not week or abs((out.get('seven_day') or {}).get('resets', 0) - week['resets']) >= 60:
+    return {}
+  return out
+
+
 def ours(rate, login):
   # after a swap, a session shows the numbers of its old login until its next request, and they reach the shared
   # file too, so a new session can start with them. With two or more Teams logins saved, the use kept for each
@@ -534,13 +551,21 @@ def ours(rate, login):
     at = os.path.getmtime(kept(mine))
   except OSError:
     at = 0
+  last = replied(login, mine)
   out = {}
   for _, key in LIMITS:
     one = rate.get(key)
     use = stored(mine, key)
+    # the use of this login, from the last read and from the newest reply: of the two, the window that resets later,
+    # and in one window the higher number, as use only climbs
+    copies = [copy for copy in (use and dict(use, seen=at), last.get(key)) if copy and copy['resets'] > now]
+    if copies:
+      end = max(copy['resets'] for copy in copies)
+      same = [copy for copy in copies if end - copy['resets'] < 60]
+      use = {'pct': max(copy['pct'] for copy in same), 'resets': end, 'seen': max(copy['seen'] for copy in same)}
     if use and use['resets'] > now:
       if not one or abs(one['resets'] - use['resets']) >= 60:
-        one = {'pct': use['pct'], 'resets': use['resets'], 'seen': at}
+        one = use
       elif use['pct'] > one['pct']:
         one = dict(one, pct=use['pct'])
     elif one and any(theirs and abs(one['resets'] - theirs['resets']) < 60

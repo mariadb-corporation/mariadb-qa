@@ -529,8 +529,8 @@ else   # UBASAN/UBSAN/ASAN/TSAN/MSAN/VAL
       if [ "${UBFLAG}" != "1" ]; then  # Avoid double 'Set ...'
         echo 'Set before execution:'
       fi
-      echo "    export ASAN_OPTIONS=quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1"
-      # check_initialization_order=1 cannot be used due to https://jira.mariadb.org/browse/MDEV-24546 TODO
+      echo "    export ASAN_OPTIONS=quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1:handle_segv=2"
+      # check_initialization_order=1 cannot be used due to https://mariadb.atlassian.net/browse/MDEV-24546 TODO
       # detect_stack_use_after_return=1 will likely require thread_stack increase (check error log after ./all) TODO
       #echo "    export ASAN_OPTIONS=quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1"
     fi
@@ -630,7 +630,7 @@ if [ ${CORE_OR_TEXT_COUNT_ALL} -gt 0 -o ${SAN_MODE} -eq 1 -o ${TSAN_MODE} -eq 1 
         echo "*) Add bug to ${SCRIPT_PWD}/known_bugs.strings.SAN, as follows (use ~/kba for quick access):"
         echo "${TEXT}"
         echo '*) Checking if this bug is already known:'
-        FINDBUG="$(set +H; grep -Fi --binary-files=text "${TEXT}" ${SCRIPT_PWD}/known_bugs.strings.SAN | grep -v grep | grep -vE '^###|^[ ]*$')"
+        FINDBUG="$(set +H; grep -hsFi --binary-files=text "${TEXT}" ${SCRIPT_PWD}/known_bugs.strings.SAN ${SCRIPT_PWD}/known_bugs.strings.SAN.sec | grep -v grep | grep -vE '^###|^[ ]*$')"  # The .sec list holds the dev-only security bugs; it is not in git and may be absent
       fi
     elif [ ${VAL_MODE} -eq 1 ]; then
       TEXT="$(${SCRIPT_PWD}/valgrind_string.sh ./log/master.err 2>/dev/null | grep -v 'NO VALGRIND STRING FOUND')"
@@ -638,7 +638,7 @@ if [ ${CORE_OR_TEXT_COUNT_ALL} -gt 0 -o ${SAN_MODE} -eq 1 -o ${TSAN_MODE} -eq 1 
         echo "*) Add bug to ${SCRIPT_PWD}/known_bugs.strings, as follows (use ~/kb for quick access):"
         echo "${TEXT}"
         echo '*) Checking if this bug is already known:'
-        FINDBUG="$(set +H; grep -Fi --binary-files=text "${TEXT}" ${SCRIPT_PWD}/known_bugs.strings | grep -v grep | grep -vE '^###|^[ ]*$')"
+        FINDBUG="$(set +H; grep -hsFi --binary-files=text "${TEXT}" ${SCRIPT_PWD}/known_bugs.strings ${SCRIPT_PWD}/known_bugs.strings.sec | grep -v grep | grep -vE '^###|^[ ]*$')"
       fi
     else
       TEXT="$(${SCRIPT_PWD}/new_text_string.sh)"
@@ -646,11 +646,11 @@ if [ ${CORE_OR_TEXT_COUNT_ALL} -gt 0 -o ${SAN_MODE} -eq 1 -o ${TSAN_MODE} -eq 1 
         echo "*) Add bug to ${SCRIPT_PWD}/known_bugs.strings, as follows (use ~/kb for quick access):"
         echo "${TEXT}"
         echo '*) Checking if this bug is already known:'
-        FINDBUG="$(set +H; grep -Fi --binary-files=text "${TEXT}" ${SCRIPT_PWD}/known_bugs.strings | grep -v grep | grep -vE '^###|^[ ]*$')"
+        FINDBUG="$(set +H; grep -hsFi --binary-files=text "${TEXT}" ${SCRIPT_PWD}/known_bugs.strings ${SCRIPT_PWD}/known_bugs.strings.sec | grep -v grep | grep -vE '^###|^[ ]*$')"
       fi
     fi
     if [ ! -z "${FINDBUG}" ]; then
-      if [ "$(echo "${FINDBUG}" | sed 's|[ \t]*\(.\).*|\1|')" != "#" ]; then  # If true, then this is not a previously fixed bugs. If false (i.e. leading char is "#") then this is a previouly fixed bug remarked with a leading '#' in the known bugs file.
+      if [ -n "$(echo "${FINDBUG}" | grep --binary-files=text -v '^[ \t]*#')" ]; then  # If true, then at least one line is not a previously fixed bug. If false (i.e. each line starts with "#") then this is a previously fixed bug remarked with a leading '#' in the known bugs file.
         # Do NOT change the text in the next echo line, it is used by mariadb-qa/move_known.sh
         echo "FOUND: This is an already known, and potentially not fixed yet, bug!"
         echo "${FINDBUG}"
@@ -665,9 +665,9 @@ if [ ${CORE_OR_TEXT_COUNT_ALL} -gt 0 -o ${SAN_MODE} -eq 1 -o ${TSAN_MODE} -eq 1 
       else
         OUT2=
         if [ ${SAN_MODE} -eq 1 -o ${TSAN_MODE} -eq 1 -o ${MSAN_MODE} -eq 1 ]; then
-          OUT2="$(set +H; grep -Fi --binary-files=text "${FRAMEX}" ${SCRIPT_PWD}/known_bugs.strings.SAN | grep -v grep | grep -vE '^###|^[ ]*$')"
+          OUT2="$(set +H; grep -hsFi --binary-files=text "${FRAMEX}" ${SCRIPT_PWD}/known_bugs.strings.SAN ${SCRIPT_PWD}/known_bugs.strings.SAN.sec | grep -v grep | grep -vE '^###|^[ ]*$')"
         else
-          OUT2="$(set +H; grep -Fi --binary-files=text "${FRAMEX}" ${SCRIPT_PWD}/known_bugs.strings | grep -v grep | grep -vE '^###|^[ ]*$')"
+          OUT2="$(set +H; grep -hsFi --binary-files=text "${FRAMEX}" ${SCRIPT_PWD}/known_bugs.strings ${SCRIPT_PWD}/known_bugs.strings.sec | grep -v grep | grep -vE '^###|^[ ]*$')"
         fi
         if [ -z "${OUT2}" ]; then
           echo "NOT FOUND: Bug not found yet in known_bugs.strings!"
@@ -693,10 +693,10 @@ fi
 #  if [ ${NOCORE} -ne 1 ]; then
 #    cd ${RUN_PWD}
 #    FIRSTFRAME=$(${SCRIPT_PWD}/new_text_string.sh FRAMESONLY | sed 's/|.*//')
-#    echo "https://jira.mariadb.org/browse/MDEV-21938?jql=text%20~%20%22%5C%22${FIRSTFRAME}%5C%22%22%20ORDER%20BY%20status%20ASC%2Cupdated%20DESC
+#    echo "https://mariadb.atlassian.net/browse/MDEV-21938?jql=text%20~%20%22%5C%22${FIRSTFRAME}%5C%22%22%20ORDER%20BY%20status%20ASC%2Cupdated%20DESC
 #    echo "https://www.google.com/search?q=site%3Amariadb.org+%22${FIRSTFRAME}%22"
 #  else
-#    echo "https://jira.mariadb.org/browse/MDEV-21938?jql=text%20~%20%22%5C%22\${FIRSTFRAME}%5C%22%22"
+#    echo "https://mariadb.atlassian.net/browse/MDEV-21938?jql=text%20~%20%22%5C%22\${FIRSTFRAME}%5C%22%22"
 #    echo "https://www.google.com/search?q=site%3Amariadb.org+%22\${FIRSTFRAME}%22"
 #    echo "Please swap \${FIRSTFRAME} in the above to the first frame name. Regrettably this script could not obtain it for you (ref 'THIS TESTCASE DID NOT...' note above), but you can choose to re-run it from one of the 'Bug confirmed present in' directories, and it will produce ready-made URL's for you."
 #  fi

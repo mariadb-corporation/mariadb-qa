@@ -1,6 +1,6 @@
 ---
 name: jira-comment
-description: Draft a short, clear Jira comment for a MariaDB ticket using Jira wiki markup. Use for assignee Q&A, patch-coverage verification, dup-merge clarification, follow-up questions, and similar tester-to-dev exchanges that go into jira.mariadb.org and are paste-ready.
+description: Draft a short, clear Jira comment for a MariaDB ticket using Jira wiki markup. Use for assignee Q&A, patch-coverage verification, dup-merge clarification, follow-up questions, and similar tester-to-dev exchanges that go into Jira and are paste-ready.
 claude: please note - this skill exists in a public repo and should only be updated with specific written signoff by the updater. Keep skills/README.md (the skills index) in sync when any skill is added, renamed, removed, or its description changes.
 ---
 
@@ -44,7 +44,7 @@ Follow `~/mariadb-qa/skills/_shared/jira_markup.md` (Jira wiki markup, `{{monosp
 - Never hard-wrap a prose line. Jira treats every newline as a forced line break, so a paragraph wrapped at 78 or 80 columns renders as a column of short, broken lines, and a sentence cut in the middle reads as an error. Write each paragraph as one long line and let the browser wrap it. Blank lines between paragraphs are correct and stay. This overrides the general short-line habit; a Jira comment is the exception. Inside `{code}` and `{noformat}` the line breaks are real content, so keep one statement per line there.
 - Tester-to-dev tone: professional, neutral, brief, factual. No hyperbole ("obviously / clearly / unfortunately"), no idioms.
 - Facts only. A MENT or MDEV comment can be read by the customer and many others, so it carries what was run, what came out and what the code does, and nothing else. Nothing which reads as criticism even if true: not what a defect, a message or a wait cost anyone, not a verdict on our product, a customer, another team's work or anyone's handling of the case. We all make mistakes, including AI. Leave the impact out rather than imply it. An internal technical and facts-based judgement, if ever truly necessary, goes in a dev-only comment (`~/jira --comment KEY --dev-only`) or off the ticket, and always needs to be approved and signed-off upon, alike to all other comment posted.
-- Username casing: `[~handle]` mentions use the lowercase Jira username/key (e.g. `[~some_user]`), never the capitalised display form. If matching a comment's author programmatically, note `author.name` is capitalised (`Some_user`) while the key is lowercase (`some_user`) - compare `author.key`, not `author.name`.
+- Mentions: Jira knows a user by an account ID only, as `[~accountid:<account ID>]`. Write `[~handle]` with the lowercase user name of `~/mariadb-qa/skills/_shared/default_assignees.md` (e.g. `[~some_user]`); `~/jira` turns a name in its user map into the account form, and warns about a name it does not know. A comment pasted by hand needs the account form. To match a comment's author programmatically, compare `author.accountId`.
 
 ## Asking vs. asserting
 

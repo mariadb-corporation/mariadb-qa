@@ -100,13 +100,16 @@ fi
 # Each filtered bug adds its string, sql, varmod and reducer file to the delete list. Strings already seen KEEP_OCCURRENCES times, and strings which are known bugs, are remembered, so each unique string is compared once only
 awk -v KB="${KNOWN_BUGS}" -v KEEP="${KEEP_OCCURRENCES}" -v OUT="${ENABLE_OUTPUT}" -v COUNT="${COUNT}" -v DEL="${WORK}/delete.list" '
   BEGIN{
-    while ((getline KBLINE < KB) > 0) {
-      TRIM=KBLINE; sub(/^[ \t]+/,"",TRIM)
-      if (TRIM=="") { continue }
-      if (substr(TRIM,1,1)=="#") { continue }  # Bugs marked as fixed need to be excluded
-      KBN++; KBLIST[KBN]=tolower(KBLINE)
+    KBF[1]=KB; KBF[2]=KB ".sec"  # The .sec list holds the dev-only security bugs; it is not in git and may be absent
+    for (F=1; F<=2; F++) {
+      while ((getline KBLINE < KBF[F]) > 0) {
+        TRIM=KBLINE; sub(/^[ \t]+/,"",TRIM)
+        if (TRIM=="") { continue }
+        if (substr(TRIM,1,1)=="#") { continue }  # Bugs marked as fixed need to be excluded
+        KBN++; KBLIST[KBN]=tolower(KBLINE)
+      }
+      close(KBF[F])
     }
-    close(KB)
     BACKTRACE="backtrace stopped: cannot access memory at address"
   }
   {
@@ -163,7 +166,7 @@ rm -f ./newbugs.list ./newbugs.dedup  # Leftovers of an interrupted run
 
 # Fireworks cleanup
 if [ -d /data/FIREWORKS ]; then 
-  awk '!/^#/ { LINE=$0; sub(/[ \t]+##.*$/,"",LINE); if (LINE !~ /^[ \t]*$/) { print LINE } }' "${KNOWN_BUGS}" > "${WORK}/known.patterns"  # An empty pattern would match every string file, so blank lines are dropped after the trailing comment is stripped
+  cat "${KNOWN_BUGS}" "${KNOWN_BUGS}.sec" 2>/dev/null | awk '!/^#/ { LINE=$0; sub(/[ \t]+##.*$/,"",LINE); if (LINE !~ /^[ \t]*$/) { print LINE } }' > "${WORK}/known.patterns"  # An empty pattern would match every string file, so blank lines are dropped after the trailing comment is stripped
   /usr/bin/find /data/FIREWORKS -maxdepth 1 -type f -name '*.string' -print0 2>/dev/null | xargs -0 -r -P ${THREADS} -n 500 grep -liF --binary-files=text -f "${WORK}/known.patterns" 2>/dev/null | sed 's|\.string$||' | xargs -r -d '\n' -P ${THREADS} -n 100 bash -c 'for BASE; do rm -f "${BASE}".*; done' _
   if [ ${ENABLE_OUTPUT} -eq 1 ]; then
     echo '.. Fireworks cleaned'

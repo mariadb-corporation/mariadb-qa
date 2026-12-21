@@ -34,7 +34,7 @@ task matches its description.
 - `loop-screens-cleanup` - sweep the reducer screens and end the finished ones, reaping
   each ended trial's processes and its `/dev/shm` workdir; leave screens still reducing.
 - `mtr-failure-create-bug` - pull an MTR test's buildbot failure history, filter by similarity to a
-  reference failure text and to real release branches, dedup-check jira.mariadb.org, and
+  reference failure text and to real release branches, dedup-check Jira, and
   file the MDEV bug after approval.
 - `mtr_matrix_claude` - run one `.test` against every build `gendirs.sh` lists (plain, `SAN`,
   `MSAN`, `TSAN`, `VAL`, `GAL`, `MDEV`, `ALL`) in parallel and write a Bug Detection Matrix.
@@ -50,7 +50,7 @@ task matches its description.
 
 - `_shared/jira_markup.md` - Jira wiki-markup rules shared by the Jira-bound skills.
 - `_shared/tickbox_icons.md` - status-icon set for work summaries and status reports.
-- `_shared/default_assignees.md` - subsystem-to-assignee map for MDEV/MENT bug filing.
+- `_shared/default_assignees.md` - subsystem-to-assignee map for bug filing: MDEV, MENT, MCOL, MXS and the connectors.
 - `_check/public_safety_scan.sh` - blocks generic secrets and private paths from reaching
   this public repo. `linkit` wires it in via the repo's `hooks/` dir (`core.hooksPath`):
   `pre-commit` scans the staged files, `pre-push` re-scans the files in the commits being
@@ -89,10 +89,10 @@ The build, test, and reducer skills (`qa-build`, `verify-fix`, `build-fix-diff`,
 - the reducer stack (`reducercpp`, `/test/loop_screens*`, `~/sr`, `/data/<workdir>` trials) for
   `loop-screens-cleanup`,
 - the full-history clones under `/test/git-bisect/<ver>` for `bug-fix-post`,
-- a jira.mariadb.org Personal Access Token for `jira-ticket`, `bug-fix-post` and
-  `mtr-failure-create-bug` (`$JIRA_PAT` or `~/.config/mariadb-qa/jira.pat`; each skill
-  explains how to get one).
+- an Atlassian API token and email for mariadb.atlassian.net, for `jira-ticket`,
+  `bug-fix-post` and `mtr-failure-create-bug` (`~/jira --login` stores them in
+  `~/.config/mariadb-qa/jira.pat` and `jira.email`; each skill explains how to get one).
 
 The `email`, `claude-code`, and `jira-comment` skills are standalone and need none of the
-above. `mtr-failure-create-bug` only needs the Jira PAT above and Python 3 (stdlib only) - it does
+above. `mtr-failure-create-bug` only needs the Jira login above and Python 3 (stdlib only) - it does
 not need a `/test` build tree.

@@ -1,0 +1,8 @@
+INSTALL SONAME 'ha_connect';
+CREATE TABLE t1 (a INT NOT NULL, b INT NOT NULL, KEY (b)) ENGINE=CONNECT TABLE_TYPE=CSV FILE_NAME='t1.csv';
+INSERT INTO t1 VALUES (1, 10), (2, 20), (3, 30);
+DELETE FROM t1 WHERE a = 2;
+DELETE FROM t1 WHERE b < 15;
+SELECT a, b FROM t1;
+#CLI: Empty set; expected 3, 30
+#ERR: - (no error)

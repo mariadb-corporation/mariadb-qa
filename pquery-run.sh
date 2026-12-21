@@ -74,8 +74,8 @@ ENCRYPTION_OPTIONS=''  # Configured with per-trial options when ENABLE_ENCRYPTIO
 # https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html
 # https://github.com/google/sanitizers/wiki/AddressSanitizerLeakSanitizer (LSAN is enabled by default except on OS X)
 # detect_invalid_pointer_pairs changed from 1 to 3 at start of 2021 (effectively used since)
-export ASAN_OPTIONS=suppressions=${SCRIPT_PWD}/ASAN.filter:quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1
-# check_initialization_order=1 cannot be used due to https://jira.mariadb.org/browse/MDEV-24546 TODO
+export ASAN_OPTIONS=suppressions=${SCRIPT_PWD}/ASAN.filter:quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1:handle_segv=2
+# check_initialization_order=1 cannot be used due to https://mariadb.atlassian.net/browse/MDEV-24546 TODO
 # detect_stack_use_after_return=1 will likely require thread_stack increase (check error log after ./all) TODO
 #export ASAN_OPTIONS=suppressions=${SCRIPT_PWD}/ASAN.filter:quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1
 export UBSAN_OPTIONS=suppressions=${SCRIPT_PWD}/UBSAN.filter:print_stacktrace=1:report_error_type=1
@@ -702,6 +702,9 @@ all_disk_sql_collect(){  # $1=output file, $2=lines to collect. Randomly samples
 # The clean-up applied to every source: drop the file name prefixes and the outcome markers that SQL
 # harvested from an earlier run carries
 TRIAL_SQL_CLEANUP_SED='s|/data/[^:]\+\.sql:||g;s|/test/[^:]\+\.sql:||g;s|;#NOERROR$|;|;s|;#NOERROR[#:].*$|;|;s|;#ERROR: .*$|;|;s|\r#NOERROR.*$|;|;'
+# Group Replication nodes share one box and one parent directory, so a DATA or INDEX DIRECTORY resolves
+# to the same files on every node, and a node that applies the CREATE TABLE finds them taken
+if [[ "${GRP_RPL}" -eq 1 ]]; then TRIAL_SQL_CLEANUP_SED+='/DATA DIRECTORY\|INDEX DIRECTORY/Id;'; fi
 
 emit_file(){  # One source file on stdout, always ending in a newline
   cat "${1}"
@@ -1498,7 +1501,7 @@ handle_bugs() {
   else
     if [ "${ELIMINATE_KNOWN_BUGS}" == "1" -a -r ${SCRIPT_PWD}/known_bugs.strings ]; then # "1": String check hack to ensure backwards compatibility with older pquery-run.conf files
       IS_KNOWN_BUG=""
-      FINDBUG="$(set +H; grep -Fi --binary-files=text "${TEXT}" ${SCRIPT_PWD}/known_bugs.strings 2>/dev/null | grep --binary-files=text -v '^[ \t]*#')"
+      FINDBUG="$(set +H; grep -hFi --binary-files=text "${TEXT}" ${SCRIPT_PWD}/known_bugs.strings ${SCRIPT_PWD}/known_bugs.strings.sec 2>/dev/null | grep --binary-files=text -v '^[ \t]*#')"  # The .sec list holds the dev-only security bugs; it is not in git and may be absent
       if [ ! -z "${FINDBUG}" ]; then
         IS_KNOWN_BUG=1
       fi
@@ -1583,7 +1586,7 @@ mdg_startup() {
     fi
     ERROR_LOG=$1
     if grep -qi "Can.t create.write to file" ${ERROR_LOG}; then
-      echoit "Assert! Likely an incorrect --init-file option was specified (check if the specified file actually exists)"  # Also see https://jira.mariadb.org/browse/MDEV-27232
+      echoit "Assert! Likely an incorrect --init-file option was specified (check if the specified file actually exists)"  # Also see https://mariadb.atlassian.net/browse/MDEV-27232
       echoit "Terminating run as there is no point in continuing; all trials will fail with this error."
       removetrial
       exit 1
@@ -1665,11 +1668,13 @@ mdg_startup() {
     else
       node="${RUNDIR}/${TRIAL}/node${i}"
       DATADIR="${RUNDIR}/${TRIAL}"
+      mkdir -p ${DATADIR}/tmp  # The generator's '../tmp/...' file paths resolve here from each node datadir
     fi
     diskspace
     mkdir -p $DATADIR/tmp${i}
     cp ${BASEDIR}/my.cnf ${DATADIR}/n${i}.cnf
     sed -i "2i server-id=10${i}" ${DATADIR}/n${i}.cnf
+    if [ ${i} -gt 1 ]; then sed -i "2i symbolic-links=0" ${DATADIR}/n${i}.cnf; fi  # Nodes 2 and up ignore DATA and INDEX DIRECTORY: every node would resolve them to the same files
     sed -i "2i wsrep_node_incoming_address=$ADDR" ${DATADIR}/n${i}.cnf
     sed -i "2i wsrep_node_address=$ADDR" ${DATADIR}/n${i}.cnf
     sed -i "2i wsrep_sst_receive_address=$SST_PORT" ${DATADIR}/n${i}.cnf
@@ -1812,6 +1817,7 @@ gr_startup() {
     node1="${RUNDIR}/${TRIAL}/node1"
     node2="${RUNDIR}/${TRIAL}/node2"
     node3="${RUNDIR}/${TRIAL}/node3"
+    mkdir -p ${RUNDIR}/${TRIAL}/tmp  # The generator's '../tmp/...' file paths resolve here from each node datadir
   fi
 
   gr_startup_chk() {
@@ -1821,7 +1827,7 @@ gr_startup() {
     fi
     ERROR_LOG=$1
     if grep -qi "Can.t create.write to file" ${ERROR_LOG}; then
-      echoit "Assert! Likely an incorrect --init-file option was specified (check if the specified file actually exists)"  # Also see https://jira.mariadb.org/browse/MDEV-27232
+      echoit "Assert! Likely an incorrect --init-file option was specified (check if the specified file actually exists)"  # Also see https://mariadb.atlassian.net/browse/MDEV-27232
       echoit "Terminating run as there is no point in continuing; all trials will fail with this error."
       removetrial
       exit 1
@@ -2101,7 +2107,7 @@ pquery_test(){
       echo "$(echo -n '1;' ; openssl rand -hex 32)" > ${RUNDIR}/${TRIAL}/key.key
       # Generate an plain-text hex password to encrypt the key.key file with
       openssl rand -hex 128 > ${RUNDIR}/${TRIAL}/key.pass
-      if check_for_version $MYSQL_VERSION "12.0.1"; then  # https://jira.mariadb.org/browse/MDEV-34712 SHA2 support was implemented in 12.0.1
+      if check_for_version $MYSQL_VERSION "12.0.1"; then  # https://mariadb.atlassian.net/browse/MDEV-34712 SHA2 support was implemented in 12.0.1
         # Encrypt the file_key key.key with the password provided in key.pass using SHA2/pbkdf2/iter-11k
         openssl enc -aes-256-cbc -md sha256 -pbkdf2 -iter 11000 -pass file:${RUNDIR}/${TRIAL}/key.pass -in ${RUNDIR}/${TRIAL}/key.key -out ${RUNDIR}/${TRIAL}/key.enc  
         # Set matching mariadbd options, adding MYENCRYPTION as configured in .conf file (the actual to-be-encrypted items)
@@ -2422,7 +2428,7 @@ pquery_test(){
         fi
       fi
       if grep -qi "Can.t create.write to file" ${RUNDIR}/${TRIAL}/log/*.err; then
-        echoit "Assert! Likely an incorrect --init-file option was specified (check if the specified file actually exists)"  # Also see https://jira.mariadb.org/browse/MDEV-27232
+        echoit "Assert! Likely an incorrect --init-file option was specified (check if the specified file actually exists)"  # Also see https://mariadb.atlassian.net/browse/MDEV-27232
         echoit "Terminating run as there is no point in continuing; all trials will fail with this error."
         removetrial
         exit 1
@@ -2433,7 +2439,7 @@ pquery_test(){
         else
           if [ ${ADD_RANDOM_OPTIONS} -eq 0 ]; then # Halt for ADD_RANDOM_OPTIONS=0 runs, they should not produce errors like these, as MYEXTRA should be high-quality/non-faulty
             if grep -qi "Can't initialize timers" ${RUNDIR}/${TRIAL}/log/*.err; then
-              echoit "Error! '[ERROR] Aborting' was found in the error log, due to a 'Can't initialize timers' issue, ref https://jira.mariadb.org/browse/MDEV-22286, currently being researched. The run should be able to continue normally. Not saving trial."
+              echoit "Error! '[ERROR] Aborting' was found in the error log, due to a 'Can't initialize timers' issue, ref https://mariadb.atlassian.net/browse/MDEV-22286, currently being researched. The run should be able to continue normally. Not saving trial."
               removetrial
             else
               echoit "Assert! '[ERROR] Aborting' was found in the error log. This is likely an issue with one of the \$MYEXTRA (or \$MYSAFE or \$ENCRYPTION_OPTIONS) startup parameters. Saving trial for further analysis, and dumping error log here for quick analysis. Please check the output against the \$MYEXTRA (or \$MYSAFE if it was modified) settings. You may also want to try setting \$MYEXTRA=\"${MYEXTRA}\" directly in start (as created by startup.sh using your base directory)."
@@ -2461,7 +2467,7 @@ pquery_test(){
       fi
       if [ "${REPLICATION}" -eq 1 ]; then
         if grep -qi "Can.t create.write to file" ${RUNDIR}/${TRIAL}/log/*.err; then
-          echoit "Assert! Likely an incorrect --init-file option was specified (check if the specified file actually exists)"  # Also see https://jira.mariadb.org/browse/MDEV-27232
+          echoit "Assert! Likely an incorrect --init-file option was specified (check if the specified file actually exists)"  # Also see https://mariadb.atlassian.net/browse/MDEV-27232
           echoit "Terminating run as there is no point in continuing; all trials will fail with this error."
           removetrial
           exit 1
@@ -3142,7 +3148,7 @@ EOF
   if [ ! -z "${ERROR_LOG_SCAN}" ] && ${SCRIPT_PWD}/error_log_scan.sh check ${ERROR_LOG_SCAN}; then  # error_log_scan.sh: unified REGEX_ERRORS_* scanner; see that script for the regex config & cleanup pipeline
     ELS_UID="$(${SCRIPT_PWD}/error_log_scan.sh top ${ERROR_LOG_SCAN} 2>/dev/null)"
     # An error log bug that is already on the known bug list does not keep the trial, the same way a known crash does not
-    if [ "${ELIMINATE_KNOWN_BUGS}" == "1" -a -r ${SCRIPT_PWD}/known_bugs.strings ] && [ ! -z "${ELS_UID}" ] && [ ! -z "$(set +H; grep -Fi --binary-files=text "${ELS_UID}" ${SCRIPT_PWD}/known_bugs.strings 2>/dev/null | grep --binary-files=text -v '^[ \t]*#')" ]; then
+    if [ "${ELIMINATE_KNOWN_BUGS}" == "1" -a -r ${SCRIPT_PWD}/known_bugs.strings ] && [ ! -z "${ELS_UID}" ] && [ ! -z "$(set +H; grep -hFi --binary-files=text "${ELS_UID}" ${SCRIPT_PWD}/known_bugs.strings ${SCRIPT_PWD}/known_bugs.strings.sec 2>/dev/null | grep --binary-files=text -v '^[ \t]*#')" ]; then
       echoit "Error log bug found, already logged and still open: \"${ELS_UID}\""
     else
       touch ${RUNDIR}/${TRIAL}/ERROR_LOG_SCAN_ISSUE  # Mark trial as containing an error log issue. pquery-prep-red.sh uses this (plus a known-bug check on the MYBUG UniqueID) to decide whether to override reducer TEXT with the cleaned error log bug from error_log_scan.sh.
@@ -3529,7 +3535,7 @@ EOF
           removetrial
         else
           if grep -qi "Can't initialize timers" ${RUNDIR}/${TRIAL}/log/*.err; then
-            echoit "Error! '[ERROR] Aborting' was found in the error log, due to a 'Can't initialize timers' issue, ref https://jira.mariadb.org/browse/MDEV-22286, currently being researched. The run should be able to continue normally. Not saving trial."
+            echoit "Error! '[ERROR] Aborting' was found in the error log, due to a 'Can't initialize timers' issue, ref https://mariadb.atlassian.net/browse/MDEV-22286, currently being researched. The run should be able to continue normally. Not saving trial."
             removetrial
           else
             echoit "Assert! '[ERROR] Aborting' was found in the error log. This is likely an issue with one of the \$MYEXTRA (or \$MYSAFE or \$ENCRYPTION_OPTIONS) startup parameters. Saving trial for further analysis, and dumping error log here for quick analysis. Please check the output against the \$MYEXTRA (or \$MYSAFE if it was modified) settings. You may also want to try setting \$MYEXTRA=\"${MYEXTRA}\" directly in start (as created by startup.sh using your base directory)."
@@ -3646,7 +3652,7 @@ EOF
             removetrial
           else
             if grep -qi "Can't initialize timers" ${RUNDIR}/${TRIAL}/log.ORIGINAL/*.err; then
-              echoit "Error! '[ERROR] Aborting' was found in the error log, due to a 'Can't initialize timers' issue, ref https://jira.mariadb.org/browse/MDEV-22286, currently being researched. The run should be able to continue normally. Not saving trial."
+              echoit "Error! '[ERROR] Aborting' was found in the error log, due to a 'Can't initialize timers' issue, ref https://mariadb.atlassian.net/browse/MDEV-22286, currently being researched. The run should be able to continue normally. Not saving trial."
               removetrial
             else
               echoit "Assert! '[ERROR] Aborting' was found in the error log. This is likely an issue with one of the \$MYEXTRA (or \$MYSAFE or \$ENCRYPTION_OPTIONS) startup parameters. Saving trial for further analysis, and dumping error log here for quick analysis. Please check the output against the \$MYEXTRA (or \$MYSAFE if it was modified) settings. You may also want to try setting \$MYEXTRA=\"${MYEXTRA}\" directly in start (as created by startup.sh using your base directory)."

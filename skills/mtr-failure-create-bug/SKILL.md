@@ -1,12 +1,12 @@
 ---
 name: mtr-failure-create-bug
-description: Given an MTR test name (e.g. binlog.binlog_check_constraint_checks_flag), pull its buildbot failure history with build_mtr_test_failures_report.py, filter to rows whose failure_text is textually similar (default 60%) to a reference failure text, restrict to real release branches (VERSION_REGEX ^(((10|11|12|13)\.\d+)|main)$), dedupe to one representative row per branch, check jira.mariadb.org for an existing open ticket (phrase-quoted JQL, not the noisy tokenized default), and - only after explicit user confirmation of the exact summary/description - file or update the MDEV bug via ~/jira. Use when asked to check whether a failing MTR test already has a Jira bug, or to file one for a test failure seen in buildbot.
+description: Given an MTR test name (e.g. binlog.binlog_check_constraint_checks_flag), pull its buildbot failure history with build_mtr_test_failures_report.py, filter to rows whose failure_text is textually similar (default 60%) to a reference failure text, restrict to real release branches (VERSION_REGEX ^(((10|11|12|13)\.\d+)|main)$), dedupe to one representative row per branch, check Jira for an existing open ticket (phrase-quoted JQL, not the noisy tokenized default), and - only after explicit user confirmation of the exact summary/description - file or update the MDEV bug via ~/jira. Use when asked to check whether a failing MTR test already has a Jira bug, or to file one for a test failure seen in buildbot.
 claude: please note - this skill exists in a public repo and should only be updated with specific written signoff by the updater. Keep skills/README.md (the skills index) in sync when any skill is added, renamed, removed, or its description changes.
 ---
 
 # mtr-failure-create-bug
 
-Turns a buildbot MTR test failure into a dedup-checked, jira.mariadb.org MDEV bug report. AI-driven: the similarity threshold, the release-branch filter, and the summary/description wording all need judgement, not a fixed script - but the data pull and the filing both go through the same two tools every time.
+Turns a buildbot MTR test failure into a dedup-checked MDEV bug report. AI-driven: the similarity threshold, the release-branch filter, and the summary/description wording all need judgement, not a fixed script - but the data pull and the filing both go through the same two tools every time.
 
 ## Inputs
 
@@ -15,23 +15,17 @@ Turns a buildbot MTR test failure into a dedup-checked, jira.mariadb.org MDEV bu
 - `<similarity threshold>` - defaults to 60% if the user does not say otherwise.
 - A date window - defaults to the last 7 days (`--from-date <today>`, `--until-date <today-7>`) if the user gives none.
 
-## Pre-flight - Jira PAT
+## Pre-flight - Jira login
 
-The Jira check and any filing need a Personal Access Token for jira.mariadb.org, read from `$JIRA_PAT` or `~/.config/mariadb-qa/jira.pat` (this is `~/jira`'s / `log_jira_ticket.sh`'s own convention - do not use a different env var or path).
-
-```bash
-[ -n "$JIRA_PAT" ] || [ -s ~/.config/mariadb-qa/jira.pat ] || echo "NO PAT"
-```
-
-If missing, STOP and tell the user: log in to https://jira.mariadb.org -> avatar (top right) -> Profile -> Personal Access Tokens -> Create token -> copy it (shown once), then:
+The Jira check and any filing need an Atlassian API token and the email of the account for https://mariadb.atlassian.net, read from `$JIRA_PAT` and `$JIRA_EMAIL`, or `~/.config/mariadb-qa/jira.pat` and `jira.email` (this is `~/jira`'s / `log_jira_ticket.sh`'s own convention - do not use a different env var or path). Jira takes a wrong token for an anonymous user, who sees no ticket, so check the login first:
 
 ```bash
-mkdir -p ~/.config/mariadb-qa && (umask 077; printf '%s\n' '<token>' > ~/.config/mariadb-qa/jira.pat)
+~/jira --whoami || echo "NO JIRA LOGIN"
 ```
 
-Verify with `~/jira --whoami`.
+If there is no working login, STOP and tell the user: at https://id.atlassian.com/manage-profile/security/api-tokens, click Create API token, copy it (shown once), then run `~/jira --login` in a terminal and give it the email and the token.
 
-**Do not use the Atlassian MCP connector for this.** It only reaches whichever Cloud site (`mariadbcorp.atlassian.net` / `ggsystems.atlassian.net`) it is bound to - never `jira.mariadb.org`, which is a separate Server/DC instance. Always talk to jira.mariadb.org with `~/jira` or a direct `curl` against `https://jira.mariadb.org/rest/api/2/...` using the PAT as a Bearer token.
+**Do not use the Atlassian MCP connector for this.** It only reaches whichever Cloud site (`mariadbcorp.atlassian.net` / `ggsystems.atlassian.net`) it is bound to - not `mariadb.atlassian.net`. Always talk to Jira with `~/jira` or a direct `curl` against `https://mariadb.atlassian.net/rest/api/2/...`, logged in with the API token and email as in Step 5.
 
 ## Tools used
 
@@ -39,7 +33,7 @@ Verify with `~/jira --whoami`.
 |---|---|
 | `~/mariadb-qa/build_mtr_test_failures_report.py` | pulls buildbot failure rows for one test name, paging backwards through the cross-reference API |
 | `~/jira` (`log_jira_ticket.sh`) | files the MDEV ticket (`-s`/`-d`/`--affects-version`, repeatable), `--whoami`, `--createmeta`; `--edit` changes an existing issue (see Step 7a) |
-| direct `curl` to `https://jira.mariadb.org/rest/api/2` | the dedup search (`/search?jql=...`) |
+| direct `curl` to `https://mariadb.atlassian.net/rest/api/2` | the dedup search (`/search/jql?jql=...`) |
 
 ## Step 1 - Pull the failure data
 
@@ -86,26 +80,25 @@ Per branch, keep only the row with the latest `dt` (most recent occurrence). Car
 
 **Default to one row per branch.** If asked for something else (a single overall branch, every raw row, etc.) do that instead - always echo back what scope you understood before building the draft.
 
-## Step 5 - Check jira.mariadb.org for an existing ticket
+## Step 5 - Check Jira for an existing ticket
 
 **JQL's `text ~` operator tokenizes on underscores and dots, then behaves like an OR across the tokens** - `text ~ "binlog_check_constraint_checks_flag"` (no inner quotes) returns dozens of unrelated tickets that merely share a common word (`check`, `flag`, `constraint`, ...). This is a recurring trap: never trust an unquoted or single-quoted `text ~` search as evidence of "no existing ticket".
 
 The reliable form is an **exact-phrase** query - wrap the term in escaped double quotes so JQL performs a phrase match instead of a token OR:
 
 ```bash
-PAT="$(cat ~/.config/mariadb-qa/jira.pat 2>/dev/null || echo "$JIRA_PAT")"
-curl -s -G 'https://jira.mariadb.org/rest/api/2/search' \
+AUTH="user = \"${JIRA_EMAIL:-$(< ~/.config/mariadb-qa/jira.email)}:${JIRA_PAT:-$(< ~/.config/mariadb-qa/jira.pat)}\""
+curl -s -G -K <(echo "$AUTH") 'https://mariadb.atlassian.net/rest/api/2/search/jql' \
   --data-urlencode 'jql=text ~ "\"<test-name>\""' \
   --data-urlencode 'fields=summary,status,resolution,created' \
-  --data-urlencode 'maxResults=50' \
-  --header "Authorization: Bearer $PAT"
+  --data-urlencode 'maxResults=50'
 ```
 
 Run this for:
 1. The exact test name (`binlog.binlog_check_constraint_checks_flag`), and again without the suite prefix if the first returns nothing.
 2. A short, distinctive fragment of the reference failure text (e.g. `SERVER_MYPORT_2` or the specific error string), phrase-quoted the same way - some failures get reported without the test name typed literally.
 
-A `total` of 0 across both is authoritative: no ticket currently mentions this test/error as literal text. Any hit found this way should still be read (fetch the issue, compare its description/error text to the reference with the Step 2 similarity function) before calling it a duplicate - a shared fragment is not automatically the same bug.
+An empty `issues` list across both is authoritative, once the pre-flight login check passed: no ticket currently mentions this test/error as literal text. Any hit found this way should still be read (fetch the issue, compare its description/error text to the reference with the Step 2 similarity function) before calling it a duplicate - a shared fragment is not automatically the same bug.
 
 **If a live (non-closed) match is found:** stop, report it, and do not file a new ticket. Follow `jira-ticket`'s duplicate-handling menu (comment / extend versions / skip) if the user wants to act on it.
 

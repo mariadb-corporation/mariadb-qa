@@ -1,0 +1,26 @@
+SET GLOBAL query_cache_size= 1048576;
+SET GLOBAL query_cache_type= 1;
+SET SESSION query_cache_type= 1;
+CREATE TABLE t1 (a INT) WITH SYSTEM VERSIONING;
+INSERT INTO t1 VALUES (1);
+CREATE TABLE t2 (s VARCHAR(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin);
+INSERT INTO t2 VALUES ('a'), ('A');
+CREATE VIEW v1 AS SELECT HEX(AES_ENCRYPT('abc', 'k')) AS h FROM t1;
+SELECT COUNT(*) FROM t1;
+SELECT 'abc' REGEXP 'a b c' AS r FROM t1;
+WITH RECURSIVE c AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM c WHERE n < 100) SELECT COUNT(*) AS k FROM c JOIN t1;
+SELECT COUNT(DISTINCT CONVERT(s USING utf8mb4)) AS d FROM t2;
+SELECT h FROM v1;
+SET SESSION system_versioning_asof= '2000-01-01 00:00:00';
+SELECT COUNT(*) FROM t1;
+SET SESSION system_versioning_asof= DEFAULT;
+SET SESSION default_regex_flags= 'EXTENDED';
+SELECT 'abc' REGEXP 'a b c' AS r FROM t1;
+SET SESSION max_recursive_iterations= 5;
+WITH RECURSIVE c AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM c WHERE n < 100) SELECT COUNT(*) AS k FROM c JOIN t1;
+SET SESSION character_set_collations= 'utf8mb4=utf8mb4_bin';
+SELECT COUNT(DISTINCT CONVERT(s USING utf8mb4)) AS d FROM t2;
+SET SESSION block_encryption_mode= 'aes-256-ecb';
+SELECT h FROM v1;
+#CLI: the five SELECTs after the SET lines give 1, 0, 100, 1 and AA215862CFA049B2886E7E0A97EC8AD3 from the query cache, where 0, 1, 6, 2 and C6E5D6D3C887ACE03CAD0F66F028C8BB are right
+#ERR: - (no error)

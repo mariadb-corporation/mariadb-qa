@@ -37,7 +37,7 @@ ATTACHED = '\033[1;92m'  # the pid of an attached screen: bold, in a lighter gre
 BOLD = '\033[1m'
 RESET = '\033[0m'
 # the usage bands of the footer, drawn as claude_statusline_teams.py draws them, in the 256 colours GNU screen has
-BAR = 14                  # width of a band
+BAR = 13                  # width of a band
 BARBG = '\033[48;5;234m'  # the empty part of a band
 INBAR = '\033[38;5;243m'  # text in a band
 FADED = '\033[38;5;239m'  # text in a band whose numbers are over 15 minutes old
@@ -351,7 +351,7 @@ def account(pid, base):
 def band(label, pct, hhmm, stale, color):
   # one usage band, as plain text and as drawn: label and use on the left, the reset time on the right, and a
   # fill as wide as the use. The fill is grey, yellow above 77.5% and red above 90%
-  head = f'{label}: {round(pct)}%'
+  head = f'{label}:{round(pct)}%'
   if not hhmm:  # with no time to sit on the right, the use goes there
     head, hhmm = f'{label}:', f'{round(pct)}%'
   text = head + ' ' * (BAR - len(head) - len(hhmm)) + hhmm
@@ -373,9 +373,9 @@ def usage(now, color, active):
   # and weekly use as bands, from the last reply a session got and, for a login saved by claude_accounts.md, from
   # the usage endpoint. Of two copies of a window, the one that resets later is newer, and in one window the
   # higher number is newer, as use only climbs. A window past its reset time shows 0%, and numbers over 15
-  # minutes old are faded. An Enterprise login has no such limits, so it shows the total cost of its sessions:
-  # ent $31.64 total; a Teams login shows none. An account with no use kept is left out. The active account has a
-  # star after its name: t2*
+  # minutes old are faded. An Enterprise login has no such limits, so it shows the total cost of its sessions,
+  # with E for ent: E $31.64; a Teams login shows none. An account with no use kept is left out. The active
+  # account has a star after its name: t2*
   copies = {}  # account -> window -> [(percentage, reset time, time the numbers were read)]
   for path in glob.glob(f'{USE}/rate_limits*.json'):
     got = load(path)
@@ -411,13 +411,13 @@ def usage(now, color, active):
       stale = now - max((r for _, r in same if isinstance(r, (int, float))), default=0) >= 900
       if at > now:
         parts.append(band(label, max(p for p, _ in same), datetime.fromtimestamp(at).strftime('%H:%M'), stale, color))
-        day = datetime.fromtimestamp(at).strftime('%a')
+        day = datetime.fromtimestamp(at).strftime('%a')[:2]
       else:
         parts.append(band(label, 0, '', stale, color))
     if name in cost and not name.startswith('t'):
-      parts.append((f'${cost[name]:,.2f} total',) * 2)
+      parts.append((f'${cost[name]:,.2f}',) * 2)
     if parts:
-      mark = name + '*' if active and name == active else name
+      mark = ('E' + name[3:] if name.startswith('ent') else name) + ('*' if active and name == active else '')
       shown.append(tuple(' '.join(x for x in [mark] + [part[i] for part in parts] + [day] if x) for i in (0, 1)))
   return shown
 
@@ -488,16 +488,13 @@ def frame(width, height, color):
                 + paint(' ' + '─' * (width - 5 - cells(plain) - cells(end)) + end + right, LINE))
     return paint(left + '─ ', LINE) + fit(plain, width - 6) + paint(' ─' + right, LINE)
 
-  clock = time.strftime('%H:%M:%S')
   lines = [('', '')]  # each footer line, as plain text and as drawn
   for item in usage(now, color, active):
     if lines[-1][0] and cells(lines[-1][0]) + 3 + cells(item[0]) > width - 4:
       lines.append(item)
     else:
       lines[-1] = tuple(f'{a} | {b}' if a else b for a, b in zip(lines[-1], item))
-  if cells(lines[-1][0]) + 3 + len(clock) > width - 4:
-    lines.append(('', ''))
-  lines[-1] = tuple(t + ' ' * (width - 4 - cells(lines[-1][0]) - len(clock)) + clock for t in lines[-1])
+  lines = [t for t in lines if t[0]]  # no footer when no account use is kept
   if listed is None:
     lines.insert(0, ('claude agents --json gave no session list',) * 2)
   more = []
@@ -506,8 +503,8 @@ def frame(width, height, color):
     more = [(f'… {len(rows) - keep} more rows', LINE)]
     rows = rows[:keep]
   top = [('CLAUDE SESSIONS', TITLE), (f'total {sum(count.values())}', BOLD)]
-  top += [(f'{st} {n}', INK[st]) for st, n in count.items() if n or st != 'blocked']
-  return ([rule('┌', '┐', top, '*: Active account'), row(HEAD, '')] + [row(r[3], INK[r[2]]) for r in rows]
+  top += [(f'{st} {n}', INK[st]) for st, n in count.items() if n or st != 'blocked'] + [('*: Active account', TITLE)]
+  return ([rule('┌', '┐', top, time.strftime('%H:%M:%S')), row(HEAD, '')] + [row(r[3], INK[r[2]]) for r in rows]
           + [rule('└', '┘', more)]
           + [f'  {d}{" " * (width - 4 - cells(t))}  ' if cells(t) <= width - 4 else f'  {fit(t, width - 4)}  '
              for t, d in lines])

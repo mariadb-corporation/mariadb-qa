@@ -34,9 +34,14 @@ while read -r BUG; do
   # Temporary files for current bug lines
   KB_CURLINES=$(mktemp)
   KBS_CURLINES=$(mktemp)
+  KBSEC_CURLINES=$(mktemp)
+  KBSSEC_CURLINES=$(mktemp)
 
-  grep --binary-files=text "$BUG" known_bugs.strings | grep --binary-files=text -v '## Fixed' > "$KB_CURLINES"
-  grep --binary-files=text "$BUG" known_bugs.strings.SAN | grep --binary-files=text -v '## Fixed' > "$KBS_CURLINES"
+  # The key must not run on into more digits: MDEV-4230 is not MDEV-42300
+  grep --binary-files=text -E "${BUG}([^0-9]|$)" known_bugs.strings | grep --binary-files=text -v '## Fixed' > "$KB_CURLINES"
+  grep --binary-files=text -E "${BUG}([^0-9]|$)" known_bugs.strings.SAN | grep --binary-files=text -v '## Fixed' > "$KBS_CURLINES"
+  grep --binary-files=text -E "${BUG}([^0-9]|$)" known_bugs.strings.sec 2>/dev/null | grep --binary-files=text -v '## Fixed' > "$KBSEC_CURLINES"  # The .sec lists hold the dev-only security bugs; they are not in git and may be absent
+  grep --binary-files=text -E "${BUG}([^0-9]|$)" known_bugs.strings.SAN.sec 2>/dev/null | grep --binary-files=text -v '## Fixed' > "$KBSSEC_CURLINES"
 
   update_fixed_bugs(){
     local tmp_file=$1
@@ -61,13 +66,15 @@ while read -r BUG; do
   # Update fixed bugs in kb/kbs
   update_fixed_bugs "$KB_CURLINES" known_bugs.strings
   update_fixed_bugs "$KBS_CURLINES" known_bugs.strings.SAN
+  update_fixed_bugs "$KBSEC_CURLINES" known_bugs.strings.sec
+  update_fixed_bugs "$KBSSEC_CURLINES" known_bugs.strings.SAN.sec
 
   # Cleanup temp files
-  rm -f "$KB_CURLINES" "$KBS_CURLINES"
+  rm -f "$KB_CURLINES" "$KBS_CURLINES" "$KBSEC_CURLINES" "$KBSSEC_CURLINES"
 
   # Check which filter files contain this bug
   for i in "${!FILES[@]}"; do
-    if grep -qi "$BUG" "${FILES[$i]}"; then
+    if grep -qiE "${BUG}([^0-9]|$)" "${FILES[$i]}"; then
       MATCHED_BUGS[$i]="${MATCHED_BUGS[$i]}$BUG "
     fi
   done

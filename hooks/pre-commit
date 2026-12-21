@@ -1,5 +1,9 @@
 #!/bin/bash
 # Blocks a commit that would place confidential content into this PUBLIC repo.
 # Activated per clone via: git config core.hooksPath <repo>/hooks  (linkit sets this).
+set -o pipefail
 ROOT="$(git rev-parse --show-toplevel)"
-exec "$ROOT/skills/_check/public_safety_scan.sh"
+status=0
+"$ROOT/skills/_check/public_safety_scan.sh" || status=1
+git diff --cached -U0 --no-color --no-renames --no-ext-diff --no-textconv | "$ROOT/skills/_check/restricted_ticket_scan.sh" || status=1
+exit $status

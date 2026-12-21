@@ -3,7 +3,7 @@
 
 # This script generates a UniqueID (using new_text_string.sh) for a given crash, assert, ASAN, UBSAN, LSAN, TSAN or MSAN issue
 # It is generall executed from within a BASEDIR which has experienced a failure of any of these types
-# It also outputs handy JIRA search URL's and handy JIRA formatting strings to aid with logging bugs at jira.mariadb.org
+# It also outputs handy JIRA search URL's and handy JIRA formatting strings to aid with logging bugs at mariadb.atlassian.net
 
 set +H  # Disables history substitution and avoids  -bash: !: event not found  like errors
 
@@ -74,12 +74,13 @@ if [ "${FRAMEX}" == "ut_dbg_assertion_failed" -o "${FRAMEX}" == "mysql_execute_c
   FRAMEX="$(echo "${TEXT}" | sed 's/.*|.*|\(.*\)|.*|.*$/\1/')"
   FRAMESELECTED="2nd"
 fi
+# The .sec lists hold the dev-only security bugs; they are not in git and may be absent
 if [[ "${TEXT}" != *"SAN"* ]]; then  # Normal bug
-  OUT="$(grep -Fi --binary-files=text "${TEXT}" ~/mariadb-qa/known_bugs.strings)"
-  OUT2="$(grep -Fi --binary-files=text "${FRAMEX}" ~/mariadb-qa/known_bugs.strings)"
+  OUT="$(grep -hsFi --binary-files=text "${TEXT}" ~/mariadb-qa/known_bugs.strings ~/mariadb-qa/known_bugs.strings.sec)"
+  OUT2="$(grep -hsFi --binary-files=text "${FRAMEX}" ~/mariadb-qa/known_bugs.strings ~/mariadb-qa/known_bugs.strings.sec)"
 else  # *SAN bug
-  OUT="$(grep -Fi --binary-files=text "${TEXT}" ~/mariadb-qa/known_bugs.strings.SAN)"
-  OUT2="$(grep -Fi --binary-files=text "${FRAMEX}" ~/mariadb-qa/known_bugs.strings.SAN)"
+  OUT="$(grep -hsFi --binary-files=text "${TEXT}" ~/mariadb-qa/known_bugs.strings.SAN ~/mariadb-qa/known_bugs.strings.SAN.sec)"
+  OUT2="$(grep -hsFi --binary-files=text "${FRAMEX}" ~/mariadb-qa/known_bugs.strings.SAN ~/mariadb-qa/known_bugs.strings.SAN.sec)"
 fi
 if [ -z "${OUT}" ]; then
   if [ -z "${OUT2}" ]; then 
@@ -106,7 +107,7 @@ FRAMEX="$(echo -n "${FRAMEX}" | perl -MURI::Escape -le 'print uri_escape <STDIN>
 FRAMEY="$(echo "${TEXT}" | sed 's/.*|\(.*\)|.*|.*$/\1/' | perl -MURI::Escape -le 'print uri_escape <STDIN>' | sed 's|\%0A||g')"
 FRAMEZ="$(echo "${TEXT}" | sed 's/.*|\(.*\)|.*$/\1/' | perl -MURI::Escape -le 'print uri_escape <STDIN>' | sed 's|\%0A||g')"
 #FRAME4="$(echo "${TEXT}" | sed 's/.*|\(.*\)$/\1/')"  // Last frame not used
-echo "https://jira.mariadb.org/issues/?jql=text%20~%20%22%5C%22${FRAMEX}%5C%22%22%20and%20text%20~%20%22%5C%22${FRAMEY}%5C%22%22%20and%20text%20~%20%22%5C%22${FRAMEZ}%5C%22%22%20ORDER%20BY%20status%20ASC%2Cupdated%20DESC"
+echo "https://mariadb.atlassian.net/issues/?jql=text%20~%20%22%5C%22${FRAMEX}%5C%22%22%20and%20text%20~%20%22%5C%22${FRAMEY}%5C%22%22%20and%20text%20~%20%22%5C%22${FRAMEZ}%5C%22%22%20ORDER%20BY%20status%20ASC%2Cupdated%20DESC"
 
 ASSERT="$(echo -n "${TEXT}" | sed 's/||/DUMMYREP/g' | sed 's/|.*//' | sed 's/DUMMYREP/||/g;' | sed 's/MUTEX_ERROR[|]*//')"
 if [[ "${ASSERT}" != "SIGSEGV" && "${ASSERT}" != "SIGABRT" && "${TEXT}" != *"SAN"* ]]; then
@@ -114,7 +115,7 @@ if [[ "${ASSERT}" != "SIGSEGV" && "${ASSERT}" != "SIGABRT" && "${TEXT}" != *"SAN
   if [ ${NOPERL} -eq 0 ]; then  # Properly escape all special characters to generate a correct URL
     ASSERT="$(echo -n "${ASSERT}" | perl -MURI::Escape -le 'print uri_escape <STDIN>' | sed 's|\%0A||g')"
   fi
-  echo "https://jira.mariadb.org/issues/?jql=text%20~%20%22%5C%22${ASSERT}%5C%22%22%20ORDER%20BY%20status%20ASC%2Cupdated%20DESC"
+  echo "https://mariadb.atlassian.net/issues/?jql=text%20~%20%22%5C%22${ASSERT}%5C%22%22%20ORDER%20BY%20status%20ASC%2Cupdated%20DESC"
 fi
 
 echo '----- Handy extra noformat strings -----'

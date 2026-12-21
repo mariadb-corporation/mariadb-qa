@@ -88,8 +88,8 @@ fi
 
 # *SAN Setup for startup.sh itself, also see add_san_options() which is used for the scripts that startup.sh creates
 # detect_invalid_p inter_pairs changed from 1 to 3 at start of 2021 (effectively used since)
-export ASAN_OPTIONS=suppressions=${SCRIPT_PWD}/ASAN.filter:quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1
-# check_initialization_order=1 cannot be used due to https://jira.mariadb.org/browse/MDEV-24546 TODO
+export ASAN_OPTIONS=suppressions=${SCRIPT_PWD}/ASAN.filter:quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1:handle_segv=2
+# check_initialization_order=1 cannot be used due to https://mariadb.atlassian.net/browse/MDEV-24546 TODO
 # detect_stack_use_after_return=1 will likely require thread_stack increase (check error log after ./all) TODO
 #echo "export ASAN_OPTIONS=suppressions=${SCRIPT_PWD}/ASAN.filter:quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1" >> "${1}"
 export UBSAN_OPTIONS=suppressions=${SCRIPT_PWD}/UBSAN.filter:print_stacktrace=1:report_error_type=1
@@ -98,8 +98,8 @@ export MSAN_OPTIONS=abort_on_error=1:poison_in_dtor=0
 
 add_san_options() {  # For the scripts that startup.sh creates
   # detect_invalid_pointer_pairs changed from 1 to 3 at start of 2021 (effectively used since)
-  echo "export ASAN_OPTIONS=suppressions=${SCRIPT_PWD}/ASAN.filter:quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1" >>"${1}"
-  # check_initialization_order=1 cannot be used due to https://jira.mariadb.org/browse/MDEV-24546 TODO
+  echo "export ASAN_OPTIONS=suppressions=${SCRIPT_PWD}/ASAN.filter:quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1:handle_segv=2" >>"${1}"
+  # check_initialization_order=1 cannot be used due to https://mariadb.atlassian.net/browse/MDEV-24546 TODO
   # detect_stack_use_after_return=1 will likely require thread_stack increase (check error log after ./all) TODO
   #echo "export ASAN_OPTIONS=suppressions=${SCRIPT_PWD}/ASAN.filter:quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1" >> "${1}"
   echo "export UBSAN_OPTIONS=suppressions=${SCRIPT_PWD}/UBSAN.filter:print_stacktrace=1:report_error_type=1" >>"${1}"
@@ -233,7 +233,7 @@ if [ -r ${HOME}/mariadb-qa/fuzzer/afl ]; then
   ln -s ${HOME}/mariadb-qa/fuzzer/afl ./afl
 fi
 # NEW  (Note that we can clear __AFL_SHM_ID and AFL_MAP_SIZE ocne server is started as it maintains the same when already started)
-echo "export ASAN_OPTIONS=suppressions=${SCRIPT_PWD}/ASAN.filter:quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1; export UBSAN_OPTIONS=suppressions=${SCRIPT_PWD}/UBSAN.filter:print_stacktrace=1:report_error_type=1; export TSAN_OPTIONS=suppressions=${SCRIPT_PWD}/TSAN.filter:suppress_equal_stacks=1:history_size=7:second_deadlock_stack=1:verbosity=1; export MSAN_OPTIONS=abort_on_error=1:poison_in_dtor=0; ./kill >/dev/null 2>&1; rm -f ./AFL_SHM.ID; export -n __AFL_SHM_ID; export -n AFL_MAP_SIZE; echo 'Armed: you can now start squirrel.'; echo 'Doing so will trigger the server to start (and reboot with a clean data dir when crashed)...'; while true; do if ${PWD}/bin/mysqladmin ping -uroot -S${PWD}/socket.sock > /dev/null 2>&1; then export -n __AFL_SHM_ID; export -n AFL_MAP_SIZE; sleep 0.2; else export -n __AFL_SHM_ID; export AFL_MAP_SIZE=50000000; while [ ! -r ${PWD}/AFL_SHM.ID ]; do sleep 0.2; done; export __AFL_SHM_ID=\$(cat AFL_SHM.ID); ./all_no_cl; sleep 0.2; export -n AFL_MAP_SIZE; export -n AFL_MAP_SIZE; fi; done" >aflnew
+echo "export ASAN_OPTIONS=suppressions=${SCRIPT_PWD}/ASAN.filter:quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1:handle_segv=2; export UBSAN_OPTIONS=suppressions=${SCRIPT_PWD}/UBSAN.filter:print_stacktrace=1:report_error_type=1; export TSAN_OPTIONS=suppressions=${SCRIPT_PWD}/TSAN.filter:suppress_equal_stacks=1:history_size=7:second_deadlock_stack=1:verbosity=1; export MSAN_OPTIONS=abort_on_error=1:poison_in_dtor=0; ./kill >/dev/null 2>&1; rm -f ./AFL_SHM.ID; export -n __AFL_SHM_ID; export -n AFL_MAP_SIZE; echo 'Armed: you can now start squirrel.'; echo 'Doing so will trigger the server to start (and reboot with a clean data dir when crashed)...'; while true; do if ${PWD}/bin/mysqladmin ping -uroot -S${PWD}/socket.sock > /dev/null 2>&1; then export -n __AFL_SHM_ID; export -n AFL_MAP_SIZE; sleep 0.2; else export -n __AFL_SHM_ID; export AFL_MAP_SIZE=50000000; while [ ! -r ${PWD}/AFL_SHM.ID ]; do sleep 0.2; done; export __AFL_SHM_ID=\$(cat AFL_SHM.ID); ./all_no_cl; sleep 0.2; export -n AFL_MAP_SIZE; export -n AFL_MAP_SIZE; fi; done" >aflnew
 chmod +x aflnew
 
 #GR startup scripts
@@ -389,6 +389,7 @@ if [[ $MDG -eq 1 ]]; then
     MDG_LADDRS+=("$LADDR")
     cp my.cnf n${i}.cnf
     sed -i "2i server-id=10${i}" n${i}.cnf
+    if [ ${i} -gt 1 ]; then sed -i "2i symbolic-links=0" n${i}.cnf; fi  # Nodes 2 and up ignore DATA and INDEX DIRECTORY: every node would resolve them to the same files
     sed -i "2i wsrep_node_incoming_address=$ADDR" n${i}.cnf
     sed -i "2i wsrep_node_address=$ADDR" n${i}.cnf
     sed -i "2i wsrep_sst_receive_address=$SST_PORT" n${i}.cnf
@@ -439,9 +440,11 @@ if [[ $MDG -eq 1 ]]; then
   echo "mkdir -p \"\${_RR_TRACE_DIR}\"" >> ./gal_start_rr
   echo "./gal_stop >/dev/null 2>&1;./gal_kill >/dev/null 2>&1" >./gal_init
   echo "rm -Rf ${PWD}/node* ${PWD}/tmp*" >>./gal_init
+  echo "mkdir ${PWD}/tmp" >>./gal_init  # The generator's '../tmp/...' file paths resolve here from the node datadirs
   echo "" > ./gal_stop
   echo "./gal_stop >/dev/null 2>&1" >gal_wipe
   echo "rm -Rf ${PWD}/node* ${PWD}/tmp* ${PWD}/galera_rr" >> ./gal_wipe
+  echo "mkdir ${PWD}/tmp" >> ./gal_wipe  # The generator's '../tmp/...' file paths resolve here from the node datadirs
   for i in $(seq 1 "${NR_OF_NODES}"); do
     echo "mkdir ${PWD}/tmp${i}">>./gal_init
     echo "mkdir ${PWD}/tmp${i}">>./gal_wipe
@@ -570,16 +573,17 @@ if [ -d "${MTR_DIR}" ]; then
   add_san_options ${MTR_DIR}/mtra
   echo 'echo 0x11 > /proc/self/coredump_filter 2>/dev/null  # Smaller cores; bt + locals retained' >> ${MTR_DIR}/mtra
   echo 'echo "Running: ./mtr ${*}"' >> ${MTR_DIR}/mtra
+  # "${@}" passes each argument as given, so an argument with a space stays one argument
   if [[ "${PWD}" == *"TSAN"* ]]; then
     # 13.0+ innodb_buffer_pool_size_max default (8 TiB address-space reservation) cannot map within the TSAN-restricted address space
-    echo './mtr --mysqld=--loose-innodb-buffer-pool-size-max=2G ${*}' >> ${MTR_DIR}/mtra
+    echo './mtr --mysqld=--loose-innodb-buffer-pool-size-max=2G "${@}"' >> ${MTR_DIR}/mtra
   elif [[ "${PWD}" == *"VAL_"* ]]; then
     # VAL_ basedirs run MTR under Valgrind; MTR applies its own valgrind.supp suppressions automatically (lib/My/Debugger.pm)
     # The buffer pool cap avoids memcheck stalling on the 13.0+ innodb_buffer_pool_size_max 8 TiB address-space reservation;
     # native AIO is disabled because Valgrind does not support io_uring (InnoDB hangs right after 'Using io_uring')
-    echo './mtr --valgrind --mysqld=--loose-innodb-buffer-pool-size-max=2G --mysqld=--loose-innodb-use-native-aio=0 ${*}' >> ${MTR_DIR}/mtra
+    echo './mtr --valgrind --mysqld=--loose-innodb-buffer-pool-size-max=2G --mysqld=--loose-innodb-use-native-aio=0 "${@}"' >> ${MTR_DIR}/mtra
   else
-    echo './mtr ${*}' >> ${MTR_DIR}/mtra
+    echo './mtr "${@}"' >> ${MTR_DIR}/mtra
   fi
   chmod +x ${MTR_DIR}/mtra
   echo '#!/bin/bash' >${MTR_DIR}/cl_mtr
@@ -1024,7 +1028,7 @@ cat t_tmp1 >>test_pquery_timed
 rm -f t_tmp1
 echo "#!/bin/bash" >test_sanity
 echo "rm -f ts.log; ./kill >/dev/null 2>&1;" >>test_sanity
-echo "LOOP=0; COUNT=0; INPUT=\"input.sql\"; if [ -z \"\${1}\" ]; then cat ${HOME}/mariadb-qa/BUGS/*.sql > input.sql; else INPUT=\"\${1}\"; fi;" >>test_sanity
+echo "LOOP=0; COUNT=0; INPUT=\"input.sql\"; if [ -z \"\${1}\" ]; then cat ${HOME}/mariadb-qa/BUGS/*.sql ${HOME}/mariadb-qa/BUGS/*.sql.sec 2>/dev/null > input.sql; else INPUT=\"\${1}\"; fi;" >>test_sanity
 echo "if [ -z \"\${2}\" ]; then NROFLINES=\$(wc -l \"\${INPUT}\" | sed 's| .*||'); else NROFLINES=\"\${2}\"; fi;" >>test_sanity
 echo "echo \"INPUT: \${INPUT} | INPUT Lines: \$(wc -l \"\${INPUT}\" | sed 's| .*||') [\${NROFLINES} Used]\"" >>test_sanity
 echo "while true; do LOOP=\$[ \${LOOP} + 1 ]; echo \"Loop #\${LOOP} [\${COUNT}] @ \$(date +'%D %T' | tr -d '\n')\" | tee -a ts.log; rm -f tt.res; grep -hvi --binary-files=text 'shutdown' "\${INPUT}" | shuf --random-source=/dev/urandom -n \${NROFLINES} > in.sql; timeout -k180 -s9 180s bash -c './all_no_cl >/dev/null'; timeout -k1300 -s9 1300s bash -c './test >/dev/null 2>&1'; timeout -k150 -s9 150s bash -c './stop >/dev/null 2>&1'; timeout -k150 -s9 150s bash -c './kill >/dev/null 2>&1'; timeout -k150 -s9 150s bash -c './kill >/dev/null 2>&1'; timeout -k120 -s9 120s bash -c '${HOME}/tt > tt.res'; if ! grep -qiE 'ALREADY KNOWN BUG|Assert: no core file found|MEMORY_NOT_FREED|Address already in use' tt.res; then COUNT=\$[ \${COUNT} + 1] ; cat tt.res | tee -a ts.log; cp in.sql \${COUNT}.sql; cp tt.res \${COUNT}.tt; else cat tt.res | head -n2 | tail -n1 | sed 's|^|  |' | tee -a ts.log; fi; done" >>test_sanity

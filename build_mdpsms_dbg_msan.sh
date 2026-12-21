@@ -23,7 +23,7 @@ export MSAN_LIBDIR=/MSAN_libs  # Do not change this path without changing msan.i
 LD_LOCATION="/usr/bin/ld.lld-${CLANG_VERSION}"
 USE_AFL=0               # 0 or 1 # Use the American Fuzzy Lop gcc/g++ wrapper instead of gcc/g++
 AFL_LOCATION="$(cd `dirname $0` && pwd)/fuzzer/afl-2.52b"
-IGNORE_WARNINGS=1       # 0 or 1 # Ignore warnings by using -DMYSQL_MAINTAINER_MODE=OFF. When ignoring warnings, regularly check that existing bugs are fixed. This option additionally sets -DWARNING_AS_ERROR empty so warnings will never be treated as errors. #TODO: consider implementing -DMYSQL_MAINTAINER_MODE=WARN (also disables -Werror, just like, presumably, =OFF, though it will likely not work to avoid for example the lib https://jira.mariadb.org/browse/MDEV-32483 compile error wheras -DWARNING_AS_ERROR='' does)
+IGNORE_WARNINGS=1       # 0 or 1 # Ignore warnings by using -DMYSQL_MAINTAINER_MODE=OFF. When ignoring warnings, regularly check that existing bugs are fixed. This option additionally sets -DWARNING_AS_ERROR empty so warnings will never be treated as errors. #TODO: consider implementing -DMYSQL_MAINTAINER_MODE=WARN (also disables -Werror, just like, presumably, =OFF, though it will likely not work to avoid for example the lib https://mariadb.atlassian.net/browse/MDEV-32483 compile error wheras -DWARNING_AS_ERROR='' does)
 
 RANDOMD=$(${HOME}/mariadb-qa/random --digits 6)  # Random 6 digit for tmp directory name
 
@@ -219,7 +219,7 @@ if [ $USE_SAN -eq 1 ]; then
   else
     if [ ${ASAN_OR_MSAN} -eq 0 ]; then
       SAN="-DWITH_ASAN=ON -DWITH_ASAN_SCOPE=ON -DWITH_UBSAN=ON -DWSREP_LIB_WITH_ASAN=ON"  # Both, default (not-Spider)
-      #PREFIX="UBSAN_SPIDER_"; SAN="-DWITH_UBSAN=ON"  # Spider UBSAN Only https://jira.mariadb.org/browse/MDEV-26541
+      #PREFIX="UBSAN_SPIDER_"; SAN="-DWITH_UBSAN=ON"  # Spider UBSAN Only https://mariadb.atlassian.net/browse/MDEV-26541
       #PREFIX="ASAN_SPIDER_"; SAN="-DWITH_ASAN=ON -DWITH_ASAN_SCOPE=ON -DWSREP_LIB_WITH_ASAN=ON"  # Spider ASAN only, same URL
     else
       # While it may be technically possible to combine MSAN with UBSAN (TBD), within MariaDB testing, UBSAN builds are already extensively tested in combination with ASAN. It makes most sense to have separate/unclogged MSAN builds. Instrumented MSAN system libraries are build with -fsanitize=memory, ref mariadb-qa/msan.instrumentedlibs_ubuntu2404.sh
@@ -336,7 +336,7 @@ cp -R ${CURPATH} ${CURPATH}_dbg_msan
 cd ${CURPATH}_dbg_msan
 
 # Replace any old CMAKE_MINIMUM_REQUIRED strings like 'CMAKE_MINIMUM_REQUIRED(VERSION 2.8.12)' in all CMakeLists.txt files
-# Ref for example https://jira.mariadb.org/browse/MCOL-6004 and https://jira.mariadb.org/browse/MENT-2383
+# Ref for example https://mariadb.atlassian.net/browse/MCOL-6004 and https://mariadb.atlassian.net/browse/MENT-2383
 # Even if issues in this area are resolved over time, please leave this code, as older revisions will still require
 # this patch to be in place, so as to be able to build (think for example about git-bisect using older revisions)
 # Examples observed: CMakeLists.txt, storage/mroonga/CMakeLists.txt, wsrep-lib/CMakeLists.txt, blackbox/CMakeLists.txt,

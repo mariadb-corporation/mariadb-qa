@@ -11,7 +11,7 @@ The report printed at the end is one JSON object with, at the same level:
   top_fail_tests_all_suites  the most failing tests, with a breakdown per release branch,
                              except the ones in not_merged_to_all_yet
   not_merged_to_all_yet      the tests among the top failing ones that already have an MDEV
-                             (jira.mariadb.org) with a fix commit (GitHub) that is merged to
+                             (Jira) with a fix commit (GitHub) that is merged to
                              some release branches but has not reached a branch the test still
                              fails on. A record is the entry the test would have had in the
                              ranking, and the MDEV, the fix commit and which branches have the
@@ -20,13 +20,15 @@ The report printed at the end is one JSON object with, at the same level:
                              one at the time of the run, whatever date range was asked for.
 An MDEV is taken to be about a test when the test name, suite included, is in its summary.
 GitHub allows 60 requests an hour to anonymous clients, which a run with several fixed MDEVs
-can use up: set GITHUB_TOKEN (or GH_TOKEN) to a GitHub token to lift that. Nothing else is
-needed, and nothing is written to Jira or GitHub.
+can use up: set GITHUB_TOKEN (or GH_TOKEN) to a GitHub token to lift that. Jira needs the
+email and API token that ~/jira --login stores in ~/.config/mariadb-qa (or JIRA_EMAIL and
+JIRA_PAT). Nothing is written to Jira or GitHub.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import html
 import json
@@ -85,7 +87,7 @@ SIMILARITY_THRESHOLD = 0.60
 # on that branch although the MDEV that fixed it is closed. The 'not_merged_to_all_yet' report
 # finds those tests, and takes them out of the ranking of the top failing tests: Jira says which
 # MDEV fixed a test, GitHub says which branches have the fix.
-JIRA_URL = "https://jira.mariadb.org"
+JIRA_URL = "https://mariadb.atlassian.net"
 GITHUB_API_URL = "https://api.github.com"
 GITHUB_REPO = "MariaDB/server"
 JIRA_MAX_RESULTS = 50
@@ -598,8 +600,7 @@ def jira_fixed_tickets(test_name: str) -> list[dict[str, Any]]:
     """The MDEVs resolved as Fixed in the last MERGE_LOOKBACK_DAYS that name a test in their
     summary, most recently resolved first. The name is searched as an exact phrase: JQL's
     plain 'text ~' splits it on the dots and underscores and ORs the pieces, which matches
-    every ticket that merely shares a common word with it. Anonymous, read-only: MDEV is a
-    public project.
+    every ticket that merely shares a common word with it. Read-only.
 
     Precision matters more than recall here, as a test taken to have a fix leaves the ranking.
     So the summary only: a description that lists the test (an umbrella such as 'Tests failing
@@ -622,7 +623,7 @@ def jira_fixed_tickets(test_name: str) -> list[dict[str, Any]]:
         "fields": "summary,created,resolutiondate,fixVersions",
         "maxResults": JIRA_MAX_RESULTS,
     }
-    data = fetch_json(f"{JIRA_URL}/rest/api/2/search?{urlencode(params)}", expect=dict)
+    data = fetch_json(f"{JIRA_URL}/rest/api/2/search/jql?{urlencode(params)}", headers=jira_auth(), expect=dict)
 
     tickets = []
     for issue in data.get("issues", []):
@@ -639,6 +640,27 @@ def jira_fixed_tickets(test_name: str) -> list[dict[str, Any]]:
             }
         )
     return tickets
+
+
+@lru_cache(maxsize=None)
+def jira_auth() -> dict[str, str]:
+    """The Authorization header for Jira, from the email and API token that ~/jira --login stores
+    (JIRA_EMAIL and JIRA_PAT come first). Jira answers a search with no login, or a wrong token,
+    with no tickets, so the login is checked once."""
+    values = []
+    for env, name in (("JIRA_EMAIL", "jira.email"), ("JIRA_PAT", "jira.pat")):
+        value = os.environ.get(env, "").strip()
+        if not value:
+            try:
+                value = (Path.home() / ".config" / "mariadb-qa" / name).read_text(encoding="utf-8").strip()
+            except OSError:
+                pass
+        values.append(value)
+    if not all(values):
+        raise RuntimeError("no Jira email or API token: run ~/jira --login, or set JIRA_EMAIL and JIRA_PAT")
+    header = {"Authorization": "Basic " + base64.b64encode(":".join(values).encode()).decode()}
+    fetch_json(f"{JIRA_URL}/rest/api/2/myself", headers=header, expect=dict)
+    return header
 
 
 def github_json(path: str, params: dict[str, Any], expect: type) -> Any:

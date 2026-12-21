@@ -81,6 +81,12 @@ if (!$mysql_errno)
 ```
 
   The failure then reads `mysqltest: At line 9: ONLY_FULL_GROUP_BY accepted an ORDER BY column that is not in GROUP BY`. `$mysql_errno` holds the last statement's error number, 0 on success, so no backtick capture is involved. For a wrong result, capture with `query_get_value(SELECT ..., <col_or_alias>, 1)` and `--die` on the wrong value. Write the `--die` text as one plain sentence naming what went wrong, never a code reference or an error number. Start it with plain words, never with an SQL keyword: `CREATE TABLE AS SELECT on a partitioned table was not replicated` reads as an SQL statement rather than as the verdict, while `The new partitioned table exists on node 1 but not on node 2. It was not replicated to the cluster.` reads as the finding. A crash gate needs none of this: the server dies and the failure is self-evident.
+- Use the simplest form that shows the bug, in this order:
+  1. Plain SQL, with the mysqltest commands it needs, such as `--error`, `connect`, `send` and `reap`, `--write_file`, `--remove_file`, and `--exec` of a client tool such as `$MYSQL_BINLOG`. `LOAD_FILE()` and `SELECT ... INTO DUMPFILE` read and write binary bytes.
+  2. `DEBUG_SYNC`, when plain SQL cannot show the bug, such as a race that needs a thread held at one point. Add `--source include/have_debug_sync.inc`, and end the test with `SET DEBUG_SYNC='RESET';`, as a signal left set fails MTR's internal check of the test case. A `debug_dbug` keyword for an error path goes here too, with `--source include/have_debug.inc`. Both skip on an optimized build.
+  3. Other code written for the test, such as a `--perl` block or a Python, C or C++ program that `--exec` runs, only when 1 and 2 cannot show the bug, such as for a change to a few bytes in a data file while the server is down.
+
+  A testcase outside MTR, such as a short script or a small C program, only when MTR cannot reproduce the bug, or when MTR would be very cumbersome. Keep it short and simple.
 - Functional (non-crash) feature pre-tests use the plain `test` db and UPPERCASE SQL.
 - CLI vs MTR: if the exact SQL runs in both, note "CLI/MTR compatible" (one block). If MTR needs guards/directives the CLI lacks, present two blocks (CLI Testcase / MTR Testcase).
 

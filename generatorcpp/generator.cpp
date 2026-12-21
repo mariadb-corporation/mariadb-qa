@@ -4863,9 +4863,11 @@ static inline void systimepart() {
 // /proc/self/cwd is the server's datadir, so the files land in the tmp directory beside it:
 // inside the trial or reducer directory, and cleared with the datadir. InnoDB creates the
 // path. MyISAM and Aria strip "cwd/.." as text, and their CREATE fails with Errcode 2
+static constexpr const char* PARTDATADIR_CLAUSE =
+  "DATA DIRECTORY='/proc/self/cwd/../tmp' INDEX DIRECTORY='/proc/self/cwd/../tmp'";
 static inline void partdatadir() {
   tls_reply = (rnd() % 20 == 0)
-                ? std::string("DATA DIRECTORY='/proc/self/cwd/../tmp' INDEX DIRECTORY='/proc/self/cwd/../tmp'")
+                ? std::string(PARTDATADIR_CLAUSE)
                 : std::string();
 }
 static inline void partspec() {
@@ -14466,7 +14468,7 @@ static void d_78() {
     table();
     std::string _tbl = tls_reply;
     n9();
-    tls_reply = (std::string("SELECT * FROM ") + _tbl + std::string(" INTO OUTFILE '/tmp/gen_out_") + tls_reply + std::string(".csv'"));
+    tls_reply = (std::string("SELECT * FROM ") + _tbl + std::string(" INTO OUTFILE '../tmp/gen_out_") + tls_reply + std::string(".csv'"));
   } break;
   case 4:
   {
@@ -14475,7 +14477,7 @@ static void d_78() {
     tls_reply.clear();
     tls_reply.append("SELECT * FROM ");
     tls_reply.append(_tbl);
-    tls_reply.append(" INTO OUTFILE '/tmp/gen_out.csv' FIELDS TERMINATED BY ',' ENCLOSED BY '\"' LINES TERMINATED BY '\\n'");
+    tls_reply.append(" INTO OUTFILE '../tmp/gen_out.csv' FIELDS TERMINATED BY ',' ENCLOSED BY '\"' LINES TERMINATED BY '\\n'");
   } break;
   case 5:
   {
@@ -14486,7 +14488,7 @@ static void d_78() {
     tls_reply.append(_tbl);
     tls_reply.append(" LIMIT ");
     append_int(tls_reply, (rnd() % 52));
-    tls_reply.append(" INTO DUMPFILE '/tmp/gen_dump.bin'");
+    tls_reply.append(" INTO DUMPFILE '../tmp/gen_dump.bin'");
   } break;
   case 6:
   {
@@ -20177,14 +20179,14 @@ static void d_163() {
     tls_reply.clear();
     tls_reply.append("SELECT * FROM ");
     tls_reply.append(_t);
-    tls_reply.append(" INTO OUTFILE '/tmp/out.csv' FIELDS TERMINATED BY ',' ENCLOSED BY '\"' LINES TERMINATED BY '\\n'");
+    tls_reply.append(" INTO OUTFILE '../tmp/out.csv' FIELDS TERMINATED BY ',' ENCLOSED BY '\"' LINES TERMINATED BY '\\n'");
   } break;
   case 4:
   {
     table();
     std::string _t = tls_reply;
     n3();
-    tls_reply = (std::string("SELECT c") + tls_reply + std::string(" FROM ") + _t + std::string(" LIMIT ") + std::to_string((rnd() % 52)) + std::string(" INTO DUMPFILE '/tmp/dump.bin'"));
+    tls_reply = (std::string("SELECT c") + tls_reply + std::string(" FROM ") + _t + std::string(" LIMIT ") + std::to_string((rnd() % 52)) + std::string(" INTO DUMPFILE '../tmp/dump.bin'"));
   } break;
   default: {
     // stderr: [gen-assert] SELECT INTO
@@ -40475,7 +40477,7 @@ static void d_642() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA INFILE '/tmp/load.csv' INTO TABLE ");
+    tls_reply.append("LOAD DATA INFILE '../tmp/load.csv' INTO TABLE ");
     tls_reply.append(_t);
     tls_reply.append(" FIELDS TERMINATED BY ',' ENCLOSED BY '\"' LINES TERMINATED BY '\\n' IGNORE 1 LINES");
   } break;
@@ -40484,7 +40486,7 @@ static void d_642() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA LOCAL INFILE '/tmp/load.csv' REPLACE INTO TABLE ");
+    tls_reply.append("LOAD DATA LOCAL INFILE '../tmp/load.csv' REPLACE INTO TABLE ");
     tls_reply.append(_t);
     tls_reply.append(" FIELDS TERMINATED BY '\\t' (c1, c2, c3)");
   } break;
@@ -40493,7 +40495,7 @@ static void d_642() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA INFILE '/tmp/load.csv' IGNORE INTO TABLE ");
+    tls_reply.append("LOAD DATA INFILE '../tmp/load.csv' IGNORE INTO TABLE ");
     tls_reply.append(_t);
     tls_reply.append(" FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' ESCAPED BY '\\\\' LINES STARTING BY '>' TERMINATED BY '\\r\\n'");
   } break;
@@ -40502,7 +40504,7 @@ static void d_642() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA CONCURRENT LOCAL INFILE '/tmp/load.csv' INTO TABLE ");
+    tls_reply.append("LOAD DATA CONCURRENT LOCAL INFILE '../tmp/load.csv' INTO TABLE ");
     tls_reply.append(_t);
     tls_reply.append(" FIELDS TERMINATED BY ',' (c1, @v2, c3) SET c2 = @v2*2");
   } break;
@@ -40511,7 +40513,7 @@ static void d_642() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA INFILE '/tmp/load.csv' INTO TABLE ");
+    tls_reply.append("LOAD DATA INFILE '../tmp/load.csv' INTO TABLE ");
     tls_reply.append(_t);
     tls_reply.append(" PARTITION (p0, p1) CHARACTER SET utf8mb4 FIELDS TERMINATED BY ','");
   } break;
@@ -40520,7 +40522,7 @@ static void d_642() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD XML LOCAL INFILE '/tmp/load.xml' INTO TABLE ");
+    tls_reply.append("LOAD XML LOCAL INFILE '../tmp/load.xml' INTO TABLE ");
     tls_reply.append(_t);
     tls_reply.append(" ROWS IDENTIFIED BY '<row>'");
   } break;
@@ -40529,7 +40531,7 @@ static void d_642() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD XML INFILE '/tmp/load.xml' REPLACE INTO TABLE ");
+    tls_reply.append("LOAD XML INFILE '../tmp/load.xml' REPLACE INTO TABLE ");
     tls_reply.append(_t);
   } break;
   case 8:
@@ -40537,7 +40539,7 @@ static void d_642() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT * INTO OUTFILE '/tmp/out.csv' FIELDS TERMINATED BY ',' ENCLOSED BY '\"' LINES TERMINATED BY '\\n' FROM ");
+    tls_reply.append("SELECT * INTO OUTFILE '../tmp/out.csv' FIELDS TERMINATED BY ',' ENCLOSED BY '\"' LINES TERMINATED BY '\\n' FROM ");
     tls_reply.append(_t);
   } break;
   case 9:
@@ -40545,7 +40547,7 @@ static void d_642() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT c1 INTO DUMPFILE '/tmp/out.dump' FROM ");
+    tls_reply.append("SELECT c1 INTO DUMPFILE '../tmp/out.dump' FROM ");
     tls_reply.append(_t);
     tls_reply.append(" LIMIT ");
     append_int(tls_reply, (rnd() % 52));
@@ -41931,7 +41933,7 @@ static void d_653() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT * INTO OUTFILE '/tmp/o1.csv' CHARACTER SET utf8mb4 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' ESCAPED BY '\\\\' LINES TERMINATED BY '\\n' FROM ");
+    tls_reply.append("SELECT * INTO OUTFILE '../tmp/o1.csv' CHARACTER SET utf8mb4 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' ESCAPED BY '\\\\' LINES TERMINATED BY '\\n' FROM ");
     tls_reply.append(_t);
   } break;
   case 2:
@@ -41939,7 +41941,7 @@ static void d_653() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT * INTO OUTFILE '/tmp/o2.tsv' FIELDS TERMINATED BY '\\t' LINES STARTING BY '>' TERMINATED BY '\\r\\n' FROM ");
+    tls_reply.append("SELECT * INTO OUTFILE '../tmp/o2.tsv' FIELDS TERMINATED BY '\\t' LINES STARTING BY '>' TERMINATED BY '\\r\\n' FROM ");
     tls_reply.append(_t);
   } break;
   case 3:
@@ -41957,7 +41959,7 @@ static void d_653() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT c1 INTO DUMPFILE '/tmp/o3.bin' FROM ");
+    tls_reply.append("SELECT c1 INTO DUMPFILE '../tmp/o3.bin' FROM ");
     tls_reply.append(_t);
     tls_reply.append(" LIMIT ");
     append_int(tls_reply, (rnd() % 52));
@@ -41967,7 +41969,7 @@ static void d_653() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT c1 INTO DUMPFILE '/tmp/o4.bin' FROM ");
+    tls_reply.append("SELECT c1 INTO DUMPFILE '../tmp/o4.bin' FROM ");
     tls_reply.append(_t);
     tls_reply.append(" WHERE c1 IS NOT NULL ORDER BY c1 LIMIT ");
     append_int(tls_reply, (rnd() % 52));
@@ -41977,7 +41979,7 @@ static void d_653() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT * INTO OUTFILE '/tmp/o5.json' FROM ");
+    tls_reply.append("SELECT * INTO OUTFILE '../tmp/o5.json' FROM ");
     tls_reply.append(_t);
   } break;
   case 7:
@@ -41985,7 +41987,7 @@ static void d_653() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT * INTO OUTFILE '/tmp/o6.csv' FIELDS ENCLOSED BY '\\'' LINES TERMINATED BY '\\n' FROM ");
+    tls_reply.append("SELECT * INTO OUTFILE '../tmp/o6.csv' FIELDS ENCLOSED BY '\\'' LINES TERMINATED BY '\\n' FROM ");
     tls_reply.append(_t);
     tls_reply.append(" WHERE c1 > 0");
   } break;
@@ -41994,7 +41996,7 @@ static void d_653() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT c1 INTO OUTFILE '/tmp/o7.txt' FROM ");
+    tls_reply.append("SELECT c1 INTO OUTFILE '../tmp/o7.txt' FROM ");
     tls_reply.append(_t);
   } break;
   case 9:
@@ -42021,7 +42023,7 @@ static void d_653() {
   case 11:
   {
     tls_reply.clear();
-    tls_reply.append("SELECT LOAD_FILE('/tmp/o1.csv')");
+    tls_reply.append("SELECT LOAD_FILE('../tmp/o1.csv')");
   } break;
   case 12:
   {
@@ -42033,7 +42035,7 @@ static void d_653() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT * INTO OUTFILE '/tmp/o_xml.xml' FROM ");
+    tls_reply.append("SELECT * INTO OUTFILE '../tmp/o_xml.xml' FROM ");
     tls_reply.append(_t);
   } break;
   case 14:
@@ -42041,7 +42043,7 @@ static void d_653() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT c1,c2 INTO OUTFILE '/tmp/o_header.csv' FIELDS TERMINATED BY ',' LINES TERMINATED BY '\\n' FROM ");
+    tls_reply.append("SELECT c1,c2 INTO OUTFILE '../tmp/o_header.csv' FIELDS TERMINATED BY ',' LINES TERMINATED BY '\\n' FROM ");
     tls_reply.append(_t);
   } break;
   case 15:
@@ -42049,7 +42051,7 @@ static void d_653() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT * INTO OUTFILE '/tmp/o_any.out' FROM ");
+    tls_reply.append("SELECT * INTO OUTFILE '../tmp/o_any.out' FROM ");
     tls_reply.append(_t);
     tls_reply.append(" LIMIT ");
     append_int(tls_reply, (rnd() % 52));
@@ -48632,7 +48634,7 @@ static void d_702() {
     tls_reply.clear();
     tls_reply.append("SELECT c1, VEC_TOTEXT(c2) FROM ");
     tls_reply.append(_t);
-    tls_reply.append(" INTO OUTFILE '/tmp/vec_out.tsv' FIELDS TERMINATED BY '\\t' LINES TERMINATED BY '\\n'");
+    tls_reply.append(" INTO OUTFILE '../tmp/vec_out.tsv' FIELDS TERMINATED BY '\\t' LINES TERMINATED BY '\\n'");
   } break;
   case 6:
   {
@@ -54246,7 +54248,7 @@ static void d_750() {
   case 3:
   {
     tls_reply.clear();
-    tls_reply.append("SET GLOBAL slow_query_log_file='/tmp/slow.log'");
+    tls_reply.append("SET GLOBAL slow_query_log_file='../tmp/slow.log'");
   } break;
   case 4:
   {
@@ -738743,7 +738745,7 @@ static void d_3804() {
     tls_reply.append(_t);
     tls_reply.append(" LIMIT ");
     append_int(tls_reply, (rnd() % 52));
-    tls_reply.append(" INTO OUTFILE '/tmp/out_");
+    tls_reply.append(" INTO OUTFILE '../tmp/out_");
     append_int(tls_reply, (rnd() % 10000));
     tls_reply.append(".csv'");
   } break;
@@ -738756,7 +738758,7 @@ static void d_3804() {
     tls_reply.append(_t);
     tls_reply.append(" LIMIT ");
     append_int(tls_reply, (rnd() % 52));
-    tls_reply.append(" INTO OUTFILE '/tmp/out_");
+    tls_reply.append(" INTO OUTFILE '../tmp/out_");
     append_int(tls_reply, (rnd() % 10000));
     tls_reply.append(".csv' FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'");
   } break;
@@ -738769,7 +738771,7 @@ static void d_3804() {
     tls_reply.append(_t);
     tls_reply.append(" LIMIT ");
     append_int(tls_reply, (rnd() % 52));
-    tls_reply.append(" INTO OUTFILE '/tmp/out_");
+    tls_reply.append(" INTO OUTFILE '../tmp/out_");
     append_int(tls_reply, (rnd() % 10000));
     tls_reply.append(".tsv' FIELDS TERMINATED BY '\\t' LINES TERMINATED BY '\\n'");
   } break;
@@ -738782,7 +738784,7 @@ static void d_3804() {
     tls_reply.append(_t);
     tls_reply.append(" LIMIT ");
     append_int(tls_reply, (rnd() % 52));
-    tls_reply.append(" INTO DUMPFILE '/tmp/dmp_");
+    tls_reply.append(" INTO DUMPFILE '../tmp/dmp_");
     append_int(tls_reply, (rnd() % 10000));
     tls_reply.append(".bin'");
   } break;
@@ -738795,7 +738797,7 @@ static void d_3804() {
     tls_reply.append(_t);
     tls_reply.append(" LIMIT ");
     append_int(tls_reply, (rnd() % 52));
-    tls_reply.append(" INTO OUTFILE '/tmp/out_");
+    tls_reply.append(" INTO OUTFILE '../tmp/out_");
     append_int(tls_reply, (rnd() % 10000));
     tls_reply.append(".csv' FIELDS ESCAPED BY '\\\\' LINES STARTING BY '>'");
   } break;
@@ -738804,7 +738806,7 @@ static void d_3804() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("SELECT c1 INTO OUTFILE '/tmp/o_");
+    tls_reply.append("SELECT c1 INTO OUTFILE '../tmp/o_");
     append_int(tls_reply, (rnd() % 10000));
     tls_reply.append(".txt' CHARACTER SET utf8mb4 FROM ");
     tls_reply.append(_t);
@@ -739076,7 +739078,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA LOCAL INFILE '/tmp/d_");
+    tls_reply.append("LOAD DATA LOCAL INFILE '../tmp/d_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".csv' INTO TABLE ");
     tls_reply.append(_t);
@@ -739087,7 +739089,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA INFILE '/tmp/d_");
+    tls_reply.append("LOAD DATA INFILE '../tmp/d_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".csv' IGNORE INTO TABLE ");
     tls_reply.append(_t);
@@ -739098,7 +739100,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA INFILE '/tmp/d_");
+    tls_reply.append("LOAD DATA INFILE '../tmp/d_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".csv' REPLACE INTO TABLE ");
     tls_reply.append(_t);
@@ -739109,7 +739111,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA CONCURRENT LOCAL INFILE '/tmp/d_");
+    tls_reply.append("LOAD DATA CONCURRENT LOCAL INFILE '../tmp/d_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".csv' INTO TABLE ");
     tls_reply.append(_t);
@@ -739119,7 +739121,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA LOW_PRIORITY INFILE '/tmp/d_");
+    tls_reply.append("LOAD DATA LOW_PRIORITY INFILE '../tmp/d_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".csv' INTO TABLE ");
     tls_reply.append(_t);
@@ -739129,7 +739131,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA INFILE '/tmp/d_");
+    tls_reply.append("LOAD DATA INFILE '../tmp/d_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".csv' INTO TABLE ");
     tls_reply.append(_t);
@@ -739140,7 +739142,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA INFILE '/tmp/d_");
+    tls_reply.append("LOAD DATA INFILE '../tmp/d_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".csv' INTO TABLE ");
     tls_reply.append(_t);
@@ -739151,7 +739153,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA INFILE '/tmp/d_");
+    tls_reply.append("LOAD DATA INFILE '../tmp/d_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".csv' INTO TABLE ");
     tls_reply.append(_t);
@@ -739162,7 +739164,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA INFILE '/tmp/d_");
+    tls_reply.append("LOAD DATA INFILE '../tmp/d_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".csv' INTO TABLE ");
     tls_reply.append(_t);
@@ -739173,7 +739175,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD DATA INFILE '/tmp/d_");
+    tls_reply.append("LOAD DATA INFILE '../tmp/d_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".csv' INTO TABLE ");
     tls_reply.append(_t);
@@ -739184,7 +739186,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD XML INFILE '/tmp/x_");
+    tls_reply.append("LOAD XML INFILE '../tmp/x_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".xml' INTO TABLE ");
     tls_reply.append(_t);
@@ -739195,7 +739197,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD XML LOCAL INFILE '/tmp/x_");
+    tls_reply.append("LOAD XML LOCAL INFILE '../tmp/x_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".xml' REPLACE INTO TABLE ");
     tls_reply.append(_t);
@@ -739206,7 +739208,7 @@ static void d_3807() {
     table();
     std::string _t = tls_reply;
     tls_reply.clear();
-    tls_reply.append("LOAD XML INFILE '/tmp/x_");
+    tls_reply.append("LOAD XML INFILE '../tmp/x_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".xml' IGNORE INTO TABLE ");
     tls_reply.append(_t);
@@ -740845,7 +740847,7 @@ static void d_3821() {
     tls_reply.append(_t);
     tls_reply.append(" (c1 INT, c2 VARCHAR(");
     append_int(tls_reply, (rnd() % 256 + 1));
-    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=CSV FILE_NAME='/tmp/c_");
+    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=CSV FILE_NAME='../../tmp/c_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".csv'");
   } break;
@@ -740858,7 +740860,7 @@ static void d_3821() {
     tls_reply.append(_t);
     tls_reply.append(" (c1 INT, c2 VARCHAR(");
     append_int(tls_reply, (rnd() % 256 + 1));
-    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=CSV FILE_NAME='/tmp/c_");
+    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=CSV FILE_NAME='../../tmp/c_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".csv' SEP_CHAR=';' HEADER=1");
   } break;
@@ -740871,7 +740873,7 @@ static void d_3821() {
     tls_reply.append(_t);
     tls_reply.append(" (c1 INT, c2 VARCHAR(");
     append_int(tls_reply, (rnd() % 256 + 1));
-    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=XML FILE_NAME='/tmp/c_");
+    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=XML FILE_NAME='../../tmp/c_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".xml'");
   } break;
@@ -740884,7 +740886,7 @@ static void d_3821() {
     tls_reply.append(_t);
     tls_reply.append(" (c1 INT, c2 VARCHAR(");
     append_int(tls_reply, (rnd() % 256 + 1));
-    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=JSON FILE_NAME='/tmp/c_");
+    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=JSON FILE_NAME='../../tmp/c_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".json'");
   } break;
@@ -740897,7 +740899,7 @@ static void d_3821() {
     tls_reply.append(_t);
     tls_reply.append(" (c1 INT, c2 VARCHAR(");
     append_int(tls_reply, (rnd() % 256 + 1));
-    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=INI FILE_NAME='/tmp/c_");
+    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=INI FILE_NAME='../../tmp/c_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".ini'");
   } break;
@@ -740910,7 +740912,7 @@ static void d_3821() {
     tls_reply.append(_t);
     tls_reply.append(" (c1 INT, c2 VARCHAR(");
     append_int(tls_reply, (rnd() % 256 + 1));
-    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=DBF FILE_NAME='/tmp/c_");
+    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=DBF FILE_NAME='../../tmp/c_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".dbf'");
   } break;
@@ -740923,7 +740925,7 @@ static void d_3821() {
     tls_reply.append(_t);
     tls_reply.append(" (c1 INT, c2 VARCHAR(");
     append_int(tls_reply, (rnd() % 256 + 1));
-    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=FIX FILE_NAME='/tmp/c_");
+    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=FIX FILE_NAME='../../tmp/c_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".fix'");
   } break;
@@ -740936,7 +740938,7 @@ static void d_3821() {
     tls_reply.append(_t);
     tls_reply.append(" (c1 INT, c2 VARCHAR(");
     append_int(tls_reply, (rnd() % 256 + 1));
-    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=DOS FILE_NAME='/tmp/c_");
+    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=DOS FILE_NAME='../../tmp/c_");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".dos' MAPPED=1");
   } break;
@@ -740976,7 +740978,7 @@ static void d_3821() {
     tls_reply.append(_t);
     tls_reply.append(" (c1 INT, c2 VARCHAR(");
     append_int(tls_reply, (rnd() % 256 + 1));
-    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=CSV FILE_NAME='/tmp/c.csv' QUOTED=1");
+    tls_reply.append(")) ENGINE=CONNECT TABLE_TYPE=CSV FILE_NAME='../../tmp/c.csv' QUOTED=1");
   } break;
   case 13:
   {
@@ -802758,14 +802760,14 @@ static void d_4291() {
   case 8:
   {
     tls_reply.clear();
-    tls_reply.append("LOAD XML INFILE '/tmp/x");
+    tls_reply.append("LOAD XML INFILE '../tmp/x");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".xml' INTO TABLE t1 ROWS IDENTIFIED BY '<row>' (c1,c2,c3)");
   } break;
   case 9:
   {
     tls_reply.clear();
-    tls_reply.append("LOAD XML LOCAL INFILE '/tmp/x");
+    tls_reply.append("LOAD XML LOCAL INFILE '../tmp/x");
     append_int(tls_reply, (rnd() % 100));
     tls_reply.append(".xml' INTO TABLE t1 CHARACTER SET utf8mb4 ROWS IDENTIFIED BY '<r>'");
   } break;
@@ -803747,14 +803749,14 @@ static void d_4301() {
   case 3:
   {
     tls_reply.clear();
-    tls_reply.append("SELECT c1 FROM t1 INTO OUTFILE '/tmp/x_");
+    tls_reply.append("SELECT c1 FROM t1 INTO OUTFILE '../tmp/x_");
     append_int(tls_reply, (rnd() % 10000));
     tls_reply.append(".txt' FIELDS TERMINATED BY ',' LINES TERMINATED BY '\\\\n'");
   } break;
   case 4:
   {
     tls_reply.clear();
-    tls_reply.append("SELECT c1 FROM t1 LIMIT 1 INTO DUMPFILE '/tmp/y_");
+    tls_reply.append("SELECT c1 FROM t1 LIMIT 1 INTO DUMPFILE '../tmp/y_");
     append_int(tls_reply, (rnd() % 10000));
     tls_reply.append(".dump'");
   } break;
@@ -815857,7 +815859,7 @@ static void ddl_ac_force  (std::string&o){ app(o,"FORCE"); }
 static void ddl_ac_opt    (std::string&o){ app(o,(rnd()&1)?"COMMENT='altered'":"AUTO_INCREMENT=500"); }
 
 
-static void ddl_pa_add  (std::string&o){ app(o,"ADD PARTITION (PARTITION padd VALUES LESS THAN MAXVALUE)"); }
+static void ddl_pa_add  (std::string&o){ std::string s="ADD PARTITION (PARTITION padd VALUES LESS THAN MAXVALUE"; if(rnd()%20==0){ s+=' '; s+=PARTDATADIR_CLAUSE; } s+=')'; app(o,s); }
 static void ddl_pa_drop (std::string&o){ app(o,"DROP PARTITION p1"); }
 static void ddl_pa_reorg(std::string&o){ app(o,"REORGANIZE PARTITION p1 INTO (PARTITION p1a VALUES LESS THAN (500), PARTITION p1b VALUES LESS THAN (1000))"); }
 static void ddl_pa_rebld(std::string&o){ app(o,"REBUILD PARTITION p0"); }
@@ -817307,7 +817309,7 @@ static void pt_alt_repair  (std::string&o){ app(o,"REPAIR PARTITION pm"); }
 static void pt_alt_trunc   (std::string&o){ app(o,"TRUNCATE PARTITION p0"); }
 static void pt_alt_reorg   (std::string&o){ app(o,"REORGANIZE PARTITION pm INTO (PARTITION p3 VALUES LESS THAN (2027), PARTITION pm VALUES LESS THAN MAXVALUE)"); }
 static void pt_alt_coalesce(std::string&o){ app(o,"COALESCE PARTITION 1"); }
-static void pt_alt_add     (std::string&o){ app(o,"ADD PARTITION (PARTITION pn VALUES LESS THAN (2031))"); }
+static void pt_alt_add     (std::string&o){ std::string s="ADD PARTITION (PARTITION pn VALUES LESS THAN (2031)"; if(rnd()%20==0){ s+=' '; s+=PARTDATADIR_CLAUSE; } s+=')'; app(o,s); }
 static void pt_alt_remove  (std::string&o){ app(o,"REMOVE PARTITIONING"); }
 static constexpr level_fn LV_pt_alt_act[]={
   pt_alt_analyze,pt_alt_check,pt_alt_optimize,pt_alt_rebuild,pt_alt_repair,
@@ -818651,7 +818653,7 @@ static void ld_out_verb(std::string&o){
 static const level_fn LV_ld_out_verb[] = { &ld_out_verb };
 
 static void ld_out_file(std::string&o){
-  std::string s=" INTO OUTFILE '/tmp/cov_ld_";
+  std::string s=" INTO OUTFILE '../tmp/cov_ld_";
   append_int(s,rnd()%50);
   s+="'";
   app(o,s);
@@ -818688,7 +818690,7 @@ static void ld_dump_limit(std::string&o){ app(o," LIMIT 1"); }
 static const level_fn LV_ld_dump_limit[] = { &ld_dump_limit };
 
 static void ld_dump_file(std::string&o){
-  std::string s=" INTO DUMPFILE '/tmp/cov_ld_";
+  std::string s=" INTO DUMPFILE '../tmp/cov_ld_";
   append_int(s,rnd()%50);
   s+="'";
   app(o,s);
@@ -818732,7 +818734,7 @@ static void ld_load_local_real(std::string&o){ app(o," LOCAL"); }
 static const level_fn LV_ld_load_local[] = { &ld_load_local_noop, &ld_load_local_real };
 
 static void ld_load_infile(std::string&o){
-  std::string s=" INFILE '/tmp/cov_ld_";
+  std::string s=" INFILE '../tmp/cov_ld_";
   append_int(s,rnd()%50);
   s+="'";
   app(o,s);
@@ -818796,7 +818798,7 @@ static void ld_xml_local_real(std::string&o){ app(o," LOCAL"); }
 static const level_fn LV_ld_xml_local[] = { &ld_xml_local_noop, &ld_xml_local_real };
 
 static void ld_xml_infile(std::string&o){
-  std::string s=" INFILE '/tmp/cov_ld_";
+  std::string s=" INFILE '../tmp/cov_ld_";
   append_int(s,rnd()%50);
   s+="' INTO TABLE ct";
   append_int(s,rnd()%50);

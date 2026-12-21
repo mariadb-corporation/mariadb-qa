@@ -2555,7 +2555,7 @@ CREATE TABLE  t1  ( `a` int(11) DEFAULT NULL, KEY `a` (`a`), CONSTRAINT `aaaaaaa
 USE test;
 CREATE TABLE t (a INT, KEY(a)) ENGINE=MEMORY WITH SYSTEM VERSIONING;
 INSERT DELAYED INTO t VALUES (1);
-# MTR testcase, ref JIRA bug report, specifically https://jira.mariadb.org/browse/MDEV-23468?focusedCommentId=166641&page=com.atlassian.jira.plugin.system.issuetabpanels:comment-tabpanel#comment-166641
+# MTR testcase, ref JIRA bug report, specifically https://mariadb.atlassian.net/browse/MDEV-23468?focusedCommentId=241620
 USE test;
 SET SESSION default_master_connection='a';
 CREATE TABLE t(a INT) UNION=(t);

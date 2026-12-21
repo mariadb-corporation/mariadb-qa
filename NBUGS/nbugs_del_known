@@ -10,7 +10,7 @@ grep -A1 '\- Bug String' *.[DO]* 2>/dev/null | \
   FILE="$(echo "{}" | sed "s|\.sql.*||")"; 
   TEXT="$(grep -A1 "\- Bug String" {} 2>/dev/null | tail -n1)"; 
   if [ "$(echo ${TEXT} | wc -c)" -gt 25 ]; then 
-   if grep -Fqi "${TEXT}" ${HOME}/mariadb-qa/known_bugs.strings; then 
+   if grep -Fqsi "${TEXT}" ${HOME}/mariadb-qa/known_bugs.strings ${HOME}/mariadb-qa/known_bugs.strings.sec; then 
     if [ -f "${FILE}.sql" ]; then 
      echo  "Removing ${FILE}.*"; rm -f ${FILE}.*; 
   fi; fi; fi' > tmpr; chmod +x tmpr; ./tmpr; rm ./tmpr

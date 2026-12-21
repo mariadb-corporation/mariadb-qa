@@ -3,18 +3,19 @@
 # Nested subagents/ logs (agent-*.jsonl, journal.jsonl, workflow logs) are skipped;
 # only top-level session files are searched.
 # Usage:
-#   clf <regex>             — list the top 13 matching sessions, most hits first
-#   clf <regex> --all       — list every matching session
-#   clf 'claude.*git'       — example: lines containing 'claude' followed by 'git'
+#   clf <regex>             - list the 13 matching sessions used most recently
+#   clf <regex> --all       - list every matching session
+#   clf 'claude.*git'       - example: lines containing 'claude' followed by 'git'
 # The pattern is a Python regex (re.search, case-insensitive) and is matched
 # against the raw JSONL lines as well as the extracted message text content.
-# Output: one row per matching session, sorted by hit count descending, under a
-# bold header. The columns are the session id, its internal name (the CLAUDE INT
-# column of 's'), its screen, the time of its last message, the hit count, the
-# working dir and the first prompt.
+# Output: one row per matching session under a bold header, the newest LAST USED
+# first, and the most hits first where LAST USED is the same. The columns are the
+# session id, its internal name (the CLAUDE INT column of 's'), its screen, the
+# time of its last message, the hit count, the working dir and the first prompt.
 # Rows are coloured like 's': blue means that session runs right now, orange that
 # its working dir is gone, grey that nothing was ever asked in it. Green is the
-# session you are in. A value that did not fit its column ends in a '>'.
+# session you are in. The id of an attached screen is bold and in a lighter green,
+# as 'c' shows it. A value that did not fit its column ends in a '>'.
 # The prompt column holds the first prompt the user typed. A Stop hook wrapper is
 # reduced to its condition text, and /compact, status? and continue lines are
 # passed over.
@@ -65,10 +66,11 @@ START_CACHE = {}
 
 # The colours are 256-colour indices. GNU screen 4 has no 24-bit colour: it reads a
 # 38;2;R;G;B sequence as SGR 2 and paints the whole line faint grey
-BOLD = GREY = BLUE = GREEN = ORANGE = OFF = ""
+BOLD = GREY = BLUE = GREEN = ORANGE = ATTACHED = OFF = ""
 if sys.stdout.isatty():
     BOLD, OFF = "\033[1m", "\033[0m"
     GREY, BLUE, GREEN, ORANGE = "\033[38;5;246m", "\033[38;5;75m", "\033[38;5;114m", "\033[38;5;173m"
+    ATTACHED = "\033[1;92m"  # the id of an attached screen: bold, in a lighter green, as in 'c'
 
 HERE = os.environ.get("CLAUDE_CODE_SESSION_ID", "")  # the session this runs in
 
@@ -292,6 +294,14 @@ def live_screens(all_sessions):
     out.update({sid: scr for sid, scr in exact.items() if scr})
     return out
 
+def attached_screens():
+    """The ids of this user's screens that a terminal is attached to."""
+    try:
+        out = subprocess.run(["screen", "-ls"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {m[1] for m in re.finditer(r"^\t(\d+)\..*\t\((?:Multi, )?[Aa]ttached\)", out, re.M)}
+
 STOP_HOOK_PREFIX = "A session-scoped Stop hook is now active with condition:"
 SKIP_PROMPTS = {"/compact", "status?", "status ?", "continue", "continue."}
 
@@ -411,23 +421,26 @@ def count_all(paths):
     return hits
 
 screens = live_screens(sessions)
+attached = attached_screens() if ATTACHED else set()
 
 rows = []
 for (mtime, sid, path), hits in zip(sessions, count_all([p for _, _, p in sessions])):
     if hits == 0:
         continue
     cwd, prompt = first_user_prompt(path)
-    ts = time.strftime("%d/%m %H:%M", time.localtime(session_end(path) or mtime))
+    when = session_end(path) or mtime
+    ts = time.strftime("%d/%m %H:%M", time.localtime(when))
     cwd_short = cwd.replace(os.path.expanduser("~"), "~") if cwd else "?"
     prompt_line = " ".join(prompt.split())[:200] if prompt else "(no user prompt)"
     rows.append((sid, NAMES.get(sid, ""), screens.get(sid, "-"), ts, hits,
-                 cwd_short, prompt_line, row_colour(sid, cwd, prompt)))
+                 cwd_short, prompt_line, row_colour(sid, cwd, prompt), when))
 
 if not rows:
     print(f"No sessions matched /{pattern_str}/i.", file=sys.stderr)
     sys.exit(4)
 
-rows.sort(key=lambda r: r[4], reverse=True)
+# Newest first, to the minute LAST USED shows, so rows that show the same time go by hits
+rows.sort(key=lambda r: (int(r[8] // 60), r[4]), reverse=True)
 shown = rows if show_all else rows[:TOP_N]
 
 NAMEMAX = 17  # the CLAUDE INT cap 's' uses
@@ -451,13 +464,16 @@ prompt_w = max(0, width - (sid_w + 2 + name_w + 2 + scr_w + 2 + when_w + 2 + hit
 head = (f"{TITLE[0]:<{sid_w}}  {TITLE[1]:<{name_w}}  {TITLE[2]:<{scr_w}}  {TITLE[3]:<{when_w}}  "
         f"{TITLE[4]:>{hit_w}}  {TITLE[5]:<{cwd_w}}  {fit(TITLE[6], prompt_w)}")
 print(f"{BOLD}{head.rstrip()}{OFF}")
-for sid, name, scr, ts, hits, cwd_short, prompt_line, colour in shown:
-    line = (f"{sid[:8]:<{sid_w}}  {fit(name, name_w):<{name_w}}  {scr:<{scr_w}}  {ts:<{when_w}}  "
+for sid, name, scr, ts, hits, cwd_short, prompt_line, colour, _ in shown:
+    cell = f"{scr:<{scr_w}}"
+    if scr in attached:
+        cell = f"{OFF}{ATTACHED}{scr}{OFF}{colour}{cell[len(scr):]}"
+    line = (f"{sid[:8]:<{sid_w}}  {fit(name, name_w):<{name_w}}  {cell}  {ts:<{when_w}}  "
             f"{hits:>{hit_w}}  {fit(cwd_short, cwd_w):<{cwd_w}}  {fit(prompt_line, prompt_w)}")
     print(f"{colour}{line.rstrip()}{OFF}")
 
 print("", file=sys.stderr)
 print(f"{len(rows)} session(s) matched /{pattern_str}/i.", file=sys.stderr)
 if not show_all and len(rows) > TOP_N:
-    print(f"Showing top {TOP_N} sorted by hits; {len(rows) - TOP_N} more found - use --all to see all.", file=sys.stderr)
+    print(f"Showing the {TOP_N} used most recently; {len(rows) - TOP_N} more found - use --all to see all.", file=sys.stderr)
 PYEOF

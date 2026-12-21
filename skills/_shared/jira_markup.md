@@ -1,4 +1,4 @@
-# Shared rule: Jira wiki markup (jira.mariadb.org)
+# Shared rule: Jira wiki markup (mariadb.atlassian.net)
 
 Jira wiki markup, NOT markdown. Applies to any Jira-bound text (bug reports, comments, descriptions).
 Referenced by the `jira-comment`, `mtr_testcase`, and `jira-ticket` skills.

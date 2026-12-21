@@ -2816,6 +2816,7 @@ static void init_mysql_dir() {
     util::sh("cp -a \"" + state::node1 + ".init\" \"" + state::node1 + "\"");
     util::sh("cp -a \"" + state::node2 + ".init\" \"" + state::node2 + "\"");
     util::sh("cp -a \"" + state::node3 + ".init\" \"" + state::node3 + "\"");
+    util::sh("rm -Rf " + state::WORKD + "/tmp/*");  // The generator's '../tmp/...' files, cleared with the node datadirs
   } else {
     util::sh("rm -Rf " + state::WORKD + "/data/* " + state::WORKD + "/data_slave/* " +
                        state::WORKD + "/tmp/* " + state::WORKD + "/tmp_slave/*");
@@ -3233,6 +3234,7 @@ static void start_mdg_main_impl() {
 
   const std::string ADDR = "127.0.0.1";
   util::sh("rm -rf " + state::WORKD + "/tmp*");
+  util::mkdir_p(state::WORKD + "/tmp");  // The generator's '../tmp/...' file paths resolve here from each node datadir
   std::vector<int> mdg_ports;
   std::vector<std::string> mdg_laddrs;
   for (int i = 1; i <= cfg::NR_OF_NODES; ++i) {
@@ -3249,6 +3251,7 @@ static void start_mdg_main_impl() {
       util::sh("sed -i \"2i " + line + "\" " + ncnf);
     };
     sed_ins("server-id=10" + std::to_string(i));
+    if (i > 1) sed_ins("symbolic-links=0");  // Nodes 2 and up ignore DATA and INDEX DIRECTORY: every node would resolve them to the same files
     sed_ins("wsrep_node_incoming_address=" + ADDR);
     sed_ins("wsrep_node_address=" + ADDR);
     sed_ins("wsrep_sst_receive_address=" + sst_port);
@@ -4258,7 +4261,12 @@ static int process_outcome_impl() {
         if (!cfg::KNOWN_BUGS_LOC_SAN.empty() && util::file_readable(cfg::KNOWN_BUGS_LOC_SAN)) {
           filt_files += " \"" + cfg::KNOWN_BUGS_LOC_SAN + "\"";
         }
-        findbug = util::sh_capture_trimmed("grep -hFi --binary-files=text \"" + mybug + "\" " + filt_files + " | head -n1");
+        // The .sec list beside each one holds the dev-only security bugs. It is not in git and may be absent
+        for (const std::string& kb : {cfg::KNOWN_BUGS_LOC, cfg::KNOWN_BUGS_LOC_SAN}) {
+          if (!kb.empty() && util::file_readable(kb + ".sec")) filt_files += " \"" + kb + ".sec\"";
+        }
+        // A UniqueID can be fixed in one list and open in another, so drop the fixed lines first
+        findbug = util::sh_capture_trimmed("grep -hFi --binary-files=text \"" + mybug + "\" " + filt_files + " | grep --binary-files=text -v '^[[:space:]]*#' | head -n1");
         if (util::starts_with(findbug, "#")) findbug.clear();
         if (findbug.empty()) {
           echoit("[NewBug] Reducer located a new bug while reducing this issue: " + util::sh_capture_trimmed("head -n1 \"" + state::WORKD + "/MYBUG.FOUND\" 2>/dev/null"));
@@ -4834,7 +4842,7 @@ static void finish(const std::string& reason) {
     echoit("[Finish] Matching run script (CLI)         : " + state::WORK_RUN + " (executes the testcase via the mysql CLI)");
     echoit("[Finish] Matching startup script (pquery)  : " + state::WORK_RUN_PQUERY + " (executes the testcase via the pquery binary)");
   }
-  echoit("[Finish] Remember; ASAN testcases may need : export ASAN_OPTIONS=quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1");
+  echoit("[Finish] Remember; ASAN testcases may need : export ASAN_OPTIONS=quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3:dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1:handle_segv=2");
   echoit("[Finish] Remember; UBSAN testcases may need: export UBSAN_OPTIONS=print_stacktrace=1");
   echoit("[Finish] Final testcase bundle tar ball    : " + state::EPOCH + "_bug_bundle.tar.gz (handy for upload to bug reports)");
   echoit("[Finish] Working directory was             : " + state::WORKD);
@@ -5540,7 +5548,7 @@ int main(int argc, char** argv) {
     std::string tsan_sup  = home.empty() ? "" : ("suppressions=" + home + "/mariadb-qa/TSAN.filter:");
     setenv("ASAN_OPTIONS",
       (asan_sup + "quarantine_size_mb=512:atexit=0:detect_invalid_pointer_pairs=3"
-                  ":dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1").c_str(), 0);
+                  ":dump_instruction_bytes=1:abort_on_error=1:allocator_may_return_null=1:handle_segv=2").c_str(), 0);
     setenv("UBSAN_OPTIONS",
       (ubsan_sup + "print_stacktrace=1:report_error_type=1").c_str(), 0);
     setenv("TSAN_OPTIONS",

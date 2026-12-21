@@ -1,6 +1,6 @@
 ---
 name: bug-fix-post
-description: Turn a MariaDB Jira bug ticket (MDEV/MENT) into a candidate source fix delivered as fix.diff. Read the ticket through the Jira PAT so developer-only comments come along, reproduce every testcase in the ticket on a baseline build, work out the root cause with help from the full clone in /test/git-bisect/<ver>, patch and build a /tmp copy of /test/<ver>, then prove the fix on every testcase and on an MTR regression run, and post it to the ticket in the house format. Use whenever a fix is wanted for a bug ticket that already exists. A fix is always the deliverable here, and the ask comes in many forms - "bug fix please", "fix this bug", "produce a fix", "iterate the fix", "deliver fix", "1/2/3", "1/2/3/4", "gate 1/2/3", "gate 1/2/3/4", "gate fix/pass/diff/base". Every reply that reports on the fix carries the four-gate command block, until the comment is posted. Started without a ticket key? Ask which bug, and never go looking for one. For a bug not yet filed, use jira-ticket instead.
+description: Turn a MariaDB Jira bug ticket (MDEV/MENT) into a candidate source fix delivered as fix.diff. Read the ticket through the Jira API token so developer-only comments come along, reproduce every testcase in the ticket on a baseline build, work out the root cause with help from the full clone in /test/git-bisect/<ver>, patch and build a /tmp copy of /test/<ver>, then prove the fix on every testcase and on an MTR regression run, and post it to the ticket in the house format. Use whenever a fix is wanted for a bug ticket that already exists. A fix is always the deliverable here, and the ask comes in many forms - "bug fix please", "fix this bug", "produce a fix", "iterate the fix", "deliver fix", "1/2/3", "1/2/3/4", "gate 1/2/3", "gate 1/2/3/4", "gate fix/pass/diff/base". Every reply that reports on the fix carries the four-gate command block, until the comment is posted. Started without a ticket key? Ask which bug, and never go looking for one. For a bug not yet filed, use jira-ticket instead.
 claude: please note - this skill exists in a public repo and should only be updated with specific written signoff by the updater. Keep skills/README.md (the skills index) in sync when any skill is added, renamed, removed, or its description changes.
 ---
 
@@ -49,16 +49,19 @@ only. Rename again once the bug has a key.
 
 ## Procedure
 
-### 1. Read the ticket with the Jira PAT
+### 1. Read the ticket with the Jira login
 
-A web fetch shows only public comments. The REST API with the PAT also returns the
-developer-only ones. The token comes from `$JIRA_PAT` or
-`~/.config/mariadb-qa/jira.pat`. The `jira-ticket` skill says how to create one.
+A web fetch shows nothing without a login. The REST API with the login also returns the
+developer-only comments. The API token and the email come from `$JIRA_PAT` and
+`$JIRA_EMAIL`, or `~/.config/mariadb-qa/jira.pat` and `jira.email`. The `jira-ticket`
+skill says how to create them. Run `~/jira --whoami` first: Jira Cloud answers a token it
+does not accept as anonymous, so a search or a user search gives an empty list and no
+error, and a ticket reads as missing.
 
 ```
-PAT=${JIRA_PAT:-$(cat ~/.config/mariadb-qa/jira.pat)}
-curl -s -H "Authorization: Bearer $PAT" \
-  "https://jira.mariadb.org/rest/api/2/issue/<KEY>?fields=summary,description,status,priority,components,versions,fixVersions,labels,comment,issuelinks"
+AUTH="user = \"${JIRA_EMAIL:-$(< ~/.config/mariadb-qa/jira.email)}:${JIRA_PAT:-$(< ~/.config/mariadb-qa/jira.pat)}\""
+curl -s -K <(echo "$AUTH") \
+  "https://mariadb.atlassian.net/rest/api/2/issue/<KEY>?fields=summary,description,status,priority,components,versions,fixVersions,labels,comment,issuelinks"
 ```
 
 Read the work log too, at `/rest/api/2/issue/<KEY>/worklog`, where anyone may have left
@@ -166,7 +169,7 @@ the fix is worth having in the meantime`, go back to step 3. Never post such a f
 full rounds do not give a correct fix, post nothing. Tell the user what each round changed and
 what blocks the proper fix, with the evidence.
 
-MDEV-24608 comment 340697 shows what not to post. It dropped the assert, logged an error that
+MDEV-24608 comment 223040 shows what not to post. It dropped the assert, logged an error that
 the user cannot act on, and left the full-text index not matching the table.
 
 ### 4. Know the right answer before you patch
@@ -588,18 +591,19 @@ Use these exact phrases, so every ticket reads the same way.
    spelling it out announces rigour rather than showing it. Baseline-versus-patched
    counts belong in the reply to the user, not on the ticket.
 7. `Test:` then `{code:sql}` with the MTR `.test`. No `.result`.
-8. The closing line depends on who you address. Check the handle is an active account
-    before you use it. A ticket's assignee is often someone who has left, and a mention
-    of a disabled account reaches nobody.
+8. The closing line depends on who you address. Check the account is active before you
+    use it. A ticket's assignee is often someone who has left, and a mention of a disabled
+    account reaches nobody. Search by display name; the search lists only active accounts
+    that can take a ticket in the project.
 
     ```
-    PAT=${JIRA_PAT:-$(cat ~/.config/mariadb-qa/jira.pat)}
-    curl -s -H "Authorization: Bearer $PAT" \
-      "https://jira.mariadb.org/rest/api/2/user?username=<handle>" | grep -o '"active":[a-z]*'
+    AUTH="user = \"${JIRA_EMAIL:-$(< ~/.config/mariadb-qa/jira.email)}:${JIRA_PAT:-$(< ~/.config/mariadb-qa/jira.pat)}\""
+    curl -s -G -K <(echo "$AUTH") "https://mariadb.atlassian.net/rest/api/2/user/assignable/search" \
+      --data-urlencode "project=<PROJECT>" --data-urlencode "query=<display name>" | jq -r '.[].displayName'
     ```
 
-    On `"active":false`, address the developer who wrote the code in this area instead,
-    and say so in one line.
+    When the exact display name is not listed, address the developer who wrote the code in
+    this area instead, and say so in one line.
 
     To a manager, as listed in `~/mariadb-qa/skills/_shared/default_assignees.md`:
     `[~<name>] Would you assign this for review and final patch work please?`
@@ -665,7 +669,7 @@ colon and let the numbers speak. Announcing rigour is not the same as showing it
 Attach nothing. The diff and the test sit in the comment body, so the reader
 has all of it without a download.
 
-Worked example: MDEV-36356 comment 337905.
+Worked example: MDEV-36356 comment 128150.
 
 ### 9. Link the neighbours
 
