@@ -435,7 +435,6 @@ found_tables > 0|SIGABRT|best_extension_by_limited_search|greedy_search|choose_p
 found_tables > 0|SIGABRT|best_extension_by_limited_search|best_extension_by_limited_search|best_extension_by_limited_search|greedy_search                                      ## MDEV-43730
 SIGSEGV|check_interleaving_with_nj|greedy_search|choose_plan|make_join_statistics                                                                                              ## MDEV-43730
 SIGSEGV|st_join_table::get_used_fieldlength|cache_record_length|best_access_path|get_costs_for_tables                                                                          ## MDEV-43730
-share->gtt_mdl_count > 0|SIGABRT|release_gtt_mdl_locks|open_tables|open_tables|open_tables_for_query                                                                           ## MDEV-43879
 SIGSEGV|Item_func_like::turboBM_matches|Item_func_like::val_bool|Item_bool_func::val_int|Type_handler::Item_send_long                                                          ## MDEV-42518
 SIGSEGV|sp_lex_keeper::validate_lex_and_exec_core|sp_instr_stmt::execute|sp_head::execute|sp_head::execute_trigger                                                             ## MDEV-42737
 m_sp == m_thd->spcont->m_sp|SIGABRT|Item_splocal::this_item|Vers_history_point::check_unit|vers_select_conds_t::check_units|st_select_lex::vers_setup_conds                    ## MDEV-42702
@@ -3726,7 +3725,6 @@ i < get_width()|SIGABRT|Histogram_binary::get_value|Histogram_binary::find_bucke
 #SIGSEGV|MDL_lock::incompatible_granted_types_bitmap|MDL_ticket::has_stronger_or_equal_type|MDL_context::find_ticket|MDL_context::try_acquire_lock_impl               ## Fixed ## MDEV-38468
 #SIGSEGV|MDL_lock::reschedule_waiters|MDL_lock::remove_ticket|MDL_lock::release|MDL_context::release_lock                                                             ## Fixed ## MDEV-38468
 #SIGSEGV|ilist<MDL_ticket, void>::erase|ilist<MDL_ticket, void>::remove|MDL_lock::Ticket_list::remove_ticket|MDL_lock::remove_ticket                                  ## Fixed ## MDEV-38468
-# SIGSEGV|ilist<MDL_ticket, void>::erase|ilist<MDL_ticket, void>::remove|MDL_lock::Ticket_list::remove_ticket|MDL_lock::remove_ticket  ## MDEV-43879  (too generic to be filtered)
 #file->trn == trn|SIGABRT|ha_maria::start_stmt|check_lock_and_start_stmt|lock_tables|open_and_lock_tables                                                             ## Fixed ## MDEV-38481
 #sp && savepoint_next && *sp && *sp <= savepoint_level|SIGABRT|federatedx_txn::sp_release|ha_federatedx::savepoint_release|ha_release_savepoint|trans_release_savepoint ## Fixed ## MDEV-38449
 #thd->mdl_context.is_lock_owner(MDL_key::TABLE, table->s->db.str, table->s->table_name.str, MDL_SHARED) || thd->mdl_context.is_lock_warrantee(MDL_key::TABLE, table->s->db.str, table->s->table_name.str, MDL_SHARED)|SIGABRT|close_thread_table|close_thread_tables|Locked_tables_list::unlock_locked_tables|Locked_tables_list::unlock_locked_table ## Fixed ## MDEV-38568
