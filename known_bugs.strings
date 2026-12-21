@@ -305,6 +305,20 @@ SIGSEGV|BJSON::SubSet|TDBBSN::ReadDB|XINDEX::Make|TDBDOS::MakeIndex             
 0|SIGABRT|Item_param::can_return_value|Item_param::val_real|Item_func_plus::real_op|Item_func_hybrid_field_type::val_int_from_real_op                                          ## MDEV-43314
 SIGSEGV|Bounds_checked_array<Item_field*>::operator[]|sp_rcontext::get_variable|Item_splocal::get_variable|Item_splocal::fix_fields                                            ## MDEV-43314
 SIGSEGV|release_part_info_log_entries|release_log_entries|handle_alter_part_error|fast_alter_partition_table                                                                   ## MDEV-43243
+0|SIGABRT|Item_func_group_concat::add|Item_func_group_concat::add|Aggregator_simple::add|Item_sum::aggregator_add                                                              ## MDEV-43930
+share->gtt_mdl_count > 0|SIGABRT|release_gtt_mdl_locks|open_tables|open_tables|open_tables_for_query                                                                           ## MDEV-43879
+SIGSEGV|ilist<MDL_ticket, void>::erase|ilist<MDL_ticket, void>::remove|MDL_lock::Ticket_list::remove_ticket|MDL_lock::remove_ticket                                            ## MDEV-43879
+SIGSEGV|insert_element_between|process_outer_relations|process_inner_relations|setup_oracle_join                                                                               ## MDEV-43858
+sp == nullptr || sp->cache_offset == my_b_tell(cache)|SIGABRT|binlog_spill_to_engine|my_b_flush_io_cache|MYSQL_BIN_LOG::log_xa_prepare|ha_prepare                              ## MDEV-43857
+name.length == strlen(name.str)|SIGABRT|Item_field::make_send_field|Item_sp_variable::make_send_field|Send_field::Send_field|Protocol_text::store_item_metadata                ## MDEV-43849
+SIGSEGV|Item_field::fix_fields|Item::fix_fields_if_needed|Item_subselect::fix_fields|Item::fix_fields_if_needed                                                                ## MDEV-43765
+SIGSEGV|Item_ident::get_depended_from|Item_field::fix_after_pullout|Item_singlerow_subselect::select_transformer|check_and_do_in_subquery_rewrites                             ## MDEV-43765
+check_field_pointers(table)|SIGABRT|close_thread_tables|sp_lex_keeper::reset_lex_and_exec_core|sp_lex_keeper::validate_lex_and_exec_core|sp_instr_freturn::execute             ## MDEV-43765
+size|SIGABRT|buf_buddy_condense_free|buf_pool_t::shrink|buf_pool_t::garbage_collect|buf_pool_t::resize                                                                         ## MDEV-43756
+(mem_root->flags & 4) == 0|SIGABRT|alloc_root|mem_root_allocate_dynamic|mem_root_dynamic_array_resize_and_set_val|read_array                                                   ## MDEV-43751
+SIGSEGV|FVectorNode::distance_to|mhnsw_read_next|TABLE::hlindex_read_next|join_hlindex_read_next                                                                               ## MDEV-43750
+SIGSEGV|dict_col_t::is_nullable|rec_fold<true>|btr_search_build_page_hash_index|btr_cur_t::search_leaf                                                                         ## MDEV-43721
+n_bytes_fields|SIGABRT|btr_search_build_page_hash_index|btr_cur_t::search_info_update|btr_cur_t::search_leaf|btr_pcur_open_with_no_init                                        ## MDEV-43721
 (json_valid(json.ptr(), json.length(), json.charset(), &temp_je))|SIGABRT|User_table_json::set_value|User_table_json::update_deny_entry|update_denies_in_user_table|replace_db_table  ## MDEV-43669
 SIGSEGV|Optimizer_context_recorder::dump_sql_script|store_optimizer_context|mysql_execute_command|mysql_parse                                                                  ## MDEV-43654
 inited==NONE|SIGABRT|handler::ha_index_init|MHNSW_Share::acquire|mhnsw_read_first|TABLE::hlindex_read_first                                                                    ## MDEV-43648
