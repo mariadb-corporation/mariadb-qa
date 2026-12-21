@@ -161,6 +161,7 @@ ASAN|heap-use-after-free|strings/strings_def.h|MY_HASH_ADD_STR|my_hash_sort_bin|
 ASAN|heap-use-after-free|strings/ctype-uca-scanner_next.inl|my_uca_scanner_next_utf8mb4|my_uca_hash_sort_utf8mb4|my_ci_hash_sort|_ma_unique_hash ## MDEV-43131
 UBSAN|member access within null pointer of type 'JOIN_TAB' (aka 'struct st_join_table')|sql/sql_select.cc|check_interleaving_with_nj|greedy_search|choose_plan|make_join_statistics ## MDEV-43730
 LSAN|memory leak|asan_malloc_linux.cpp|malloc|my_malloc|Partial_rows_log_event::do_apply_event|Log_event::apply_event                                                          ## MDEV-43090
+ASAN|heap-use-after-free|sql/mdl.cc|MDL_context::release_lock|release_gtt_mdl_locks|open_tables|open_and_lock_tables                                                           ## MDEV-43879
 UBSAN|member call on null pointer of type 'THD'|sql/table.cc|TABLE::verify_constraints|copy_data_between_tables|mysql_alter_table|Sql_cmd_alter_table::execute                 ## MDEV-42884
 UBSAN|member access within null pointer of type 'THD'|sql/sql_class.h|handler::increment_statistics|handler::ha_write_row|copy_data_between_tables|mysql_alter_table           ## MDEV-42884
 ASAN|heap-use-after-free|sql/log_event_server.cc|Query_log_event::handle_split_alter_query_log_event|Query_log_event::do_apply_event|Log_event::apply_event|apply_event_and_update_pos_apply ## MDEV-42861
