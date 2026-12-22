@@ -1,0 +1,3 @@
+CREATE TABLE t1 (b CHAR(3) COLLATE utf8mb4_unicode_nopad_ci, KEY (b(2)) USING BTREE) ENGINE=MEMORY;
+INSERT INTO t1 VALUES ('\0');
+UPDATE t1 SET b=' \0';

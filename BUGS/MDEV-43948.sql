@@ -1,0 +1,4 @@
+SET GLOBAL innodb_log_archive=ON;
+CREATE TABLE t1 (a LONGBLOB) ENGINE=InnoDB;
+INSERT INTO t1 VALUES (REPEAT('a', 1000000));
+SET GLOBAL innodb_log_archive=OFF;

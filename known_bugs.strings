@@ -288,6 +288,11 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ##### CURRENT BUGS (Search key: Mac) #####
 !strcmp(table_list->get_db_name().str, table_list->mdl_request.key.db_name())|SIGABRT|get_table_def_key|open_table|open_and_process_table|open_tables                          ## MDEV-43939
 (mem_root->flags & 4) == 0|SIGABRT|alloc_root|Query_arena::alloc<TABLE_LIST>|add_internal_tables|DML_prelocking_strategy::handle_table                                         ## MDEV-43939
+SIGSEGV|mtr_t::finish_writer<mtr0mtr.cc|mtr_t::finish_write|mtr_t::do_write|mtr_t::commit                                                                                      ## MDEV-43948
+archived_mmap_switch()|SIGABRT|log_t::get_archived_mmap_switch|mtr_t::finish_writer<mtr0mtr.cc|mtr_t::finish_write|mtr_t::do_write                                             ## MDEV-43948
+SIGSEGV|TABLE::init|THD::open_temporary_table|THD::open_temporary_tables|mysqld_show_create_get_fields                                                                         ## MDEV-43943
+SIGSEGV|get_hash_symbol|is_keyword|get_quote_char_for_identifier|append_identifier                                                                                             ## MDEV-43943
+! is_set() || m_can_overwrite_status || ((m_status == DA_OK_BULK || m_status == DA_EOF_BULK) && is_bulk_op())|SIGABRT|Diagnostics_area::set_error_status|THD::raise_condition|THD::raise_condition|my_message_sql   ## MDEV-43942
 SIGSEGV|Field::set_notnull|Item::save_int_in_field|Type_handler_int_result::Item_save_in_field|Item::save_in_field                                                             ## MDEV-42932
 SIGSEGV|TABLE::versioned|vers_update_or_validate_fields|fill_record|fill_record_n_invoke_before_triggers                                                                       ## MDEV-42932
 0|SIGABRT|stored_field_cmp_to_item|convert_const_to_int|Item_func::convert_const_compared_to_int_field|Item_func_nullif::fix_length_and_dec                                    ## MDEV-22385
