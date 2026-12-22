@@ -23,6 +23,7 @@ ASAN|heap-use-after-free|sql/mdl.cc|MDL_context::release_lock|release_gtt_mdl_lo
 #LSAN|memory leak|mysys/my_malloc.c|malloc|my_malloc|get_new_start_alter_info|Query_log_event::handle_split_alter_query_log_event                                               ## MDEV-37770 (needs testcase)
 
 ##### CURRENT BUGS (Search key: Mac) #####
+UBSAN|member access within null pointer of type 'TABLE_LIST'|sql/sql_oracle_outer_join.cc|setup_oracle_join|setup_conds|setup_without_group|JOIN::prepare                      ## MDEV-43972
 ASAN|heap-use-after-free|sql/sql_parse.cc|check_access|check_table_access|check_one_table_access|insert_precheck                                                               ## MDEV-43939
 ASAN|heap-use-after-free|sql/field.h|Field::set_notnull|Item::save_int_in_field|Item::save_in_field|fill_record                                                                ## MDEV-42932
 UBSAN|X is outside the range of representable values of type 'unsigned long long'|sql/sql_select.cc|best_extension_by_limited_search|best_extension_by_limited_search|greedy_search|choose_plan ## MDEV-43713

@@ -1,0 +1,3 @@
+SELECT TO_NUMBER('11', '9 9');
+
+SELECT TO_NUMBER('1', '9 ');

@@ -286,6 +286,17 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+marked_for_read()|SIGABRT|Field_long::val_int|Item_field::val_int_result|Type_handler_int_result::make_sort_key_part|make_sortkey                                              ## MDEV-43973
+marked_for_read()|SIGABRT|Field_long::val_int|Type_handler_int_result::make_sort_key_part|make_sortkey|make_sortkey                                                            ## MDEV-43973
+marked_for_read()|SIGABRT|Field_varstring::val_str|Item_field::str_result|Type_handler_string_result::make_sort_key_part|make_sortkey                                          ## MDEV-43973
+i == n_tables|SIGABRT|init_tables_array|setup_oracle_join|setup_conds|setup_without_group                                                                                      ## MDEV-43972
+SIGSEGV|setup_oracle_join|setup_conds|setup_without_group|JOIN::prepare                                                                                                        ## MDEV-43972
+!head.length() || head.front() == head.back()|SIGABRT|Parser::Integer::Integer|Parser_templates::CONTAINER1<Parser, Parser::Digits, Parser::Integer>::Integer|Parser::Decimal::Decimal|Parser::Approximate::Approximate ## MDEV-43969
+fmt.front() == '0' || fmt.front() == '9'|SIGABRT|Parser::Fraction_body::to_dbln_fixed|Parser::Fraction::to_dbln_fixed|Parser::Approximate::to_dbln_fixed|Parser::Unsigned_currency::to_dbln_fixed ## MDEV-43969
+fmt.front() == '0' || fmt.front() == '9'|SIGABRT|Parser::Integer::to_dbln_fixed|Item_func_to_number::val_real_fixed<Parser::Integer>|Item_func_to_number::Ha_double_integer::val_real|Item_func_to_number::val_real_with_format_per_row ## MDEV-43969
+fmt.front() == '0' || fmt.front() == '9'|SIGABRT|Parser::Integer::to_dbln_fixed|Item_func_to_number::val_real_fixed<Parser::Integer>|Item_func_to_number::Ha_double_integer::val_real|Item_handled_func::val_real ## MDEV-43969
+fmt.front() == '0' || fmt.front() == '9'|SIGABRT|Parser::Integer::to_dbln_fixed|Item_func_to_number::val_real_fixed<Parser::Integer>|Item_func_to_number::val_real_with_format_per_row|Type_handler::Item_send_double ## MDEV-43969
+fmt.front() == '0' || fmt.front() == '9'|SIGABRT|Parser::Integer::to_dbln_fixed|Item_func_to_number::val_real_fixed<Parser::Integer>|Type_handler::Item_send_double|Protocol::send_result_set_row ## MDEV-43969
 !strcmp(table_list->get_db_name().str, table_list->mdl_request.key.db_name())|SIGABRT|get_table_def_key|open_table|open_and_process_table|open_tables                          ## MDEV-43939
 (mem_root->flags & 4) == 0|SIGABRT|alloc_root|Query_arena::alloc<TABLE_LIST>|add_internal_tables|DML_prelocking_strategy::handle_table                                         ## MDEV-43939
 SIGSEGV|mtr_t::finish_writer<mtr0mtr.cc|mtr_t::finish_write|mtr_t::do_write|mtr_t::commit                                                                                      ## MDEV-43948
