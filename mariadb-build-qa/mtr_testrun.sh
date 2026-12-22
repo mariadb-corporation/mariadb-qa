@@ -86,6 +86,12 @@ while read LINE; do
       cp "${POSSIBLE_CNF}" "${MTR}/${MPATH}/"
     fi
   fi
+  if [ -r "${TEST}.opt" ]; then
+    echo "Using option file ${TEST}.opt:"; grep -v '^$' "${TEST}.opt"
+    cp "${TEST}.opt" "${MTR}/${MPATH}/"
+  else
+    rm -f "${MTR}/${MPATH}/${TEST}.opt"  # Copy left by an earlier run
+  fi
   cd ${MTR}
   if [ -d "${MTR}/var" ]; then rm -Rf "${MTR}/var"; fi
   if [ "${3}" != "SAN" ]; then
@@ -136,24 +142,26 @@ while read LINE; do
   ) >> "${BR_MATRIX}"
 done < ${TEMP}
 
+# Report blocks are Markdown: the Jira Cloud editor parses pasted plain text as Markdown and shows {noformat} as text
+noformat_to_md() { sed -e 's|^{noformat:title=\(.*\)}$|**\1**\n\n```|' -e 's|^{noformat}$|```|'; }
 echo '-------------------- BUG REPORT (b-style) --------------------' | tee "${REPORT}"
-echo '{code:sql}' | tee -a "${REPORT}"
+echo '```sql' | tee -a "${REPORT}"
 grep -v --binary-files=text '^$' "${1}" | tee -a "${REPORT}"
-echo -e '{code}\n' | tee -a "${REPORT}"
+echo -e '```\n' | tee -a "${REPORT}"
 echo -e 'Leads to:\n' | tee -a "${REPORT}"
 if [ -s "${BR_CRASH}" ]; then  # Representative backtrace: one per distinct signature, via stack.sh in the crashing m*test dir
   while IFS="$(printf '\t')" read -r SIG MTR; do
-    ( cd "${MTR}" && bash "${HOME}/mariadb-qa/stack.sh" 2>/dev/null ) | tee -a "${REPORT}"
+    ( cd "${MTR}" && bash "${HOME}/mariadb-qa/stack.sh" 2>/dev/null ) | noformat_to_md | tee -a "${REPORT}"
     echo '' | tee -a "${REPORT}"
   done < "${BR_CRASH}"
 fi
-echo '{noformat:title=Bug Detection Matrix}' | tee -a "${REPORT}"
+echo -e '**Bug Detection Matrix**\n\n```' | tee -a "${REPORT}"
 printf "%-3s %-6s %-4s %-7s %-41s %-30s\n" "" "Rel" "o/d" "Build" "Commit" "UniqueID observed" | tee -a "${REPORT}"
 sort -V "${BR_MATRIX}" | tee -a "${REPORT}"
-echo '{noformat}' | tee -a "${REPORT}"
+echo '```' | tee -a "${REPORT}"
 if [ -s "${BR_CRASH}" ]; then  # ~/tt (known-bug scan, JIRA search URLs), one per distinct signature, from its crashing m*test dir
   while IFS="$(printf '\t')" read -r SIG MTR; do
-    ( cd "${MTR}" && ~/tt 2>/dev/null ) | tee -a "${REPORT}"
+    ( cd "${MTR}" && ~/tt 2>/dev/null ) | noformat_to_md | tee -a "${REPORT}"
   done < "${BR_CRASH}"
 fi
 if [ -s "${BR_RAW}" ]; then
