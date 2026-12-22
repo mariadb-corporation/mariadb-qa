@@ -225,6 +225,9 @@ fi
 
 BUILD_TYPE_SHORT="${LAST_THREE}"
 
+# The start of a Jira code block, with the version as its title. It is Markdown, as the Jira Cloud editor reads pasted text as Markdown. The sed drops the space left by an empty SVR or BUILD_DATE, as '** x**' and '**x **' do not show as bold
+BLOCK_OPEN="**$(echo "${SVR} ${SERVER_VERSION} ${SOURCE_CODE_REV}${BUILD_TYPE} ${BUILD_DATE}" | sed 's|^ *||;s| *$||')**"$'\n\n```'
+
 # Clear non-needed vars
 LAST_THREE=
 SAN=

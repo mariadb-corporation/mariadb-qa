@@ -1,7 +1,15 @@
-# Shared rule: Jira wiki markup (mariadb.atlassian.net)
+# Shared rule: Jira markup (mariadb.atlassian.net)
 
-Jira wiki markup, NOT markdown. Applies to any Jira-bound text (bug reports, comments, descriptions).
+Applies to any Jira-bound text (bug reports, comments, descriptions).
 Referenced by the `jira-comment`, `mtr_testcase`, and `jira-ticket` skills.
+
+## Which markup
+
+The way a text gets into Jira decides its markup:
+
+- Posted through `~/jira`: Jira wiki markup, NOT markdown, as the REST API that it uses takes wiki markup. The rules below are for such a text.
+- Pasted in the Jira editor: markdown, as the editor shows wiki markup as plain text. Write `` `x` `` for `{{x}}`, and a ` ``` ` block for `{code}` and `{noformat}`, with ` ```sql ` for SQL. The title of a block is a bold line above it, `**<title>**`, then an empty line. Use no backslash escapes, as the editor shows the backslash.
+- Printed by a framework tool (`~/b`, `~/stack`, `~/tt`, `~/myver`, the matrix scripts): markdown blocks, ready for the editor. In a text for `~/jira`, keep such a block as the tool printed it: `~/jira` turns each markdown code block, with its title line, into a wiki block. It turns nothing else, so a backtick in prose stays a backtick.
 
 ## Markup
 

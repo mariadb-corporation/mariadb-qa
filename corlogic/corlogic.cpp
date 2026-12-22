@@ -1766,15 +1766,22 @@ static string shorten_commit_ids_log_only(string s) {
   return s;
 }
 
+// myver prints Markdown, for a paste in the Jira editor. The report is wiki markup, as ~/jira
+// files it
+static string wiki_banner(const string& l) {     // "**X**" -> "{noformat:title=X}"
+  if (l.size() <= 4 || !l.starts_with("**") || !l.ends_with("**")) return {};
+  return "{noformat:title=" + l.substr(2, l.size() - 4) + "}";
+}
+
 // Version banner via the framework's myver, run with the basedir as cwd. myver only reads
 // the binary's version info. Never run other basedir scripts: they manage live servers.
-// The banner is kept verbatim (full commit id).
+// The version is kept verbatim (full commit id).
 static string myver_banner(const SideSpec& s) {
   string myver = home_dir() + "/mariadb-qa/homedir_scripts/myver";
   if (access(myver.c_str(), X_OK) == 0) {
     RunOut r = run_capture({myver}, s.basedir);
     string first = trim(r.out.substr(0, r.out.find('\n')));
-    if (r.status == 0 && starts_with_i(first, "{noformat")) return first;
+    if (r.status == 0) return wiki_banner(first);
   }
   return {};
 }
@@ -10042,6 +10049,8 @@ static void st_report_helpers() {
   st_eq(fit_number("40%/70%", 5), "40%/70%", "only a plain count is shortened");
   st_eq(diff_phrase("CHECKSUM"), "TABLE DATA", "diff_phrase");
   st_eq(banner_title("{noformat:title=CS 13.1.0 abc}"), "CS 13.1.0 abc", "banner_title");
+  st_eq(wiki_banner("**CS 13.1.0 abc**"), "{noformat:title=CS 13.1.0 abc}", "wiki_banner");
+  st_eq(wiki_banner("Assert: no version"), "", "wiki_banner no banner");
   st_eq(renumber_trace("1| OK\n2| row| x\ntable t1| OK\n", 2), "3| OK\n4| row| x\ntable t1| OK\n",
         "trace renumbered by the block head");
   st_eq(renumber_trace("1| OK\n", 0), "1| OK\n", "no offset, no change");

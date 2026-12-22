@@ -15,8 +15,8 @@ One file per memory, beside this index. Read a memory before writing the kind of
 - [Claims match evidence](feedback_claims_match_evidence.md) - "completed" and "tests pass" mean nothing skipped; no "measured", no "honest"
 - [Show the deliverable](feedback_show_the_deliverable.md) - print the artifact, never a changelog
 - [Paste-ready text](feedback_paste_ready_text_clean.md) - over one to three paragraphs goes in a file; no prefix, no indent
-- [Jira markup habits](feedback_jira_markup_habits.md) - {{..}}, {code:lang}, no bold or headers, the hyphen escape only in {{..}}
-- [Jira markup reference](reference_jira_markup.md) - the wiki syntax
+- [Jira markup habits](feedback_jira_markup_habits.md) - markdown for a paste in the editor, wiki markup for the REST API; no bold or headers, the hyphen escape only in {{..}}
+- [Jira markup reference](reference_jira_markup.md) - the wiki syntax and its markdown form
 - [Bug report wording](feedback_bug_report_wording.md) - "the proposed fix"; full versions; titled output blocks; one bug per report
 - [No boasting, no false warnings](feedback_no_boasting_no_false_warnings.md) - never report compliance; warn only on a real gap
 - [Self-contained posts](feedback_self_contained_posts.md) - re-state the whole finding after a background job

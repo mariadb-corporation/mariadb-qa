@@ -154,9 +154,10 @@ Create options:
   -p, --project KEY        Project key (default: MDEV; also MENT)
   -t, --type NAME          Issue type (default: Bug)
   -s, --summary TEXT       Issue summary  (required)
-  -d, --description TEXT   Description in Jira wiki markup. TEXT is the body
-                           itself, never a path - to post a file use
-                           --description-file.
+  -d, --description TEXT   Description in Jira wiki markup. A Markdown code block,
+                           as ~/b, ~/stack and ~/tt print it, is turned into a
+                           wiki block. TEXT is the body itself, never a path - to
+                           post a file use --description-file.
       --description-file F  Read description from file (e.g. comment_1.txt)
       --oneline            Allow a body that is one line, or starts with "/".
                            Both are refused by default: that is what a path
@@ -379,6 +380,49 @@ user_id() {
   awk -F'\t' -v n="$1" '!/^#/ && tolower($1) == tolower(n) { print $2; f = 1; exit } END { exit !f }' "$USERS_FILE"
 }
 
+# ~/b, ~/stack, ~/tt and the matrix scripts print Markdown, as the Jira Cloud editor reads
+# pasted text as Markdown, but the REST API used here takes wiki markup. So turn each Markdown
+# code block into a {code} or {noformat} block, with a bold line right above it as its title.
+# All other text stays as it is, also a Markdown fence inside a wiki block
+md_blocks_to_wiki() {
+  printf '%s\n' "$1" | awk '
+    # Print a bold line that is not the title of a block after all
+    function flush() { printf "%s", held; held = title = "" }
+    # Set wiki to the macro that closes the wiki block still open after s
+    function track(s,   p) {
+      gsub(/\\\{/, "", s)
+      while (1) {
+        if (wiki == "") {
+          if (!match(s, /\{(code|noformat)(:[^}]*)?\}/)) return
+          wiki = substr(s, RSTART, 5) == "{code" ? "{code}" : "{noformat}"
+          s = substr(s, RSTART + RLENGTH)
+        } else {
+          if (!(p = index(s, wiki))) return
+          s = substr(s, p + length(wiki))
+          wiki = ""
+        }
+      }
+    }
+    fence != "" {
+      if ($0 == "```") { print fence; fence = "" } else print
+      next
+    }
+    wiki == "" && /^```[a-z]*$/ {
+      lang = substr($0, 4)
+      fence = lang == "" ? "{noformat}" : "{code}"
+      attr = lang (lang != "" && title != "" ? "|" : "") (title != "" ? "title=" title : "")
+      print substr(fence, 1, length(fence) - 1) (attr != "" ? ":" attr : "") "}"
+      held = title = ""
+      next
+    }
+    title != "" && $0 == "" && held !~ /\n\n$/ { held = held "\n"; next }
+    { flush() }
+    wiki == "" && /^\*\*.+\*\*$/ { held = $0 "\n"; title = substr($0, 3, length($0) - 4); next }
+    { track($0); print }
+    END { flush(); if (fence != "") print fence }
+  '
+}
+
 # Turn each [~name] mention of a mapped user into [~accountid:ID]; this Jira
 # shows a [~name] mention as plain text. A name not in the map is left as it is,
 # with a warning, as [~ can also be part of code
@@ -427,7 +471,7 @@ require_auth() {
 # Post one comment file, visible to the $SEC_ROLE role only.
 post_dev_comment() {
   local key="$1" file="$2" payload resp code cbody
-  payload="$(jq -n --arg b "$(map_mentions "$(< "$file")")" --arg r "$SEC_ROLE" \
+  payload="$(jq -n --arg b "$(map_mentions "$(md_blocks_to_wiki "$(< "$file")")")" --arg r "$SEC_ROLE" \
     '{body: $b, visibility: {type: "role", value: $r}}')"
   resp="$(jira_curl -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' \
     --data-binary "$payload" -w $'\n%{http_code}' "$JIRA_URL/rest/api/2/issue/$key/comment")"
@@ -611,7 +655,7 @@ case "$MODE" in
     fi
     [ -n "$DESCRIPTION" ] || die "comment body required (-d or --description-file)"
     check_body "The comment body" "$DESCRIPTION"
-    DESCRIPTION="$(map_mentions "$DESCRIPTION")"
+    DESCRIPTION="$(map_mentions "$(md_blocks_to_wiki "$DESCRIPTION")")"
     if [ -n "$COMMENT_ID" ]; then
       [[ "$COMMENT_ID" =~ ^[0-9]+$ ]] || die "--comment-id takes the comment number, as in focusedCommentId=NNN: $COMMENT_ID"
       require_auth
@@ -781,7 +825,7 @@ case "$MODE" in
       [ -f "$DESC_FILE" ] || die "description file not found: $DESC_FILE"
       DESCRIPTION="$(< "$DESC_FILE")"
       check_body "The description" "$DESCRIPTION"
-      DESCRIPTION="$(map_mentions "$DESCRIPTION")"
+      DESCRIPTION="$(map_mentions "$(md_blocks_to_wiki "$DESCRIPTION")")"
       fld_json="$(printf '%s' "$fld_json" | jq --arg d "$DESCRIPTION" '. + {description: $d}')"
     fi
     if [ "$SEC_BUG" = 1 ]; then fld_json="$(printf '%s' "$fld_json" | jq --arg id "$SEC_LEVEL_ID" '. + {security: {id: $id}}')"; fi
@@ -912,7 +956,7 @@ if [ -n "$DESC_FILE" ]; then
 fi
 # A --security-bug with no body of its own falls back to the summary below, and
 # a summary is one line by design, so the check runs before that fallback.
-if [ -n "$DESCRIPTION" ]; then check_body "The description" "$DESCRIPTION"; DESCRIPTION="$(map_mentions "$DESCRIPTION")"; fi
+if [ -n "$DESCRIPTION" ]; then check_body "The description" "$DESCRIPTION"; DESCRIPTION="$(map_mentions "$(md_blocks_to_wiki "$DESCRIPTION")")"; fi
 if [ -z "$DESCRIPTION" ] && [ "$SEC_BUG" = 1 ]; then DESCRIPTION="$SUMMARY"; fi
 [ -n "$DESCRIPTION" ] || die "--description or --description-file is required"
 [ "${#DEDUP_JQL[@]}" -gt 0 ] && [ -n "$DEDUP_SINCE" ] \

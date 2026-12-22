@@ -4,7 +4,7 @@ A setup that makes Claude Code write clear, short, plain English for other peopl
 
 It has three layers.
 
-1. Writing rules. What goes in, what stays out, and how text is delivered: plain English, lead with the answer, ASCII punctuation, timeless prose, facts only in a ticket, report and suggest rather than direct, Jira wiki markup from the first line. Installed as one file that your user-level CLAUDE.md imports, plus a short output style for chat replies.
+1. Writing rules. What goes in, what stays out, and how text is delivered: plain English, lead with the answer, ASCII punctuation, timeless prose, facts only in a ticket, report and suggest rather than direct, the right Jira markup from the first line. Installed as one file that your user-level CLAUDE.md imports, plus a short output style for chat replies.
 2. Your voice. A skill that Claude builds from 100 to 200 of your own comments, in two rounds: how you open, agree, ask and close, which words you use and never use, and a worked example. Text sent as you then reads as you, not as an assistant.
 3. Corrections that stick. A memory directory, seeded with the corrections that recur most, and a standing rule that every correction you give becomes one more memory file. Claude reads the memories that apply before it writes.
 
@@ -14,7 +14,7 @@ Plain English, PE for short, runs through all three layers: simple sentences, co
 
 - Claude Code, a recent version. The setup uses imports in ~/.claude/CLAUDE.md, ~/.claude/output-styles and ~/.claude/skills.
 - curl or wget, and python3. Nothing else.
-- A Jira Personal Access Token (PAT) for the export, in the JIRA_PAT environment variable or in ~/.config/mariadb-qa/jira.pat (mode 600). Create one under your Jira profile, Personal Access Tokens. Without a token, put 100 to 200 of your own comments in a text file by hand and name that file when asked.
+- An Atlassian API token for the export, in the JIRA_PAT environment variable or in ~/.config/mariadb-qa/jira.pat, and the email of your Jira account, in JIRA_EMAIL or in ~/.config/mariadb-qa/jira.email (both files mode 600). Create the token at https://id.atlassian.com/manage-profile/security/api-tokens. Without a token, put 100 to 200 of your own comments in a text file by hand and name that file when asked.
 
 ## Install
 
@@ -51,7 +51,7 @@ The output style sets keep-coding-instructions, so the built-in software enginee
 
 ## Working with it
 
-Claude uses the voice profile on its own for text written as you, and by name with /voice-profile. Ask for "PE" and Claude rewrites a text in plain English under the rules. Jira text comes out in wiki markup. A paste-ready text longer than a few paragraphs arrives as a file with its path, because the chat corrupts a long paste.
+Claude uses the voice profile on its own for text written as you, and by name with /voice-profile. Ask for "PE" and Claude rewrites a text in plain English under the rules. Jira text comes out in markdown, for a paste in the Jira editor. When you post through the REST API instead, tell Claude, as that takes Jira wiki markup. A paste-ready text longer than a few paragraphs arrives as a file with its path, because the chat corrupts a long paste.
 
 To correct something, say what was wrong and what you wanted, and ask Claude to save it. It writes one memory file and one index line. To confirm something that went right, say so. That is saved the same way. A rating from 0 to 5 after a deliverable, now and then, gives Claude a measure to work against.
 

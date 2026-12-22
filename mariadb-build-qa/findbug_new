@@ -8,21 +8,23 @@ if [ "${1}" == "tsan" ]; then set "TSAN"; fi  # tsan > TSAN
 if [ "${1}" == "msan" ]; then set "MSAN"; fi  # msan > MSAN
 if [ "${1}" == "val" ]; then set "VAL"; fi  # val > VAL
 if [ "${1}" == "gal" ]; then set "GAL"; fi  # gal > GAL
+# The matrix is Markdown, as the Jira Cloud editor reads pasted text as Markdown
 if [ "${1}" == "SAN" ]; then
-  echo "{noformat:title=SAN Bug Detection Matrix}"
+  echo "**SAN Bug Detection Matrix**"
 elif [ "${1}" == "TSAN" ]; then
-  echo "{noformat:title=TSAN Bug Detection Matrix}"
+  echo "**TSAN Bug Detection Matrix**"
 elif [ "${1}" == "MSAN" ]; then
-  echo "{noformat:title=MSAN Bug Detection Matrix}"
+  echo "**MSAN Bug Detection Matrix**"
 elif [ "${1}" == "VAL" ]; then
-  echo "{noformat:title=Valgrind Bug Detection Matrix}"
+  echo "**Valgrind Bug Detection Matrix**"
 elif [ "${1}" == "GAL" ]; then
-  echo "{noformat:title=Galera Bug Detection Matrix}"
+  echo "**Galera Bug Detection Matrix**"
 else
-  echo "{noformat:title=Bug Detection Matrix}"
+  echo "**Bug Detection Matrix**"
 fi
+echo -e '\n```'
 printf "%-3s %-6s %-4s %-7s %-41s %-30s\n" "" "Rel" "o/d" "Build" "Commit" "UniqueID observed"
 
 ./gendirs.sh "${1}" | xargs -I{} echo "cd {}; ./line; cd ${CURPWD}" | xargs -P5 -I{} bash -c "{}" | sort -V
 
-echo "{noformat}"
+echo '```'

@@ -1,11 +1,25 @@
 ---
 name: reference_jira_markup
-description: The Jira wiki syntax for a comment or a bug report on a Jira Server or Data Center instance. {code:lang}, {noformat:title=}, {{inline}}, lists, tables, links and the escape rules. It is not markdown.
+description: The markup for a comment or a bug report on Jira Cloud. Markdown for a paste in the editor, and the wiki syntax for a post through the REST API version 2, with {code:lang}, {noformat:title=}, {{inline}}, lists, tables, links and the escape rules.
 metadata:
   type: reference
 ---
 
-Jira Server and Data Center render the classic wiki markup, not markdown. A markdown backtick or a triple-backtick fence renders as itself.
+The way a text gets into Jira Cloud decides its markup. The editor in the browser reads pasted text as markdown, and shows wiki markup as plain text. The REST API version 2, which the ~/jira script of mariadb-qa uses, takes the classic wiki markup, and shows a markdown backtick or a triple-backtick fence as itself.
+
+## Markdown, for a paste in the editor
+
+| Wiki markup | Markdown |
+|---|---|
+| {{x}} | `x` |
+| {code:sql} ... {code} | ```sql ... ``` |
+| {noformat:title=X} ... {noformat} | **X** on a line of its own, an empty line, then ``` ... ``` |
+| [text\|https://example.com/] | [text](https://example.com/) |
+| \- inside {{..}} | no escape, as the editor shows the backslash |
+
+Type a mention in the editor, with @ and the name. A pasted [~name] stays plain text.
+
+The sections below give the wiki markup.
 
 ## Code blocks
 
@@ -76,4 +90,4 @@ Plain ASCII: the hyphen, straight quotes, three dots. A Unicode dash, a curly qu
 
 ## Drafting for Jira
 
-Write the text in Jira markup from the start. {{..}} for an identifier from the first draft; {code:sql} or {code:bash} at once; {noformat:title=...} for crash output, a stack, a version banner and a detection table; a "* " bullet line for a label, never bold. It does not matter that a chat tool shows {{ as itself. Jira renders the text, not the chat tool.
+Write the text in the right markup from the start. In wiki markup: {{..}} for an identifier from the first draft; {code:sql} or {code:bash} at once; {noformat:title=...} for crash output, a stack, a version banner and a detection table; a "* " bullet line for a label, never bold. It does not matter that a chat tool shows {{ as itself. Jira renders the text, not the chat tool.

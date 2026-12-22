@@ -10,7 +10,7 @@ Ask these questions in one message and wait for the answers. Do not install befo
 2. Channels: which of Jira, Slack, email, reports, commit messages and code review are written with Claude's help.
 3. Audience: who reads most of it. Developers on the team, other teams, customers, or a mix.
 4. AI line: should text that carries a fix, a patch, a testcase or an analysis say in passing that AI helped? Yes or no. README.md explains the line under Working with it.
-5. Past writing: is there a file of the user's own comments, or should the export from Jira run? For the export, a Jira Personal Access Token must sit in JIRA_PAT or in ~/.config/mariadb-qa/jira.pat.
+5. Past writing: is there a file of the user's own comments, or should the export from Jira run? For the export, an Atlassian API token must sit in JIRA_PAT or in ~/.config/mariadb-qa/jira.pat, and the email of the Jira account in JIRA_EMAIL or in ~/.config/mariadb-qa/jira.email.
 6. How to refer to the user in the voice profile: first name, handle, or "the user".
 7. Anything Claude must never do in text sent as the user.
 

@@ -5,11 +5,11 @@
 # Reflows indented Claude Code terminal output into copy-and-paste ready text.
 # Per input block it strips 2+ leading spaces from each line, joins wrapped lines
 # with a single space, and keeps one blank line between paragraphs (a blank line
-# in the input). Jira {code}/{noformat} fences pass through verbatim (only the
-# base indent is removed), and lines beginning with a "- " or "* " bullet each
-# stay on their own line. Loops: paste a block, then Ctrl-D to prettify it.
-# Ctrl-D on empty input, or Ctrl-C, exits. Prompts go to stderr so stdout holds
-# only the result (handy for piping: clp < file > out).
+# in the input). Markdown ``` and Jira {code}/{noformat} fences pass through
+# verbatim (only the base indent is removed), and lines beginning with a "- " or
+# "* " bullet each stay on their own line. Loops: paste a block, then Ctrl-D to
+# prettify it. Ctrl-D on empty input, or Ctrl-C, exits. Prompts go to stderr so
+# stdout holds only the result (handy for piping: clp < file > out).
 
 set +H
 
@@ -34,12 +34,12 @@ prettify() {
       }
       line = raw
       sub(/^  +/, "", line)
-      if (line ~ /^\{(code|noformat)(:[^}]*)?\}$/) {
+      if (line ~ /^(\{(code|noformat)(:[^}]*)?\}|```[a-z]*)$/) {
         flush()
         if (printed) print ""
         print line
         printed = 1; lastbullet = 0; incode = 1
-        fence = (line ~ /^\{code/) ? "{code}" : "{noformat}"
+        fence = (line ~ /^`/) ? "```" : (line ~ /^\{code/) ? "{code}" : "{noformat}"
         next
       }
       if (line == "") { flush(); next }

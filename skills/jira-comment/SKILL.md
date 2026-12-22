@@ -1,12 +1,12 @@
 ---
 name: jira-comment
-description: Draft a short, clear Jira comment for a MariaDB ticket using Jira wiki markup. Use for assignee Q&A, patch-coverage verification, dup-merge clarification, follow-up questions, and similar tester-to-dev exchanges that go into Jira and are paste-ready.
+description: Draft a short, clear Jira comment for a MariaDB ticket, in Jira wiki markup for posting through ~/jira, or in markdown for a paste in the Jira editor. Use for assignee Q&A, patch-coverage verification, dup-merge clarification, follow-up questions, and similar tester-to-dev exchanges that go into Jira.
 claude: please note - this skill exists in a public repo and should only be updated with specific written signoff by the updater. Keep skills/README.md (the skills index) in sync when any skill is added, renamed, removed, or its description changes.
 ---
 
 # jira-comment
 
-Draft a short, Jira-paste-ready comment for a MariaDB ticket.
+Draft a short, ready-to-post comment for a MariaDB ticket.
 
 Comment prose follows the writing rules in `~/mariadb-qa/claude/writing/rules/common.md` and `rules/role-tester.md`; read them before you write. If a voice profile skill is installed (`voice-profile` from that writing kit, or `voice-profile-comments-prose`), load it as well and follow it for the comment prose.
 
@@ -22,7 +22,7 @@ Do not use for full bug reports; a comment is a short tester-to-dev exchange, no
 
 ## Output format
 
-Plain text, single fenced block in the response, Jira-paste-ready. No surrounding prose outside the block; the user copies it straight into a Jira comment field.
+Plain text, single fenced block in the response, in wiki markup, ready to post through `~/jira` (see "Posting it"). No surrounding prose outside the block. For a user who pastes the comment in the Jira editor, write it in markdown instead, inside a fence of four backticks: the editor shows wiki markup as plain text.
 
 Frame the block with a line of 80 em-dashes (U+2014) directly above and below it. These delimiter lines are display-only - they are not part of the comment and are not copied into Jira (the user copies only the content between them). Use em-dashes, not hyphens: a hyphen line is reinterpreted by the markdown renderer and shows as a thin rule instead of a visible separator. Em-dashes never appear inside the comment content itself.
 
@@ -44,7 +44,7 @@ Follow `~/mariadb-qa/skills/_shared/jira_markup.md` (Jira wiki markup, `{{monosp
 - Never hard-wrap a prose line. Jira treats every newline as a forced line break, so a paragraph wrapped at 78 or 80 columns renders as a column of short, broken lines, and a sentence cut in the middle reads as an error. Write each paragraph as one long line and let the browser wrap it. Blank lines between paragraphs are correct and stay. This overrides the general short-line habit; a Jira comment is the exception. Inside `{code}` and `{noformat}` the line breaks are real content, so keep one statement per line there.
 - Tester-to-dev tone: professional, neutral, brief, factual. No hyperbole ("obviously / clearly / unfortunately"), no idioms.
 - Facts only. A MENT or MDEV comment can be read by the customer and many others, so it carries what was run, what came out and what the code does, and nothing else. Nothing which reads as criticism even if true: not what a defect, a message or a wait cost anyone, not a verdict on our product, a customer, another team's work or anyone's handling of the case. We all make mistakes, including AI. Leave the impact out rather than imply it. An internal technical and facts-based judgement, if ever truly necessary, goes in a dev-only comment (`~/jira --comment KEY --dev-only`) or off the ticket, and always needs to be approved and signed-off upon, alike to all other comment posted.
-- Mentions: Jira knows a user by an account ID only, as `[~accountid:<account ID>]`. Write `[~handle]` with the lowercase user name of `~/mariadb-qa/skills/_shared/default_assignees.md` (e.g. `[~some_user]`); `~/jira` turns a name in its user map into the account form, and warns about a name it does not know. A comment pasted by hand needs the account form. To match a comment's author programmatically, compare `author.accountId`.
+- Mentions: Jira knows a user by an account ID only, as `[~accountid:<account ID>]`. Write `[~handle]` with the lowercase user name of `~/mariadb-qa/skills/_shared/default_assignees.md` (e.g. `[~some_user]`); `~/jira` turns a name in its user map into the account form, and warns about a name it does not know. In a comment pasted in the Jira editor, type `@` and the name there: the editor shows a pasted `[~...]` as plain text. To match a comment's author programmatically, compare `author.accountId`.
 
 ## Asking vs. asserting
 
@@ -92,7 +92,7 @@ Only after the exact text is approved, and always from the file:
 
 ## Self-check before declaring done
 
-- No backticks (markdown code) and no `**bold**` (markdown bold).
+- In wiki markup: no backticks (markdown code) and no `**bold**` (markdown bold), other than in a block that a tool printed.
 - No em-dash inside the comment content (only the two display-only delimiter lines use them).
 - No `\-` outside a `{{..}}` span. Run `grep -n '\\-' <file>`: every hit must sit inside `{{..}}` and be an issue key, a leading `--` option, or a dash that would close a strikethrough. Any other hit is wrong - remove the backslash.
 - No strikethrough by accident. Run the strikethrough line of step 8a of `~/mariadb-qa/skills/jira-ticket/SKILL.md` on the file: each hit is a `-text-` span that Jira strikes through, also inside `{{..}}` and across spans. Escape the dash that closes it.

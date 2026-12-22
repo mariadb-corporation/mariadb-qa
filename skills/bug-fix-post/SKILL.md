@@ -655,8 +655,9 @@ and left unfiled is a defect nobody can act on.
 Never paste CLI output, MTR output or an error-log line in a bare `{noformat}` block.
 Every such block carries the version banner of the build it came from:
 `{noformat:title=<CS/ES> <version> <full sha> (<build type>, <compiler>) Build <DD/MM/YYYY>}`.
-That is the line `~/stack`, `~/b` and `~/tt` already emit, so take it from the tool
-output. For a run the tools did not produce, read the banner in that basedir with
+`~/stack`, `~/b` and `~/tt` already print that banner as the title of their block, so take
+the block from the tool output, in its markdown form: `~/jira` turns it into a wiki block.
+For a run the tools did not produce, read the banner in that basedir with
 `source ~/mariadb-qa/version_chk_helper.source` and build the title from
 `${SVR} ${SERVER_VERSION} ${SOURCE_CODE_REV}${BUILD_TYPE} ${BUILD_DATE}`. A renamed
 basedir breaks that parse, so check the title before the block goes in. Without the

@@ -118,7 +118,7 @@ if [[ "${ASSERT}" != "SIGSEGV" && "${ASSERT}" != "SIGABRT" && "${TEXT}" != *"SAN
   echo "https://mariadb.atlassian.net/issues/?jql=text%20~%20%22%5C%22${ASSERT}%5C%22%22%20ORDER%20BY%20status%20ASC%2Cupdated%20DESC"
 fi
 
-echo '----- Handy extra noformat strings -----'
+echo '----- Handy extra JIRA formatting strings -----'
 if [ -r ${SCRIPT_PWD}/myver ]; then
   ${SCRIPT_PWD}/myver
 else

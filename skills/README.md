@@ -26,8 +26,8 @@ task matches its description.
   sweep a kill, a crash, an error or a racing statement over each DEBUG_SYNC point or DBUG keyword
   of the server, hold a replica thread at each point while the replica stops, crashes, kills that
   thread or runs a racing statement, and prove each finding with a testcase, etc.
-- `jira-comment` - draft a short, paste-ready Jira comment for a MariaDB ticket in Jira
-  wiki markup.
+- `jira-comment` - draft a short Jira comment for a MariaDB ticket, in Jira wiki markup for
+  posting through `~/jira`, or in markdown for a paste in the Jira editor.
 - `jira-ticket` - file a reduced pquery trial as a public MariaDB bug: reduce further,
   dedup against Jira, generate the report, craft the MTR testcase, derive the fields, and
   file after approval, with an optional fix, proven by the four original/fixed/diff/base gates.
@@ -48,7 +48,7 @@ task matches its description.
 
 ## Shared and support files
 
-- `_shared/jira_markup.md` - Jira wiki-markup rules shared by the Jira-bound skills.
+- `_shared/jira_markup.md` - Jira markup rules shared by the Jira-bound skills.
 - `_shared/tickbox_icons.md` - status-icon set for work summaries and status reports.
 - `_shared/default_assignees.md` - subsystem-to-assignee map for bug filing: MDEV, MENT, MCOL, MXS and the connectors.
 - `_check/public_safety_scan.sh` - blocks generic secrets and private paths from reaching

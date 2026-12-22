@@ -263,19 +263,20 @@ while read -r LINE; do
 done < "${WORK}/blist"
 wait
 
+# The report is Markdown, as the Jira Cloud editor reads pasted text as Markdown
 {
   echo '-------------------- BUG REPORT (b-style) --------------------'
-  echo '{code:sql}'
+  echo '```sql'
   grep -v --binary-files=text '^$' "${TESTFILE}"
-  echo -e '{code}\n'
-  # stack.sh wraps a stack in its own {noformat} block. With no core it prints a plain
-  # INFO line instead, which is not paste-ready, so a block is kept only when it carries
-  # the tags. bug_report.sh checks the same way.
+  echo -e '```\n'
+  # stack.sh puts a stack between fences of its own. With no core it prints a plain INFO
+  # line instead, which is not paste-ready, so a block is kept only when it has the
+  # fences. bug_report.sh checks the same way.
   STACKS=
   if [ -s "${WORK}/crash" ]; then
     STACKS="$(sort -u -t"$(printf '\t')" -k1,1 "${WORK}/crash" | while IFS="$(printf '\t')" read -r SIG MTRD; do
       STACK="$(cd "${MTRD}" && bash "${HOME}/mariadb-qa/stack.sh" 2>/dev/null)"
-      echo "${STACK}" | grep -q '{noformat:title' && printf '%s\n\n' "${STACK}"
+      echo "${STACK}" | grep -q '^```$' && printf '%s\n\n' "${STACK}"
     done)"
   fi
   if [ -n "${STACKS}" ]; then
@@ -283,13 +284,14 @@ wait
     echo "${STACKS}"
   fi
   if [ -z "${GENOPT}" ]; then
-    echo '{noformat:title=Bug Detection Matrix}'
+    echo '**Bug Detection Matrix**'
   else
-    echo "{noformat:title=Bug Detection Matrix (${GENOPT^^})}"
+    echo "**Bug Detection Matrix (${GENOPT^^})**"
   fi
+  echo -e '\n```'
   printf "%-3s %-6s %-4s %-7s %-41s %s\n" "" "Rel" "o/d" "Build" "Commit" "Affected" | sed 's|[[:space:]]*$||'
   sort -V "${WORK}/matrix"
-  echo '{noformat}'
+  echo '```'
 } | tee "${REPORT}"
 
 echo

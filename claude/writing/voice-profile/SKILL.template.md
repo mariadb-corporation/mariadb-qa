@@ -76,7 +76,7 @@ Grounded in <N> of the user's real comments from <source and years covered>. Whe
 - Spelling: <variant>, kept consistent within a piece
 - Sentences: <typical length and shape>
 - Punctuation: <habits>
-- Jira: wiki markup; {{monospace}} for identifiers; evidence in {code:lang} or {noformat}
+- Jira: monospace for identifiers, evidence in a code block; markdown for a paste in the editor, wiki markup for a post through the REST API
 - Slack: the same voice, a few flowing sentences, backticks for identifiers, no headers or lists unless the content is a list
 - The hyphen, never the em-dash. Plain ASCII punctuation.
 

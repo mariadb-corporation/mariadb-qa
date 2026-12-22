@@ -76,9 +76,10 @@ A comment, a report, a doc and a code comment describe the current state only.
 
 ## Jira
 
-- Jira wiki markup from the first line, never markdown. {{monospace}} for every identifier, SQL token, option and file:line. {code:lang} and {noformat} blocks, and {code} always carries a language tag. No bold, no headers; a label is a "* " bullet line. Never open a prose line with "#".
-- The plain hyphen in prose. The "\-" escape only inside a {{..}} span, for an issue key or a leading "--" option.
-- Every block of run output carries the version of the build that produced it, as the block title.
+- The right markup from the first line. A text to paste in the Jira editor is markdown: the editor shows wiki markup as plain text. A text to post through the REST API version 2, as the ~/jira script of mariadb-qa does, is Jira wiki markup.
+- Monospace for every identifier, SQL token, option and file:line: `x` in markdown, {{x}} in wiki markup. Code and output go in a block, and a code block always carries a language tag: ```sql or {code:sql}. No bold, no headers; a label is a "* " bullet line. Never open a prose line with "#".
+- The plain hyphen in prose. The "\-" escape only in wiki markup, inside a {{..}} span, for an issue key or a leading "--" option.
+- Every block of run output carries the version of the build that produced it, as the block title. In markdown the title is a bold line above the block, then an empty line.
 - The full syntax is in the reference_jira_markup memory.
 
 ## Slack and email
