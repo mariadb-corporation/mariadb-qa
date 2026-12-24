@@ -286,6 +286,29 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+0|SIGABRT|read_lowendian|Field_blob::get_length|Field_blob::unpack|Unpack_record_state::unpack_field                                                                           ## MDEV-44343
+!access.is_empty()|SIGABRT|update_role_db|merge_role_db_privileges|merge_role_privileges|traverse_role_graph_impl                                                              ## MDEV-44342
+!access.is_empty()|SIGABRT|update_role_db|merge_role_db_privileges|merge_role_privileges|merge_one_role_privileges                                                             ## MDEV-44342
+access|SIGABRT|update_role_db|merge_role_db_privileges|merge_role_privileges|traverse_role_graph_impl                                                                          ## MDEV-44342
+access|SIGABRT|update_role_db|merge_role_db_privileges|merge_role_privileges|merge_one_role_privileges                                                                         ## MDEV-44342
+field|SIGABRT|fill_record|fill_record_n_invoke_before_triggers|Write_record::insert_on_duplicate_update|Write_record::write_record                                             ## MDEV-44341
+field|SIGABRT|fill_record|fill_record_n_invoke_before_triggers|read_sep_field|mysql_load                                                                                       ## MDEV-44341
+SIGSEGV|fill_record|fill_record_n_invoke_before_triggers|Write_record::insert_on_duplicate_update|Write_record::write_record                                                   ## MDEV-44341
+SIGSEGV|fill_record|fill_record_n_invoke_before_triggers|read_sep_field|mysql_load                                                                                             ## MDEV-44341
+tmp != ((long long) 0x8000000000000000LL)|SIGABRT|TIME_from_longlong_datetime_packed|TIME_from_longlong_date_packed|print_mysql_datetime_value|parse_mysql_scalar              ## MDEV-44339
+tmp != ((long long) 0x8000000000000000LL)|SIGABRT|TIME_from_longlong_datetime_packed|print_mysql_datetime_value|parse_mysql_scalar|Field_mysql_json::parse_mysql               ## MDEV-44339
+tmp != ((long long) 0x8000000000000000LL)|SIGABRT|TIME_from_longlong_datetime_packed|print_mysql_datetime_value|parse_mysql_scalar|parse_mysql_json_value                      ## MDEV-44339
+keyinfo_array.size() == 0|SIGABRT|Opt_hints_table::fix_key_hints|Opt_hints_qb::fix_hints_for_table|setup_tables|setup_tables_and_check_access                                  ## MDEV-44300
+keyinfo_array.size() == 0|SIGABRT|Opt_hints_table::fix_key_hints|Opt_hints_qb::fix_hints_for_table|setup_tables|Multidelete_prelocking_strategy::handle_end                    ## MDEV-44300
+is_valid_value_slow()|SIGABRT|Datetime::Datetime|Datetime::Datetime|Item_datetime_typecast::get_date|Type_handler::Item_send_datetime                                          ## MDEV-44286
+(slen % 2) == 0|SIGABRT|my_fill_mb2|charset_info_st::fill|Field_string::reset|Virtual_tmp_table::setup_field_pointers                                                          ## MDEV-44285
+(slen % 4) == 0|SIGABRT|my_fill_utf32|charset_info_st::fill|Field_string::reset|Virtual_tmp_table::setup_field_pointers                                                        ## MDEV-44285
+(slen % 4) == 0|SIGABRT|my_fill_utf32|charset_info_st::fill|StringPack::unpack|Field_string::unpack                                                                            ## MDEV-44285
+!is_set() || (m_status == DA_OK_BULK && is_bulk_op())|SIGABRT|Diagnostics_area::set_ok_status|Sql_cmd_create_table_like::execute|mysql_execute_command|mysql_parse             ## MDEV-44284
+!is_set() || (m_status == DA_OK_BULK && is_bulk_op())|SIGABRT|Diagnostics_area::set_ok_status|my_ok|Sql_cmd_create_table_like::execute|mysql_execute_command                   ## MDEV-44284
+grantee->counter > 0|SIGABRT|merge_role_privileges|traverse_role_graph_impl|traverse_role_graph_up|propagate_role_grants                                                       ## MDEV-44283
+srv_operation == SRV_OPERATION_NORMAL || srv_operation == SRV_OPERATION_RESTORE|SIGABRT|recv_sys_t::rewind|recv_sys_t::parse_tail<false,|recv_sys_t::parse<recv_buf,|recv_sys_t::parse_mtr<log0recv.cc ## MDEV-44252
+srv_operation == SRV_OPERATION_NORMAL || srv_operation == SRV_OPERATION_RESTORE|SIGABRT|main                                                                                   ## MDEV-44252
 marked_for_read()|SIGABRT|Field_long::val_int|Item_field::val_int_result|Type_handler_int_result::make_sort_key_part|make_sortkey                                              ## MDEV-43973
 marked_for_read()|SIGABRT|Field_long::val_int|Type_handler_int_result::make_sort_key_part|make_sortkey|make_sortkey                                                            ## MDEV-43973
 marked_for_read()|SIGABRT|Field_varstring::val_str|Item_field::str_result|Type_handler_string_result::make_sort_key_part|make_sortkey                                          ## MDEV-43973

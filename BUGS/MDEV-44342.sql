@@ -1,0 +1,9 @@
+CREATE ROLE r1, r2;
+GRANT r1 TO r2;
+INSERT INTO mysql.db (Db, User) VALUES ('x', 'r1');
+FLUSH PRIVILEGES;
+
+CREATE ROLE r1, r2;
+INSERT INTO mysql.db (Db, User) VALUES ('x', 'r1');
+FLUSH PRIVILEGES;
+GRANT r1 TO r2;

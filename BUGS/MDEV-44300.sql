@@ -1,0 +1,12 @@
+CREATE TABLE t (c INT,KEY(c));
+CREATE VIEW v AS SELECT * FROM t;
+UPDATE /*+ NO_ICP(t) */ t,v SET t.c=1;
+
+CREATE TABLE t (c INT,KEY(c));
+CREATE DATABASE d;
+CREATE TABLE d.t (c INT);
+SELECT /*+ NO_ICP(t c) */ * FROM t,d.t;
+
+CREATE TABLE t (c INT,KEY(c));
+CREATE VIEW v AS SELECT * FROM t;
+DELETE /*+ NO_ICP(t) */ t FROM t,v;
