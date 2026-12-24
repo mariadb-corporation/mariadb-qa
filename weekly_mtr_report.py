@@ -12,10 +12,11 @@ so it needs no Claude login. Jira needs the email and API token that ~/jira --lo
      builder verdict (every failure on one builder = likely builder/environment problem).
   3. Looks every test up in Jira (read-only, exact-phrase JQL; a test named after
      its own MDEV is fetched by key) and sorts it into "needs a bug", "fixed in Jira but still failing",
-     "fixed in Jira, failed only before the fix reached the branch", "known, open MDEV" or "only closed
-     tickets". A ticket whose title names the test (suite.test, or the bare test name, as in "Galera test failure on
-     galera_toi_definer_check") is the link only when its text holds the failure line; a namesake about another
-     failure is listed as "only mentioned". When
+     "fixed in Jira, failed only before the fix reached the branch" or "known, open MDEV". A ticket whose title
+     names this very test (suite.test, or the bare test name, as in "Galera test failure on
+     galera_toi_definer_check"; not galera_wan_restart_sst for galera_wan) is the link only when its text holds the
+     failure line; a namesake about another failure is listed as "only mentioned", and an open ticket of another test
+     with the same failure line only as a hint. A closed ticket is a link only through its fix, see below. When
      the failures follow a rarely mentioned builder platform (all on Fedora 45 and Ubuntu 26.10 builders) the
      platform is looked up too, for a ticket fixed shortly before the failures began that still fails on its
      fix branches. For such a fixed ticket, and for a recently fixed one whose text holds the failure line, GitHub
@@ -28,6 +29,8 @@ so it needs no Claude login. Jira needs the email and API token that ~/jira --lo
      identical): a fix reaches a branch by a merge-up, often days after the ticket is closed, so a failure on a
      build without it is "failed before the fix reached the branch" (the branch has it now) or "failing on a
      branch that does not have the fix yet" (the merge-up is still to come).
+     A fixed ticket found by its title is dropped when a failing build has its fix: it explains nothing, and the test
+     needs a bug.
      For a test named after its own MDEV (galera.MDEV-40727) the fix that counts is that of the Closed/Fixed ticket whose
      text holds the failure line, the one resolved last: the test's own ticket, a follow-up found by the test name, or a
      Closed ticket that the own ticket relates to (a follow-up filed after the own fix, for a result file that went stale
@@ -99,11 +102,11 @@ PLATFORM_SHARE = 0.9
 PLATFORM_MAX = 3
 PLATFORM_FIX_DAYS = 60
 PLATFORM_MAX_HITS = 10
-# A closed ticket whose text holds the failure line is also checked for a merge-up that has not reached a failing branch yet when it
-# was resolved no more than this many days before the first failure of the test in the window (a merge-up takes days, rarely
-# weeks: the pull script's own look-back is 120). An older fix is left alone, as each ticket costs GitHub requests: one to find the fix
-# commit and one per failing branch above the branch it was pushed to (a fix that is not merged everywhere costs one per branch and
-# one for its pull request on top)
+# A closed ticket whose text holds the failure line is a link only when its fix explains the failures: a merge-up has not reached a
+# failing branch yet, or the failing builds are older than the fix. GitHub is asked for that when the ticket was resolved no more than
+# this many days before the first failure of the test in the window (a merge-up takes days, rarely weeks: the pull script's own
+# look-back is 120). An older fix is left alone, as each ticket costs GitHub requests: one to find the fix commit, one per branch and
+# one per failing commit (and one for its pull request when it is not merged everywhere)
 UNMERGED_FIX_DAYS = 60
 # GitHub failures (a quota spent counts at once; a fix commit that is simply not there does not count) after which the
 # run stops asking which branches have a fix
@@ -430,11 +433,12 @@ def follow_duplicates(row: dict) -> dict:
     return row
 
 
-def after_fix_rows(ticket: dict, release_rows: list[dict], above_origin: bool = False) -> list[dict]:
+def after_fix_rows(ticket: dict, release_rows: list[dict], above_origin: bool = False, any_date: bool = False) -> list[dict]:
     """The failing runs dated after a Closed/Fixed ticket was resolved, on a Fix Version/s branch. With above_origin also on
     every branch above the oldest of those, main included: a fix is merged up into them, and Jira does not list them.
     The date alone does not make a failure one 'after the fix': a fix reaches a branch by a merge-up, often days after the
-    ticket is closed, so the build of the run has to be checked for the fix (split_by_fix)."""
+    ticket is closed, so the build of the run has to be checked for the fix (split_by_fix). any_date returns the earlier runs
+    too: a test that was fixed in the middle of the window has none after the fix."""
     if ticket["status"] != "Closed" or ticket["resolution"] != "Fixed" or not ticket["resolutiondate"]:
         return []
     branches = set()
@@ -446,7 +450,7 @@ def after_fix_rows(ticket: dict, release_rows: list[dict], above_origin: bool = 
         origin = min(branches, key=branch_order)
         branches |= {r["branch"] for r in release_rows if branch_order(r["branch"]) >= branch_order(origin)}
     resolved = parse_time(ticket["resolutiondate"])
-    return [r for r in release_rows if r["branch"] in branches and parse_time(r["dt"]) > resolved]
+    return [r for r in release_rows if r["branch"] in branches and (any_date or parse_time(r["dt"]) > resolved)]
 
 
 def pull_module():
@@ -486,19 +490,18 @@ def fix_scope(merged: list[str], missing: list[str]) -> str:
     return "only in " + ", ".join(sorted(merged, key=branch_order))
 
 
-def fix_branches_state(ticket: dict, failing: set[str], pending_only: bool = False) -> dict | None:
+def fix_branches_state(ticket: dict, failing: set[str], quiet: bool = False) -> dict | None:
     """Which release branches have the fix of a Closed/Fixed ticket, from GitHub. Jira's Fix Version/s say where the fix is
     meant to go, not where it has got to: they are filled in for every branch when it is pushed. The fix commit is looked
     for as the pull script does for not_merged_to_all_yet, on the oldest Fix Version/s branch (a fix is pushed there and
     merged up), by the MDEV key in the commit subject, around the date the ticket was resolved. Then it is compared with
     the head of every Fix Version/s branch and of every branch the test fails on. Raises GitError when no commit is found.
-    pending_only asks only whether the fix has still to reach a branch the test fails on, with as few requests as it takes: None
-    when it has not (every failing branch above the one the fix was pushed to has it), and None instead of GitError when there is no
-    commit to follow (a fix that carries no MDEV key, a Galera library update say: nothing can be said about it)."""
+    quiet returns None instead of raising GitError when there is no commit to follow (a fix that carries no MDEV key, a Galera
+    library update say: nothing can be said about it)."""
     pull = pull_module()
     fix_branches = pull.fix_version_branches(ticket["fixversions"])
     if not fix_branches:
-        if pending_only:
+        if quiet:
             return None
         raise GitError(f"{ticket['key']} has no release branch among its Fix Version/s ({', '.join(ticket['fixversions']) or 'none'})")
     resolved = parse_time(ticket["resolutiondate"])
@@ -506,14 +509,9 @@ def fix_branches_state(ticket: dict, failing: set[str], pending_only: bool = Fal
     until = pull.github_date(resolved + timedelta(days=pull.FIX_COMMIT_SLACK_DAYS))
     commit = pull.find_fix_commit(ticket["key"], fix_branches[0], since, until)
     if commit is None:
-        if pending_only:
+        if quiet:
             return None
         raise GitError(f"no commit naming {ticket['key']} on {fix_branches[0]} between {since} and {until}")
-    if pending_only:
-        # The failing branches above the one the fix was pushed to, the highest first: the first one that lacks the fix settles it
-        waiting = sorted((b for b in failing if branch_order(b) > branch_order(fix_branches[0])), key=branch_order, reverse=True)
-        if not any(pull.branch_contains(commit["sha"], b) is False for b in waiting):
-            return None
     merged: list[str] = []
     not_merged: list[str] = []
     for branch in sorted({*fix_branches, *failing}, key=branch_order):
@@ -563,15 +561,15 @@ def split_by_fix(fix_sha: str, rows: list[dict]) -> tuple[list[dict], list[dict]
             [r for r in rows if has_fix.get(r.get("commit")) is None])
 
 
-def compare_builds_with_fix(result: dict, release: list[dict]) -> None:
+def compare_builds_with_fix(result: dict, release: list[dict], any_date: bool = False) -> None:
     """Sorts the failures that the dates call 'after the fix' by what the failing build had (result["git"] is known). Only a
     build that contains the fix commit is still failing after the fix (after_fix). A failure on a build without it ran before
     the fix reached the branch: when the head of the branch has the fix now it is history (before_fix, with the date of the last
     one), when the head lacks it too the merge-up is still to come (waiting_fix). When GitHub cannot say (git_error is set), or
     cannot compare some run, that failure stays in after_fix, as the dates read it, and fix_checked is False: the report says
-    that it is not (all) checked rather than drop a failure."""
+    that it is not (all) checked rather than drop a failure. any_date sorts the failures dated before the ticket was resolved too."""
     git = result["git"]
-    rows = after_fix_rows(result["fixed"], release, above_origin=True)
+    rows = after_fix_rows(result["fixed"], release, above_origin=True, any_date=any_date)
     # A build on a branch whose head lacks the fix lacks it too (its commit is in the history of the head), so it costs no request
     waiting_rows = [r for r in rows if r["branch"] in git["not_merged_to"]]
     to_check = [r for r in rows if r["branch"] not in git["not_merged_to"]]
@@ -594,6 +592,17 @@ def compare_builds_with_fix(result: dict, release: list[dict]) -> None:
 def words(text: str) -> str:
     """Only the lower-case words, so a failure line that a ticket quotes with escaped quotes or JSON \\n still matches."""
     return " " + re.sub(r"[^a-z0-9]+", " ", re.sub(r"\\[nrt]", " ", text.lower())).strip() + " "
+
+
+def names_test(summary: str, name: str) -> bool:
+    """Does the title name this very test (suite.test or the bare test name)? A longer test that starts with the name is another
+    test: galera_wan is not galera_wan_restart_sst, and MDEV-41012 is not MDEV-41012-collision."""
+    return re.search(rf"(?<!\w){re.escape(name)}(?!-?\w)", summary, re.IGNORECASE) is not None
+
+
+def names_longer_test(summary: str, name: str) -> bool:
+    """Does the title name a longer test that starts with this name?"""
+    return re.search(rf"(?<!\w){re.escape(name)}-?\w", summary, re.IGNORECASE) is not None
 
 
 def same_failure(ticket: dict, sig: str) -> bool | None:
@@ -684,13 +693,15 @@ def lookup_jira(info: dict, rows_by_test: dict[str, list[dict]]) -> dict:
     # after_fix: failures on builds that have the fix; waiting_fix: on builds without it, on a branch that still lacks it; before_fix
     # (and before_fix_last, the date of the last one per branch): on builds without it, on a branch that has it now. Until
     # GitHub has compared the builds with the fix (fix_checked) after_fix only holds the failures dated after the ticket was resolved.
-    result = {"failed": False, "errors": [], "queries": [], "tickets": [], "mentioned": [], "own": None, "fixed": None, "fix_status": "",
+    # related: open or closed tickets of other tests with the same failure line in their title, a hint and never the link
+    result = {"failed": False, "errors": [], "queries": [], "tickets": [], "mentioned": [], "related": [], "own": None, "fixed": None, "fix_status": "",
               "git": None, "git_error": "", "after_fix": Counter(), "waiting_fix": Counter(), "before_fix": Counter(),
               "before_fix_last": {}, "fix_checked": False, "pr": None, "pr_error": "", "git_key": ""}
     release = [r for r in rows_by_test.get(test, []) if VERSION_REGEX.match(r["branch"])]
+    bare = test.split(".", 1)[-1]
     terms = [("test name", test)]
     if "." in test:
-        terms.append(("bare test name", test.split(".", 1)[1]))
+        terms.append(("bare test name", bare))
     frag = fragment(info["text"])
     if frag:
         terms.append(("failure text", frag))
@@ -707,16 +718,22 @@ def lookup_jira(info: dict, rows_by_test: dict[str, list[dict]]) -> dict:
             rows = jira_search(term)
             result["queries"].append((how, term, len(rows)))
             time.sleep(JIRA_SLEEP_SECONDS)
+            if how == "failure text":
+                # A test gets a ticket of its own, also when another test fails with the same line
+                result["related"] = [r for r in rows if r["key"] not in seen and term.lower() in r["summary"].lower()]
+                break
             found = False
             for row in rows:
                 if row["key"] in seen and row["key"] not in title_demoted:
                     continue
-                if term.lower() not in row["summary"].lower():
+                if not names_test(row["summary"], term):
                     if row["key"] not in seen:
                         seen.add(row["key"])
                         title_demoted.add(row["key"])
-                        row["via"] = how
-                        result["mentioned"].append(row)
+                        # The ticket of a longer test that starts with this name does not even mention this one
+                        if not names_longer_test(row["summary"], bare):
+                            row["via"] = how
+                            result["mentioned"].append(row)
                     continue
                 if row["key"] in title_demoted:
                     # Its title names the test after all: it is no longer only mentioned
@@ -755,17 +772,22 @@ def lookup_jira(info: dict, rows_by_test: dict[str, list[dict]]) -> dict:
             if result["after_fix"]:
                 result["fixed"] = reference
         # Any test: a recent Closed/Fixed ticket whose text holds the failure line (the test's own, or one whose title names the test, as
-        # 'Galera test failure on galera_toi_definer_check' does) may have a fix that has not been merged up to a branch the test fails on
-        # yet, and then the test is not one that needs a bug. Only that is asked here, with as few GitHub requests as possible: the
-        # failures are not measured against the fix, so a ticket found by its title gets no 'still failing after the fix' reading (its
-        # text may be about another failure of the test). Not when the above has a fix for the test already.
+        # 'Galera test failure on galera_toi_definer_check' does) explains the failures when its fix has still to be merged up to a branch
+        # the test fails on, or when every failing build lacks the fix that its branch has now. When a failing build has the fix, or GitHub
+        # cannot compare one, the ticket explains nothing: it is dropped and the test needs a bug. No 'still failing after the fix' for
+        # it, as its text may be about another failure of the test. Not when the above has a fix for the test already.
         reference = fix_reference(result["tickets"])
         if (reference and not result["fixed"] and not info["not_merged"] and all(t["status"] == "Closed" for t in result["tickets"])
                 and fix_is_recent(reference, info)):
             result["git_key"] = reference["key"]
-            result["git"], result["git_error"] = checked_git(lambda: fix_branches_state(reference, set(info["per_branch"]), pending_only=True))
+            result["git"], result["git_error"] = checked_git(lambda: fix_branches_state(reference, set(info["per_branch"]), quiet=True))
             if result["git"]:
                 result["fixed"] = reference
+                compare_builds_with_fix(result, release, any_date=True)
+                pending = set(still_to_reach(fix_record(info, result))) & set(info["per_branch"])
+                if result["after_fix"] or not (pending or sum(result["before_fix"].values()) == len(release)):
+                    result.update(git=None, fixed=None, after_fix=Counter(), waiting_fix=Counter(), before_fix=Counter(),
+                                  before_fix_last={}, fix_checked=False)
         # Failures that follow the platform (here all of them on Fedora 45 and Ubuntu 26.10 builders) are often one environment
         # change whose ticket never names the test or the failure line: look for a ticket that mentions the platform, was fixed
         # shortly before the failures began and has failures on its fix branches dated after it was fixed (whether those builds
@@ -901,8 +923,6 @@ def category(info: dict) -> str:
     jira = info["jira"]
     if info["not_merged"]:
         return "fixed_but_failing"
-    if jira["failed"] and not jira["tickets"]:
-        return "lookup_failed"
     # An open ticket about the test wins over a closed namesake: galera.mdev-22063 fails for an
     # unrelated reason, MDEV-22063 itself was fixed long ago
     if any(t["status"] != "Closed" for t in jira["tickets"]):
@@ -913,9 +933,8 @@ def category(info: dict) -> str:
     # Every failure ran on a build without the fix, and the branch has it now: the ticket explains them, nothing is left to do
     if jira["before_fix"]:
         return "fixed_since"
-    if jira["tickets"]:
-        return "closed"
-    return "needs_bug"
+    # A closed ticket is a link only through its fix (above): on its own it does not say why the test fails now
+    return "lookup_failed" if jira["failed"] else "needs_bug"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -930,9 +949,7 @@ def ticket_text(ticket: dict) -> str:
     text = f"{ticket_link(ticket['key'])} {status}"
     if ticket["dup_of"]:
         text += f" (original of {ticket['dup_of']})"
-    if ticket["via"] == "failure text":
-        text += " (same failure text, other test)"
-    elif ticket["via"] == "key in the test name":
+    if ticket["via"] == "key in the test name":
         text += " (the test's own ticket)"
     elif ticket["via"].startswith("linked to"):
         text += f" ({ticket['via']}, its text holds the failure line)"
@@ -975,6 +992,12 @@ def before_fix_text(jira: dict) -> str:
 
 def status_text(info: dict) -> str:
     jira = info["jira"]
+    if category(info) in ("needs_bug", "lookup_failed"):
+        # No link: closed tickets of the test are not named as one, tickets that only mention it and those of other tests are hints
+        mentioned = ", ".join(mention_text(t) for t in jira["mentioned"][:3])
+        text = "Jira lookup failed" if jira["failed"] else f"only mentioned in {mentioned}" if mentioned else "No MDEV"
+        related = [f"{ticket_link(t['key'])} {t['status']}" for t in jira["related"] if t["status"] != "Closed"][:3]
+        return text + ("; tickets of other tests with the same failure text: " + ", ".join(related) if related else "")
     parts = []
     fixed_key = nm_mdev(info["not_merged"])["key"] if info["not_merged"] else ""
     # '' unless the fix has still to be merged up to a branch the test fails on; it then names the pull request, the ticket, the
@@ -993,15 +1016,11 @@ def status_text(info: dict) -> str:
             parts.append("failing on " + ", ".join(sorted(jira["waiting_fix"], key=branch_order)) + ", which do not have the fix yet")
         if jira["before_fix"]:
             parts.append("failed before the fix reached the branch: " + before_fix_text(jira))
-    if jira["failed"] and not parts:
-        return "Jira lookup failed"
-    if not parts and jira["mentioned"]:
-        return "only mentioned in " + ", ".join(mention_text(t) for t in jira["mentioned"][:3])
     # Shown, not dropped: the failure line may be in the ticket in other words
     namesakes = [t for t in jira["mentioned"] if t["same_failure"] is False and t["key"] != fixed_key][:2]
-    if parts and namesakes:
+    if namesakes:
         parts.append("also names the test, but its text lacks this failure line: " + ", ".join(mention_text(t) for t in namesakes))
-    return "; ".join(parts) or "No MDEV"
+    return "; ".join(parts)
 
 
 def branches_text(info: dict, with_commit: bool = False) -> str:
@@ -1041,10 +1060,9 @@ def slide_jira(info: dict) -> str:
         # (every branch has the fix and fails anyway; with a branch still waiting for it, its failures are the merge-up's)
         still = bool(jira["after_fix"]) if jira["fix_checked"] else where == "in all branches"
         return f"Fixed {where}{', still failing' if still else ''}. {ticket}"
-    if kind == "fixed_since":
-        where = fix_scope(jira["git"]["merged_to"], jira["git"]["not_merged_to"])
-        return f"Fixed {where}, the failures predate the fix (last {max(jira['before_fix_last'].values())}). closed {jira['fixed']['key']}"
-    return "Only closed tickets: " + ", ".join(t["key"] for t in jira["tickets"][:3])
+    # fixed_since
+    where = fix_scope(jira["git"]["merged_to"], jira["git"]["not_merged_to"])
+    return f"Fixed {where}, the failures predate the fix (last {max(jira['before_fix_last'].values())}). closed {jira['fixed']['key']}"
 
 
 def slide_text(infos: list[dict]) -> str:
@@ -1070,7 +1088,7 @@ def build_blocks(ctx: dict) -> tuple[list, dict]:
         f"{len(infos)} ranked tests, {sum(i['failures'] for i in infos)} failures on release branches; "
         f"{len(needs)} without an MDEV, {len(cats.get('fixed_but_failing', []))} fixed in Jira but still failing, "
         f"{len(cats.get('fixed_since', []))} fixed in Jira and failed only before the fix reached the branch, "
-        f"{len(cats.get('open', []))} with an open MDEV, {len(cats.get('closed', []))} with only closed tickets"
+        f"{len(cats.get('open', []))} with an open MDEV"
         + (f", {len(cats.get('lookup_failed', []))} Jira lookups failed" if cats.get("lookup_failed") else "") + ".",
     ]
     if infos:
@@ -1175,13 +1193,6 @@ def build_blocks(ctx: dict) -> tuple[list, dict]:
             for t in [t for t in info["jira"]["tickets"] if t["status"] != "Closed"][:3]:
                 rows.append([f"`{info['test']}`", ticket_link(t["key"]), t["status"], t["summary"], t["via"], also or "-"])
         blocks += [("h2", "Known, open MDEV"), ("table", ["Test", "MDEV", "Status", "Summary", "Found by", "Closed tickets of the same test"], rows)]
-    if cats.get("closed"):
-        rows = []
-        for info in cats["closed"]:
-            for t in info["jira"]["tickets"][:3]:
-                same = {True: "the failure line is in the ticket text", False: "the failure line is not in the ticket text, check by hand", None: "not compared"}[t["same_failure"]]
-                rows.append([f"`{info['test']}`", ticket_link(t["key"]), t["resolution"] or t["status"], ", ".join(t["fixversions"]) or "-", t["resolutiondate"][:10] or "-", same])
-        blocks += [("h2", "Only closed tickets found"), ("table", ["Test", "MDEV", "Resolution", "Fix versions", "Resolved", "Same failure?"], rows)]
     blocks += [("h2", "Notes"), ("ul", ctx["notes"])]
     return blocks, {"headline": headline, "needs_bug": needs}
 
@@ -1358,7 +1369,7 @@ def build(args, run_dir: Path, from_date: str, until_date: str) -> tuple[dict, l
         if info["jira"]["git_error"]:
             git_errors.setdefault((info["jira"]["git_key"], info["jira"]["git_error"]), []).append(info["test"])
     for (key, error), tests in git_errors.items():
-        notes.append(f"Git check of {key} failed for {len(tests)} test(s), e.g. {tests[0]}: {error}. Those rows keep Jira's wording (failures dated after the ticket was resolved, the failing builds not compared with the fix)."
+        notes.append(f"Git check of {key} failed for {len(tests)} test(s), e.g. {tests[0]}: {error}. The failing builds were not (all) compared with the fix: those rows go by Jira's dates, and one listed as needing a bug may only be waiting for this fix."
                      + (" Set GITHUB_TOKEN (or GH_TOKEN) in the crontab to lift GitHub's 60 requests an hour." if "rate limit" in error else ""))
     pr_errors: dict[str, list[str]] = {}
     for info in infos:
@@ -1372,14 +1383,16 @@ def build(args, run_dir: Path, from_date: str, until_date: str) -> tuple[dict, l
     notes += [f"Report script warning: {l}" for l in stderr_lines[:10]]
     head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     notes += [f"mariadb-qa commit {head or 'unknown'} on {socket.gethostname()}.",
-              "Jira lookups are read-only; a ticket counts as a match when its title contains the test name (suite.test or the bare test name) or the failure line, and its text holds this failure line. "
-              "A title match whose text lacks the failure line is listed as only mentioned. A test whose failures sit on a few platforms that few tickets mention is also looked up by platform (a ticket fixed shortly before the first failure). "
+              "Jira lookups are read-only; a ticket counts as a match when its title names the test as a whole test name (suite.test or the bare test name: galera.galera_wan is not galera.galera_wan_restart_sst), and its text holds this failure line. "
+              "A title match whose text lacks the failure line is listed as only mentioned. "
+              "A ticket of another test that has this failure line in its title is no match: the test needs a bug, and the report names such open tickets only as a hint. A test whose failures sit on a few platforms that few tickets mention is also looked up by platform (a ticket fixed shortly before the first failure). "
               "For a fixed ticket GitHub says which branches have the fix: its commit (the MDEV key in the subject, on the oldest Fix Version/s branch) is compared with every branch head, as Jira's Fix Version/s say where a fix is meant to go and not where it has got to. "
               "It is compared with the commit of every failing build too: a failure dated after the ticket was resolved counts as still failing after the fix only when its build contains the fix commit, as a fix reaches a branch by a merge-up, often days after the ticket is closed. "
               "For a test named after its own MDEV that fix is the one of the latest closed ticket whose text holds the failure line (the own ticket, a follow-up found by the test name, or one the own ticket relates to), the own ticket's fix only when none does. "
-              f"Any test also gets a lighter check for a closed ticket whose text holds the failure line and that was resolved no more than {UNMERGED_FIX_DAYS} days before the first failure: "
-              "only whether a branch the test fails on still lacks the fix, which the report then says (\"Fix (PR, MDEV) not merged up fully to ...\", the pull request from GitHub) instead of asking for a bug. "
-              "The failures are not measured against that fix, so no 'still failing after the fix' follows from it. "
+              f"Any test also gets that check for a closed ticket whose text holds the failure line and that was resolved no more than {UNMERGED_FIX_DAYS} days before the first failure, whatever the date of the failures (a test fixed in the middle of the window has none after the fix): "
+              "the ticket explains the failures that wait for the merge-up to a branch (\"Fix (PR, MDEV) not merged up fully to ...\", the pull request from GitHub) and those on builds without the fix that the branch has now (\"failed before the fix reached the branch\"). "
+              "A ticket found that way is never an alert: when a failing build has the fix, or GitHub cannot compare one, it explains nothing and the test is listed as needing a bug. "
+              "A closed ticket is a link only through such a fix: a test whose only tickets are closed, with their fixes merged up everywhere and no failing build without the fix, is listed as needing a bug. "
               "Generated without an AI step."]
     ctx = {"infos": infos, "from_date": from_date, "until_date": until_date, "notes": notes, "run_dir": run_dir,
            "rows_all": len(rows), "rows_release": len(release),
