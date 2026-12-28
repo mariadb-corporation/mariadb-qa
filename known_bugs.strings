@@ -214,6 +214,8 @@ INNODB_ERROR|FTS_DOC_ID must be larger than 0 for table        ## SPECIAL-34 (no
 INNODB_ERROR|The table doesnt have a corresponding tablespace, it was discarded ## SPECIAL-33 (non-issue)
 INNODB_ERROR|Cannot rename X to Y because the target schema directory doesnt exist                                                                                             ## MDEV-27952
 INNODB_ERROR|Operating system error number 2 in a file operation  ## MDEV-38851
+INNODB_ERROR|Operating system error number 2 in a file operation                                                                                                               ## MDEV-43158
+INNODB_ERROR|Refusing to load './test/t1.ibd' (id=9, flags=0x15); dictionary contains id=8, flags=0x15                                                                         ## MDEV-43158
 INNODB_ERROR|Operating system error number 13 in a file operation ## SPECIAL-41
 INNODB_ERROR|Operating system error number 17 in a file operation ## SPECIAL-40
 INNODB_ERROR|Operating system error number 20 in a file operation ## MDEV-19849/MDEV-28831/SPECIAL-40
@@ -286,6 +288,10 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+0|SIGABRT|insert_bulk_params|Prepared_statement::set_bulk_parameters|bulk_parameters_set|mysql_insert                                                                          ## MDEV-44647
+0|SIGABRT|insert_bulk_params|Prepared_statement::set_bulk_parameters|Prepared_statement::execute_bulk_loop|mysql_stmt_execute_common                                           ## MDEV-44647
+_mi_dpos(info, nod_flag, key + key_length + info->s->base.rec_reflength) < info->state->data_file_length + info->s->base.pack_reclength|SIGABRT|rtree_add_key|rtree_insert_req|rtree_insert_level|rtree_insert ## MDEV-44352
+_mi_dpos(info, nod_flag, key + key_length + info->s->base.rec_reflength) < info->state->data_file_length + info->s->base.pack_reclength|SIGABRT|__libc_start_call_main|__libc_start_main_impl ## MDEV-44352
 0|SIGABRT|read_lowendian|Field_blob::get_length|Field_blob::unpack|Unpack_record_state::unpack_field                                                                           ## MDEV-44343
 !access.is_empty()|SIGABRT|update_role_db|merge_role_db_privileges|merge_role_privileges|traverse_role_graph_impl                                                              ## MDEV-44342
 !access.is_empty()|SIGABRT|update_role_db|merge_role_db_privileges|merge_role_privileges|merge_one_role_privileges                                                             ## MDEV-44342

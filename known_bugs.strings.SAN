@@ -23,6 +23,8 @@ ASAN|heap-use-after-free|sql/mdl.cc|MDL_context::release_lock|release_gtt_mdl_lo
 #LSAN|memory leak|mysys/my_malloc.c|malloc|my_malloc|get_new_start_alter_info|Query_log_event::handle_split_alter_query_log_event                                               ## MDEV-37770 (needs testcase)
 
 ##### CURRENT BUGS (Search key: Mac) #####
+UBSAN|load of value X, which is not a valid value for type 'enum enum_indicator_type'|sql/sql_prepare.cc|insert_bulk_params|Prepared_statement::set_bulk_parameters|bulk_parameters_set|mysql_insert ## MDEV-44647
+UBSAN|load of value X, which is not a valid value for type 'enum enum_indicator_type'|sql/sql_prepare.cc|insert_bulk_params|Prepared_statement::set_bulk_parameters|Prepared_statement::execute_bulk_loop|mysql_stmt_execute_common ## MDEV-44647
 UBSAN|member access within null pointer of type 'Item_field'|sql/sql_base.cc|fill_record|fill_record_n_invoke_before_triggers|Write_record::insert_on_duplicate_update|Write_record::write_record ## MDEV-44341
 UBSAN|member access within null pointer of type 'Item_field'|sql/sql_base.cc|fill_record|fill_record_n_invoke_before_triggers|read_sep_field|mysql_load                        ## MDEV-44341
 UBSAN|negation of -X cannot be represented in type 'longlong' (aka 'long long'); cast to an unsigned type to negate this value to itself|sql/compat56.cc|TIME_from_longlong_datetime_packed|TIME_from_longlong_date_packed|print_mysql_datetime_value|parse_mysql_scalar ## MDEV-44339
