@@ -42,6 +42,7 @@ MARIADBD_ERROR|mariadbd: Incorrect information in frm file  ## MDEV-28498
 MARIADBD_ERROR|mariadbd: Incorrect information in frm file  ## MDEV-27771
 #MARIADBD_ERROR|mariadbd: Can't find record in table  ## MDEV-36438 (current, but too generic to be filtered)
 #MARIADBD_ERROR|mariadbd: Can't find record in table  ## MDEV-42540  ## Idem ^
+#MARIADBD_ERROR|mariadbd: Can't find record in table  ## MDEV-44658  ## Idem ^
 MARIADBD_ERROR|mariadbd: The table table is full  ## SPECIAL-44 (non-issue; table is simply full)
 MARIADBD_ERROR|mariadbd: Got an error writing communication packets  ## Occassionally seen after shutdown, upon 'Aborted connection x to db': deemed non-issue
 MARIADBD_ERROR|mariadbd: file-key-management-filename is not set  ## SPECIAL-45 (non-issue; attempt to install file_key_management without correct setup)
@@ -288,6 +289,21 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+srclen <= dstlen|SIGABRT|my_casedn_8bit|my_ci_casedn|main                                                                                                                      ## MDEV-44659
+s->hlindexes() == (hlindex != __null)|SIGABRT|TABLE::hlindexes_on_insert|handler::ha_write_row|Write_record::single_insert|Write_record::write_record                          ## MDEV-44658
+info->share|SIGABRT|_my_b_cache_write_r|my_b_flush_io_cache|end_io_cache|mi_repair_parallel                                                                                    ## MDEV-44657
+info->share|SIGABRT|_my_b_cache_write_r|my_b_flush_io_cache|end_io_cache|maria_repair_parallel                                                                                 ## MDEV-44657
+SIGSEGV|inline_mysql_mutex_lock|lock_io_cache|copy_to_read_buffer|_my_b_cache_write_r                                                                                          ## MDEV-44657
+table->field[0]->type() == MYSQL_TYPE_TIMESTAMP|SIGABRT|Log_to_csv_event_handler::log_general|LOGGER::general_log_write|general_log_write|dispatch_command                     ## MDEV-44656
+table->field[0]->type() == MYSQL_TYPE_TIMESTAMP|SIGABRT|Log_to_csv_event_handler::log_general|LOGGER::general_log_write|dispatch_command|do_command                            ## MDEV-44656
+table->field[0]->type() == MYSQL_TYPE_TIMESTAMP|SIGABRT|Log_to_csv_event_handler::log_general|LOGGER::general_log_write|LOGGER::general_log_print|general_log_print            ## MDEV-44656
+table->field[0]->type() == MYSQL_TYPE_TIMESTAMP|SIGABRT|Log_to_csv_event_handler::log_slow|LOGGER::slow_log_print|slow_log_print|log_slow_statement                            ## MDEV-44656
+table->field[0]->type() == MYSQL_TYPE_TIMESTAMP|SIGABRT|Log_to_csv_event_handler::log_slow|LOGGER::slow_log_print|log_slow_statement|dispatch_command                          ## MDEV-44656
+SIGSEGV|movelink|my_hash_insert|rpl_slave_state::get_element|gtid_waiting::wait_for_gtid                                                                                       ## MDEV-44655
+SIGSEGV|rpl_slave_state::truncate_hash|rpl_slave_state::load|rpl_gtid_pos_update|Sys_var_gtid_slave_pos::global_update                                                         ## MDEV-44655
+SIGSEGV|__memset_evex_unaligned_erms|my_free|rpl_slave_state::truncate_hash|rpl_slave_state::load                                                                              ## MDEV-44655
+SIGSEGV|destroy_cond|inline_mysql_cond_destroy|rpl_slave_state_free_element|my_hash_free_elements                                                                              ## MDEV-44655
+(longlong) thd->status_var.local_memory_used >= 0 || !debug_assert_on_not_freed_memory|SIGABRT|my_malloc_size_cb_func|my_free|rpl_slave_state::truncate_hash|rpl_slave_state::load ## MDEV-44655
 0|SIGABRT|insert_bulk_params|Prepared_statement::set_bulk_parameters|bulk_parameters_set|mysql_insert                                                                          ## MDEV-44647
 0|SIGABRT|insert_bulk_params|Prepared_statement::set_bulk_parameters|Prepared_statement::execute_bulk_loop|mysql_stmt_execute_common                                           ## MDEV-44647
 _mi_dpos(info, nod_flag, key + key_length + info->s->base.rec_reflength) < info->state->data_file_length + info->s->base.pack_reclength|SIGABRT|rtree_add_key|rtree_insert_req|rtree_insert_level|rtree_insert ## MDEV-44352
