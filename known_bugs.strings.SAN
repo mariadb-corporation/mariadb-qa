@@ -23,6 +23,11 @@ ASAN|heap-use-after-free|sql/mdl.cc|MDL_context::release_lock|release_gtt_mdl_lo
 #LSAN|memory leak|mysys/my_malloc.c|malloc|my_malloc|get_new_start_alter_info|Query_log_event::handle_split_alter_query_log_event                                               ## MDEV-37770 (needs testcase)
 
 ##### CURRENT BUGS (Search key: Mac) #####
+UBSAN|member call on address X which does not point to an object of type 'Field'|sql/rpl_record.cc|Unpack_record_state::unpack_field|unpack_row|Rows_log_event::unpack_current_row|Write_rows_log_event::write_row ## MDEV-44671
+ASAN|SEGV|sql/rpl_record.cc|Unpack_record_state::unpack_field|unpack_row|Rows_log_event::unpack_current_row|Write_rows_log_event::write_row                                    ## MDEV-44671
+ASAN|use-after-poison|sql/sql_acl.cc|strcpy|GRANT_NAME::GRANT_NAME|GRANT_TABLE::GRANT_TABLE|mysql_table_grant                                                                  ## MDEV-43961
+ASAN|use-after-poison|sql/sql_acl.cc|strcpy|mysql_routine_grant|Sql_cmd_grant_sp::execute|mysql_execute_command                                                                ## MDEV-43961
+ASAN|heap-use-after-free|sql/session_tracker.cc|Session_sysvars_tracker::sysvars_get_key|hashcmp|my_hash_first_from_hash_value|my_hash_search                                  ## MDEV-44666
 UBSAN|index X out of bounds for type 'uint[256]' (aka 'unsigned int[256]')|storage/myisam/myisam_ftdump.c|main|__libc_start_call_main|__libc_start_main|_start                 ## MDEV-44659
 UBSAN|index X out of bounds for type 'uint[256]' (aka 'unsigned int[256]')|storage/maria/aria_ftdump.c|main|__libc_start_call_main|__libc_start_main|_start                    ## MDEV-44659
 UBSAN|member access within null pointer of type 'IO_CACHE_SHARE' (aka 'struct st_io_cache_share')|mysys/mf_iocache.c|lock_io_cache|copy_to_read_buffer|_my_b_cache_write_r|my_b_flush_io_cache ## MDEV-44657

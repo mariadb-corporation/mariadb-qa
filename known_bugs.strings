@@ -43,6 +43,7 @@ MARIADBD_ERROR|mariadbd: Incorrect information in frm file  ## MDEV-27771
 #MARIADBD_ERROR|mariadbd: Can't find record in table  ## MDEV-36438 (current, but too generic to be filtered)
 #MARIADBD_ERROR|mariadbd: Can't find record in table  ## MDEV-42540  ## Idem ^
 #MARIADBD_ERROR|mariadbd: Can't find record in table  ## MDEV-44658  ## Idem ^
+#MARIADBD_ERROR|mariadbd: Aria engine: log initialization failed  ## MDEV-44663 (current, but too generic to be filtered)
 MARIADBD_ERROR|mariadbd: The table table is full  ## SPECIAL-44 (non-issue; table is simply full)
 MARIADBD_ERROR|mariadbd: Got an error writing communication packets  ## Occassionally seen after shutdown, upon 'Aborted connection x to db': deemed non-issue
 MARIADBD_ERROR|mariadbd: file-key-management-filename is not set  ## SPECIAL-45 (non-issue; attempt to install file_key_management without correct setup)
@@ -141,7 +142,9 @@ GOT_ERROR|Got error 171|"The event was corrupt, leading to illegal data being re
 GOT_ERROR|Got error 171|"The event was corrupt, leading to illegal data being read" from storage engine MyISAM, Error_code: 1030; the event's master log FIRST, end_log_pos 610, Internal MariaDB error code: 1030 ## MDEV-22936
 GOT_ERROR|Got error 171|'unknown' from SPIDER, Error_code: 1296; Unable to connect to foreign data source: localhost, Error_code: 1429; handler error HA_ERR_CORRUPT_EVENT; the event's master log FIRST, end_log_pos 610, Internal MariaDB error code: 1296 ## MDEV-22936
 GOT_ERROR|Got error 171|'unknown' from SPIDER, Error_code: 1296; handler error HA_ERR_CORRUPT_EVENT; the event's master log FIRST, end_log_pos 610, Internal MariaDB error code: 1296 ## MDEV-22936
+# GOT_ERROR|Got error 171|"The event was corrupt, leading to illegal data being read" from storage engine InnoDB, Error_code: 1030; handler error HA_ERR_CORRUPT_EVENT; the event's master log X, end_log_pos Y, Internal MariaDB error code: 1030 ## MDEV-44671  ## Common error with different sources; do not filter
 GOT_ERROR|Got error 175|when reading table                     ## MDEV-34230
+# GOT_ERROR|Got error 176|Read page with wrong checksum                                                                                                                        ## MDEV-44662  ## Common error with different sources; do not filter
 # GOT_ERROR|Got error 180|when reading table X                                                                                                                                 ## MDEV-43672  ## Common error with different sources; do not filter
 GOT_ERROR|Got error 188|when reading table                     ## Presumed non-issue (Operation was interrupted, max_statement_time)
 GOT_ERROR|Got error 194|when reading table                     ## MDEV-27952 (discarded tablespace)
@@ -265,6 +268,7 @@ debug_sync_C_callback_ptr|SIGABRT|mysql_execute_command|mysql_parse|dispatch_com
 !maria_assert_if_crashed_table|SIGABRT|_ma_set_fatal_error|_ma_flush_table_files|_ma_reenable_logging_for_table|ha_maria::external_lock                                        ## SPECIAL-2
 
 ##### DISABLED FILTERS; DUE TO VERY GENERIC/NON-SPECIFIC STACKS OR ASSERTS ######
+###SIGABRT|ib::fatal::~fatal|row_undo_step|que_thr_step|que_run_threads_low                                                                                                    ## MDEV-44665 (current, but too generic to be filtered; any error in an InnoDB rollback gives this stack)
 ###SIGABRT|__libc_message_impl|malloc_printerr|munmap_chunk|__GI___libc_free                                                                                                 ## Possibly MDEV-30941, look for XA COMMIT > SHUTDOWN. Disabled as generic
 ###SIGABRT|__libc_message_impl|malloc_printerr|_int_free|__GI___libc_free                                                                                                    ## Possibly MDEV-30941, look for XA COMMIT > SHUTDOWN. Disabled as generic
 ###SIGABRT|__libc_message_impl|malloc_printerr|unlink_chunk|_int_free_create_chunk                                                                                           ## Possibly MDEV-30941, look for XA COMMIT > SHUTDOWN. Disabled as generic
@@ -289,6 +293,29 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+SIGSEGV|Field::is_null|Unpack_record_state::unpack_field|unpack_row|Rows_log_event::unpack_current_row                                                                         ## MDEV-44671
+SIGSEGV|Unpack_record_state::unpack_field|unpack_row|Rows_log_event::unpack_current_row|Write_rows_log_event::write_row                                                        ## MDEV-44671
+col < size() && col < table->s->fields|SIGABRT|table_def::compatible_with|Rows_log_event::do_apply_event|Log_event::apply_event|apply_event_and_update_pos_apply               ## MDEV-44671
+col < size() && col < table->s->fields|SIGABRT|table_def::compatible_with|Rows_log_event::do_apply_event|Log_event::apply_event|save_restore_context_apply_event               ## MDEV-44671
+!db.streq(new_db) || !old_alias.streq(new_table)|SIGABRT|Table_triggers_list::prepare_for_rename|do_rename|rename_tables|mysql_rename_tables                                   ## MDEV-44670
+ls->length < 0xFFFFFFFFUL && ((ls->length == 0 && !ls->str) || ls->length == strlen(ls->str))|SIGABRT|String::append|Sp_handler::show_create_sp|Sp_handler::db_load_routine|Sp_handler::db_find_routine ## MDEV-44668
+ls->length < 0xFFFFFFFFUL && ((ls->length == 0 && !ls->str) || ls->length == strlen(ls->str))|SIGABRT|String::append|Sp_handler::show_create_sp|Sp_handler::sp_load_for_information_schema|store_schema_params ## MDEV-44668
+ls->length < 0xFFFFFFFFUL && ((ls->length == 0 && !ls->str) || ls->length == strlen(ls->str))|SIGABRT|String::append|Sp_handler::show_create_sp|Sp_handler::sp_create_routine|mysql_create_routine ## MDEV-44668
+ls->length < 0xFFFFFFFFL && ((ls->length == 0 && !ls->str) || ls->length == strlen(ls->str))|SIGABRT|String::append|Sp_handler::show_create_sp|Sp_handler::db_load_routine|Sp_handler::db_find_routine ## MDEV-44668
+ls->length < 0xFFFFFFFFL && ((ls->length == 0 && !ls->str) || ls->length == strlen(ls->str))|SIGABRT|String::append|Sp_handler::show_create_sp|Sp_handler::sp_load_for_information_schema|store_schema_params ## MDEV-44668
+ls->length < 0xFFFFFFFFL && ((ls->length == 0 && !ls->str) || ls->length == strlen(ls->str))|SIGABRT|String::append|Sp_handler::show_create_sp|Sp_handler::sp_create_routine|mysql_create_routine ## MDEV-44668
+(old_flags & 1) == ((my_flags & 0x10000U) ? 1 : 0)|SIGABRT|my_realloc|_ma_alloc_buffer|_ma_pack_get_block_info|sort_get_next_record                                            ## MDEV-35696
+old_flags == ((my_flags & 0x10000U) ? 1 : 0)|SIGABRT|my_realloc|_ma_alloc_buffer|_ma_pack_get_block_info|sort_get_next_record                                                  ## MDEV-35696
+(old_flags & 1) == ((my_flags & 0x10000U) ? 1 : 0)|SIGABRT|my_realloc|_ma_alloc_buffer|sort_get_next_record|maria_repair                                                       ## MDEV-35696
+old_flags == ((my_flags & 0x10000U) ? 1 : 0)|SIGABRT|my_realloc|_ma_alloc_buffer|sort_get_next_record|maria_repair                                                             ## MDEV-35696
+(old_flags & 1) == ((my_flags & 0x10000U) ? 1 : 0)|SIGABRT|__libc_start_call_main|__libc_start_main_impl                                                                       ## MDEV-35696
+SIGSEGV|Session_sysvars_tracker::sysvars_get_key|my_hash_key|hashcmp|my_hash_first_from_hash_value                                                                             ## MDEV-44666
+!memcmp(&rec, &offsets[RECORD_OFFSET], sizeof(rec))|SIGABRT|rec_offs_validate|row_get_rec_trx_id|row_undo_mod_clust|row_undo_mod                                               ## MDEV-44665
+(uint32) ((last_valid_page) >> 32)== (uint32) ((log_descriptor.horizon) >> 32)|SIGABRT|translog_init_with_table|ha_maria_init|ha_initialize_handlerton|plugin_do_initialize    ## MDEV-44663
+pagecache->block_root[i].status == 0|SIGABRT|check_pagecache_is_cleaned_up|end_pagecache|multi_end_pagecache|maria_end                                                         ## MDEV-44662
+is_valid_value_slow()|SIGABRT|Datetime::Datetime|Timestamp_or_zero_datetime_native::to_datetime|Timestamp_or_zero_datetime_native_null::to_datetime|Item_timestampfunc::to_datetime ## MDEV-44661
+is_valid_value_slow()|SIGABRT|Datetime::Datetime|Datetime::Datetime|Item_datetime_typecast::get_date|Type_handler::Item_send_datetime                                          ## MDEV-44661
+rights.allow_bits() == merged->cols|SIGABRT|update_role_columns|update_role_table_columns|merge_role_table_and_column_privileges|merge_role_privileges                         ## MDEV-37490
 srclen <= dstlen|SIGABRT|my_casedn_8bit|my_ci_casedn|main                                                                                                                      ## MDEV-44659
 s->hlindexes() == (hlindex != __null)|SIGABRT|TABLE::hlindexes_on_insert|handler::ha_write_row|Write_record::single_insert|Write_record::write_record                          ## MDEV-44658
 info->share|SIGABRT|_my_b_cache_write_r|my_b_flush_io_cache|end_io_cache|mi_repair_parallel                                                                                    ## MDEV-44657
@@ -426,6 +453,9 @@ write_lsn >= first_lsn|SIGABRT|log_t::clear_mmap|recv_recovery_from_checkpoint_s
 write_lsn >= first_lsn|SIGABRT|log_t::write_buf<log0log.cc|log_writer|log_write_up_to|trx_flush_log_if_needed                                                                  ## MDEV-43144
 # INNODB_ERROR|Page [page id: space=8, page number=0] log sequence number 8680144 is in the future! Current system log sequence number 8411702                                 ## MDEV-43144  ## Generic message, and the LSN changes per run; do not filter
 # INNODB_ERROR|Did not find any checkpoint after LSN=4229731                                                                                                                   ## MDEV-43138  ## Generic message, and the LSN changes per run; do not filter
+# INNODB_ERROR|ib_000000000000d5db.log is in unrecognized format                                                                                                               ## MDEV-44667  ## Generic message, and the LSN in the file name changes per run; do not filter
+# INNODB_ERROR|ib_000000000000ba63.log is in unrecognized format                                                                                                               ## MDEV-44667  ## Generic message, and the LSN in the file name changes per run; do not filter
+# INNODB_ERROR|ib_0000000000003000.log is in unrecognized format                                                                                                               ## MDEV-44667  ## Generic message, and the LSN in the file name changes per run; do not filter
 page_dir_get_n_heap(new_page) == 2U|SIGABRT|PageBulk::init|BtrBulk::finish|row_merge_bulk_t::write_to_index|row_merge_bulk_t::write_to_table                                   ## MDEV-43153
 n <= n_cols|SIGABRT|dict_table_t::rollback_instant|ha_innobase_inplace_ctx::rollback_instant|rollback_inplace_alter_table|ha_innobase::commit_inplace_alter_table              ## MDEV-43151
 !autoinc|SIGABRT|row_import_autoinc|row_import_for_mysql|ha_innobase::discard_or_import_tablespace|handler::ha_discard_or_import_tablespace                                    ## MDEV-43147
