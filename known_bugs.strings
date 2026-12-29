@@ -230,6 +230,7 @@ INNODB_ERROR|Transaction was aborted due to Record changed     ## MDEV-38278
 INNODB_ERROR|Failed to load table X.X which has a foreign key constraint withX.X ## MDEV-41427
 #INNODB_ERROR|Requested lock  on record    RECORD   LOCK_X      ## MDEV-41012 (filtered; too generic; may mask other bugs)
 # INNODB_ERROR|Record in index X of table Y was not found on update: TUPLE Z at: COMPACT RECORD                                                                                ## MDEV-42894
+# INNODB_ERROR|Record in index X of table Y was not found on update: TUPLE Z at: COMPACT RECORD                                                                                ## MDEV-41464
 # INNODB_ERROR|In RENAME TABLE table X.X is referenced in foreign key constraints which are not compatible with the new table definition                                       ## MDEV-43720
 ERROR. Can.t open and lock privilege tables: Cannot load from mysql.host. The table is probably corrupted ## SPECIAL-48 (non-issue)
 ERROR. mysql_ha_read: Got error 146 when reading table .t1                                               ## MDEV-37523
@@ -293,6 +294,13 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+0|SIGABRT|row_upd_sec_index_entry|row_upd_sec_step|row_upd|row_upd_step                                                                                                        ## MDEV-41464
+is_valid_value_slow()|SIGABRT|Datetime::Datetime|Item_func_year::val_int|Item_int_func::val_str|Item_func_coalesce::str_op                                                     ## MDEV-41464
+rev->is_relay_log_event() || rev->is_artificial_event() || !rli->is_in_group()|SIGABRT|rpl_parallel::do_event|exec_relay_log_event|handle_slave_sql|start_thread               ## MDEV-44674
+rev->is_relay_log_event() || rev->is_artificial_event() || !rli->is_in_group()|SIGABRT|rpl_parallel::do_event|exec_relay_log_event|handle_slave_sql|asan_thread_start          ## MDEV-44674
+(low) < (high)|SIGABRT|row_merge_tuple_sort|row_merge_buf_sort|row_merge_bulk_t::bulk_insert_buffered|trx_mod_table_time_t::bulk_insert_buffered                               ## MDEV-44673
+(low) < (high)|SIGABRT|row_merge_tuple_sort|row_merge_buf_sort|row_merge_bulk_t::bulk_insert_buffered|row_ins_clust_index_entry_low                                            ## MDEV-44673
+SIGSEGV|row_merge_tuple_sort|row_merge_tuple_sort|row_merge_tuple_sort|row_merge_tuple_sort                                                                                    ## MDEV-44673
 SIGSEGV|Field::is_null|Unpack_record_state::unpack_field|unpack_row|Rows_log_event::unpack_current_row                                                                         ## MDEV-44671
 SIGSEGV|Unpack_record_state::unpack_field|unpack_row|Rows_log_event::unpack_current_row|Write_rows_log_event::write_row                                                        ## MDEV-44671
 col < size() && col < table->s->fields|SIGABRT|table_def::compatible_with|Rows_log_event::do_apply_event|Log_event::apply_event|apply_event_and_update_pos_apply               ## MDEV-44671
