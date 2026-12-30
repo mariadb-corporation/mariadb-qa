@@ -269,6 +269,8 @@ debug_sync_C_callback_ptr|SIGABRT|mysql_execute_command|mysql_parse|dispatch_com
 !maria_assert_if_crashed_table|SIGABRT|_ma_set_fatal_error|_ma_flush_table_files|_ma_reenable_logging_for_table|ha_maria::external_lock                                        ## SPECIAL-2
 
 ##### DISABLED FILTERS; DUE TO VERY GENERIC/NON-SPECIFIC STACKS OR ASSERTS ######
+###rc == MY_AES_OK|SIGABRT|ut_dbg_assertion_failed|fil_encrypt_buf_for_full_crc32|fil_encrypt_buf|fil_space_encrypt                                                            ## MDEV-44740 (current, but too generic to be filtered; any failed InnoDB page encryption gives this stack)
+###SIGABRT|ib::fatal::~fatal|fil_encrypt_buf_for_full_crc32|fil_encrypt_buf|fil_space_encrypt                                                                                  ## MDEV-44740 (current, but too generic to be filtered; any failed InnoDB page encryption gives this stack)
 ###SIGABRT|ib::fatal::~fatal|row_undo_step|que_thr_step|que_run_threads_low                                                                                                    ## MDEV-44665 (current, but too generic to be filtered; any error in an InnoDB rollback gives this stack)
 ###SIGABRT|__libc_message_impl|malloc_printerr|munmap_chunk|__GI___libc_free                                                                                                 ## Possibly MDEV-30941, look for XA COMMIT > SHUTDOWN. Disabled as generic
 ###SIGABRT|__libc_message_impl|malloc_printerr|_int_free|__GI___libc_free                                                                                                    ## Possibly MDEV-30941, look for XA COMMIT > SHUTDOWN. Disabled as generic
@@ -294,6 +296,29 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+new_state->key_version != ENCRYPTION_KEY_NOT_ENCRYPTED|SIGABRT|ut_dbg_assertion_failed|fil_crypt_get_key_state|fil_crypt_space_needs_rotation|fil_crypt_find_space_to_rotate   ## MDEV-44740
+((uchar) buff[(share)->keypage_header - 1U - 1U - 2U]) == page->keyinfo->key_nr|SIGABRT|_ma_write_keypage|w_search|w_search|_ma_ck_real_write_btree                            ## MDEV-44738
+((uchar) buff[(share)->keypage_header - 1U - 1U - 2U]) == page->keyinfo->key_nr|SIGABRT|_ma_write_keypage|d_search|d_search|_ma_ck_real_delete                                 ## MDEV-44738
+SIGABRT|Type_handler::create_typecast_item|Lex_cast_type_st::create_typecast_item|Lex_cast_type_st::create_typecast_item_or_error|MYSQLparse                                   ## MDEV-44737
+SIGABRT|Type_handler::create_typecast_item|create_func_dyncol_get|MYSQLparse|parse_sql                                                                                         ## MDEV-44737
+SIGSEGV|parse_delimiter|get_options|main                                                                                                                                       ## MDEV-44736
+(json_valid(json.ptr(), json.length(), json.charset(), &temp_je))|SIGABRT|User_table_json::set_value|User_table_json::set_str_value|User_table_json::set_auth1|User_table_json::set_auth ## MDEV-44735
+json_valid(json.ptr(), json.length(), json.charset())|SIGABRT|User_table_json::set_value|User_table_json::set_str_value|User_table_json::set_auth1|User_table_json::set_auth   ## MDEV-44735
+pair|SIGABRT|applicable_roles_insert|traverse_role_graph_impl|traverse_role_graph_down|fill_schema_applicable_roles                                                            ## MDEV-44734
+SIGSEGV|applicable_roles_insert|traverse_role_graph_impl|traverse_role_graph_down|fill_schema_applicable_roles                                                                 ## MDEV-44734
+!revoke_grant || existing|SIGABRT|replace_roles_mapping_table|mysql_revoke_all|mysql_execute_command|mysql_parse                                                               ## MDEV-44734
+SIGSEGV|acl_role_map_get_key|my_hash_key|rec_hashnr|my_hash_delete                                                                                                             ## MDEV-44734
+SIGSEGV|can_grant_role_callback|traverse_role_graph_impl|traverse_role_graph_down|can_grant_role                                                                               ## MDEV-44734
+pair|SIGABRT|show_role_grants|mysql_show_grants|mysql_execute_command|mysql_parse                                                                                              ## MDEV-44734
+SIGSEGV|show_role_grants|mysql_show_grants|mysql_execute_command|mysql_parse                                                                                                   ## MDEV-44734
+is_valid_value_slow()|SIGABRT|Datetime::Datetime|Field::store_timestamp_dec|Field::store_timestamp|fill_users_schema_record                                                    ## MDEV-44732
+marked_for_write_or_computed()|SIGABRT|Field_longlong::store|Field::do_field_int|convert_field|unpack_row                                                                      ## MDEV-44687
+marked_for_write_or_computed()|SIGABRT|Field_longlong::store|Field::do_field_int|do_copy_not_null|convert_field                                                                ## MDEV-44687
+marked_for_write_or_computed()|SIGABRT|Field_longlong::store|Field::do_field_int|do_copy_not_null|unpack_row                                                                   ## MDEV-44687
+marked_for_write_or_computed()|SIGABRT|Field_longlong::store|convert_field|unpack_row|Rows_log_event::unpack_current_row                                                       ## MDEV-44687
+marked_for_write_or_computed()|SIGABRT|Field_longlong::store|unpack_row|Rows_log_event::unpack_current_row|Rows_log_event::find_row                                            ## MDEV-44687
+#marked_for_write_or_computed()|SIGABRT|Field_long::store|Item::save_int_in_field|Type_handler_int_result::Item_save_in_field|Item::save_in_field                              ## MDEV-44687 (generic frames, not filtered)
+marked_for_write_or_computed()|SIGABRT|Field_long::store|Item::save_in_field|Field::set_default|unpack_field                                                                   ## MDEV-44687
 0|SIGABRT|row_upd_sec_index_entry|row_upd_sec_step|row_upd|row_upd_step                                                                                                        ## MDEV-41464
 is_valid_value_slow()|SIGABRT|Datetime::Datetime|Item_func_year::val_int|Item_int_func::val_str|Item_func_coalesce::str_op                                                     ## MDEV-41464
 rev->is_relay_log_event() || rev->is_artificial_event() || !rli->is_in_group()|SIGABRT|rpl_parallel::do_event|exec_relay_log_event|handle_slave_sql|start_thread               ## MDEV-44674
