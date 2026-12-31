@@ -1,0 +1,5 @@
+# mysqld options required for replay:  --log_bin
+CREATE TABLE t (a INT);
+CREATE GLOBAL TEMPORARY TABLE g (a INT);
+LOCK TABLES t WRITE;
+CREATE OR REPLACE GLOBAL TEMPORARY TABLE t LIKE g;

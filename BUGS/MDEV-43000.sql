@@ -1,0 +1,7 @@
+CREATE GLOBAL TEMPORARY TABLE g (a INT) ON COMMIT PRESERVE ROWS;
+CREATE VIEW v AS SELECT * FROM g;
+LOCK TABLES v READ;
+SELECT * FROM v;
+SHOW CREATE VIEW v;
+#CLI: SHOW CREATE VIEW v gives ERROR HY000: Table 'g' was not locked with LOCK TABLES (mariadb-dump fails the same way)
+#ERR: - (no error)

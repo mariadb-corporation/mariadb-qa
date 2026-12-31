@@ -342,6 +342,19 @@ SIGSEGV|acl_getroot|Security_context::change_security_context|set_routine_securi
 SIGSEGV|__strcmp_evex|Security_context::change_security_context|set_routine_security_ctx|sp_head::execute_procedure                                                            ## MDEV-44763
 SIGSEGV|is_stopword|ft_simple_get_word|ft_parse_internal|ft_default_parser_parse                                                                                               ## MDEV-44761
 SIGSEGV|is_stopword|ft_simple_get_word|ft_parse_internal|ft_parse                                                                                                              ## MDEV-44761
+thd->transaction->stmt.is_empty()|SIGABRT|Locked_tables_list::unlock_locked_tables|Locked_tables_list::unlock_locked_table|mysql_create_like_table|Sql_cmd_create_table_like::execute ## MDEV-42843
+inited == NONE|SIGABRT|handler::ha_close|closefrm|THD::close_temporary_table|THD::free_temporary_table                                                                         ## MDEV-42945
+SIGSEGV|handler::ha_external_lock|lock_external|mysql_lock_tables|mysql_ha_read                                                                                                ## MDEV-42945
+source->frm_image|SIGABRT|THD::create_gtt_instance|THD::open_gtt_instance|open_table|open_and_process_table                                                                    ## MDEV-43623
+SIGSEGV|THD::create_temporary_table|THD::create_gtt_instance|THD::open_gtt_instance|open_table                                                                                 ## MDEV-43623
+thd->transaction->stmt.is_empty() || thd->in_sub_stmt|SIGABRT|mysql_execute_command|sp_instr_stmt::exec_core|sp_lex_keeper::reset_lex_and_exec_core|sp_lex_keeper::validate_lex_and_exec_core ## MDEV-44139
+table->get_ref_count() == 0|SIGABRT|ut_dbg_assertion_failed|dict_sys_t::remove|dict_sys_t::close|innodb_shutdown                                                               ## MDEV-44794
+thd->transaction->stmt.is_empty() || (thd->state_flags & Open_tables_state::BACKUPS_AVAIL)|SIGABRT|close_tables_for_reopen|lock_tables_open_and_lock_tables|mysql_execute_command|mysql_parse ## MDEV-44795
+index->is_readable()|SIGABRT|dict_create_index_tree_in_mem|row_create_index_for_mysql|create_table_info_t::create_table|ha_innobase::create                                    ## MDEV-44797
+!tl->derived|SIGABRT|THD::open_temporary_table|open_and_process_table|open_tables|open_and_lock_tables                                                                         ## MDEV-44799
+tmp_table_share(tl->table)->gtt_mdl_count == 0|SIGABRT|release_gtt_mdl_locks|open_tables|open_and_lock_tables|open_and_lock_tables                                             ## MDEV-44800
+mysql_bin_log.is_open() == (bool) (binlog_state & BINLOG_STATE_OPEN)|SIGABRT|THD::check_binlog_state|THD::set_binlog_bit|fix_sql_log_bin_after_update|sys_var::update          ## MDEV-44811
+info->type == READ_CACHE || info->type == WRITE_CACHE|SIGABRT|reinit_io_cache|MYSQL_BIN_LOG::find_log_pos|MYSQL_BIN_LOG::purge_logs_before_date|purge_master_logs_before_date  ## MDEV-44813
 new_state->key_version != ENCRYPTION_KEY_NOT_ENCRYPTED|SIGABRT|ut_dbg_assertion_failed|fil_crypt_get_key_state|fil_crypt_space_needs_rotation|fil_crypt_find_space_to_rotate   ## MDEV-44740
 ((uchar) buff[(share)->keypage_header - 1U - 1U - 2U]) == page->keyinfo->key_nr|SIGABRT|_ma_write_keypage|w_search|w_search|_ma_ck_real_write_btree                            ## MDEV-44738
 ((uchar) buff[(share)->keypage_header - 1U - 1U - 2U]) == page->keyinfo->key_nr|SIGABRT|_ma_write_keypage|d_search|d_search|_ma_ck_real_delete                                 ## MDEV-44738

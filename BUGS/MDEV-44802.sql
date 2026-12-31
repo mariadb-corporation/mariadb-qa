@@ -1,0 +1,9 @@
+# mysqld options required for replay:  --log_bin
+CREATE TABLE t1 (a INT) ENGINE=MyISAM;
+CREATE GLOBAL TEMPORARY TABLE g (a INT) ENGINE=MyISAM ON COMMIT PRESERVE ROWS;
+INSERT INTO g VALUES (1);
+REPAIR TABLE g, t1;
+REPAIR TABLE g, t1 USE_FRM;
+SHOW BINLOG EVENTS;
+#CLI: REPAIR TABLE g, t1 USE_FRM is logged as written ('REPAIR TABLE g, t1 USE_FRM'), expected REPAIR TABLE `test`.`t1` USE_FRM only
+#ERR: - (no error)

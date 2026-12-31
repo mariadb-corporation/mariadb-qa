@@ -37,6 +37,9 @@ UBSAN|load of null pointer of type 'const char'|sql/sql_acl.cc|acl_getroot|Secur
 ASAN|SEGV|sql/sql_class.cc|strcmp|Security_context::is_priv_user|Security_context::change_security_context|set_routine_security_ctx                                            ## MDEV-44763
 ASAN|SEGV|sql/sql_class.cc|strcmp|Security_context::change_security_context|set_routine_security_ctx|sp_head::execute_procedure                                                ## MDEV-44763
 UBSAN|member access within null pointer of type 'TREE' (aka 'struct st_tree')|storage/myisam/ft_stopwords.c|is_stopword|ft_simple_get_word|ft_parse_internal|ft_parse          ## MDEV-44761
+ASAN|heap-use-after-free|sql/sql_handler.cc|mysql_ha_read|mysql_execute_command|mysql_parse|dispatch_command                                                                   ## MDEV-42945
+UBSAN|member access within null pointer of type 'LEX_CUSTRING' (aka 'st_mysql_const_unsigned_lex_string')|sql/temporary_tables.cc|THD::create_temporary_table|THD::create_gtt_instance|THD::open_gtt_instance|open_table ## MDEV-43623
+UBSAN|member access within address X which does not point to an object of type 'MDL_ticket'|sql/mdl.cc|MDL_context::release_lock|release_gtt_mdl_locks|open_tables|open_and_lock_tables ## MDEV-43879
 ASAN|stack-overflow|client/mysqlslap.c|parse_delimiter|get_options|main|__libc_start_call_main                                                                                 ## MDEV-44736
 UBSAN|member access within null pointer of type 'ROLE_GRANT_PAIR'|sql/sql_acl.cc|applicable_roles_insert|traverse_role_graph_impl|traverse_role_graph_down|fill_schema_applicable_roles ## MDEV-44734
 UBSAN|member access within null pointer of type 'const ROLE_GRANT_PAIR'|sql/sql_acl.cc|acl_role_map_get_key|rec_hashnr|my_hash_delete|update_role_mapping                      ## MDEV-44734

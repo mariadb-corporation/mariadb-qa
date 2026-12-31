@@ -1,0 +1,19 @@
+# Requires MTR & multiple connections; ref bug report for MTR testcase
+CREATE GLOBAL TEMPORARY TABLE test.g (a INT) ENGINE=InnoDB ON COMMIT PRESERVE ROWS;
+CREATE USER u@localhost;
+GRANT SELECT, INSERT ON test.g TO u@localhost;
+DROP TABLE g;
+INSERT INTO g VALUES (1);
+CREATE INDEX ix ON g(a);
+INSERT INTO g VALUES (1);
+ALTER TABLE g ADD COLUMN b INT;
+SHOW CREATE TABLE g;
+INSERT INTO g VALUES (1,1);
+RENAME TABLE g TO g2;
+SHOW TABLES;
+RENAME TABLE g2 TO g;
+INSERT INTO g VALUES (1,1);
+DROP TABLE g;
+SHOW TABLES;
+#CLI: user u (SELECT, INSERT only): DROP TABLE g is refused before the INSERT, but after it CREATE INDEX, ALTER TABLE, RENAME TABLE and DROP TABLE all succeed on the definition
+#ERR: - (no error)
