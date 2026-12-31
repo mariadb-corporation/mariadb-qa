@@ -296,6 +296,22 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+!all|SIGABRT|binlog_rollback|ha_rollback_trans|ha_commit_trans|trans_commit                                                                                                    ## MDEV-44810
+!all|SIGABRT|binlog_rollback|run_binlog_first|ha_rollback_trans|ha_commit_trans                                                                                                ## MDEV-44810
+SIGSEGV|__strcmp_evex|sys_var::do_deprecated_warning|set_var::check|sql_set_variables                                                                                          ## MDEV-44809
+SIGSEGV|strxnmov|sys_var::do_deprecated_warning|set_var::check|sql_set_variables                                                                                               ## MDEV-44809
+SIGSEGV|sys_var_pluginvar::real_value_ptr|sys_var_pluginvar::session_update|sys_var::update|set_var::update                                                                    ## MDEV-44809
+inited == NONE || table->open_by_handler|SIGABRT|handler::ha_external_lock|handler::ha_external_unlock|unlock_external|mysql_unlock_tables                                     ## MDEV-44808
+SIGSEGV|Item_splocal::this_item|Item_splocal::cols|Item_func_in::to_be_transformed_into_in_subq|Item_func_in::mark_as_condition_AND_part                                       ## MDEV-44807
+SIGSEGV|Item::fix_fields_if_needed_for_scalar|fix_fields_for_tvc|table_value_constr::prepare|st_select_lex_unit::prepare                                                       ## MDEV-44807
+SIGABRT|__cxa_pure_virtual|Item::save_in_field|fill_record|select_union_direct::send_data                                                                                      ## MDEV-44807
+SIGSEGV|Item_singlerow_subselect::element_index|Item_func_in::to_be_transformed_into_in_subq|Item_func_in::mark_as_condition_AND_part|setup_conds                              ## MDEV-44807
+SIGSEGV|Item_func_in::to_be_transformed_into_in_subq|Item_func_in::mark_as_condition_AND_part|setup_conds|setup_without_group                                                  ## MDEV-44807
+SIGSEGV|Item_func_sp::cols|Item_func_in::to_be_transformed_into_in_subq|Item_func_in::mark_as_condition_AND_part|setup_conds                                                   ## MDEV-44807
+SIGSEGV|Item_field::fix_fields|Item::fix_fields_if_needed|Item::fix_fields_if_needed_for_scalar|fix_fields_for_tvc                                                             ## MDEV-44807
+backup->is_backup_arena|SIGABRT|THD::restore_active_arena|Item_func_in::in_predicate_to_in_subs_transformer|Item_func::transform|Item::top_level_transform                     ## MDEV-44807
+column_name->length <= (65535/4)|SIGABRT|put_header_entry_named|dynamic_column_update_copy|dynamic_column_update_many_fmt|mariadb_dyncol_update_many_named                     ## MDEV-44806
+column_name->length <= (65535/4)|SIGABRT|put_header_entry_named|dynamic_column_update_copy|dynamic_column_update_many_fmt|Item_func_dyncol_add::val_str                        ## MDEV-44806
 0|SIGABRT|Protocol::end_statement|dispatch_command|do_command|do_handle_one_connection                                                                                         ## MDEV-44787
 SIGSEGV|Item_sum_sp::type_handler|Item::result_type|cmp_row_type|cmp_row_type                                                                                                  ## MDEV-44777
 SIGSEGV|cmp_row_type|cmp_row_type|cmp_row_type|cmp_row_type                                                                                                                    ## MDEV-44777
