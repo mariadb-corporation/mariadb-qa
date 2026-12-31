@@ -296,6 +296,7 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+is_invalidated()|SIGABRT|Reprepare_observer::can_retry|sp_lex_keeper::validate_lex_and_exec_core|sp_instr_stmt::execute|sp_head::execute                                       ## MDEV-44816
 !all|SIGABRT|binlog_rollback|ha_rollback_trans|ha_commit_trans|trans_commit                                                                                                    ## MDEV-44810
 !all|SIGABRT|binlog_rollback|run_binlog_first|ha_rollback_trans|ha_commit_trans                                                                                                ## MDEV-44810
 SIGSEGV|__strcmp_evex|sys_var::do_deprecated_warning|set_var::check|sql_set_variables                                                                                          ## MDEV-44809
