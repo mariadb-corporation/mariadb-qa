@@ -296,6 +296,36 @@ SIGSEGV|_int_free|root_free|free_root|free_tmp_table                            
 ###SIGABRT|__libc_message|malloc_printerr|unlink_chunk|_int_free                                                                                                                  ## MDEV-21799
 
 ##### CURRENT BUGS (Search key: Mac) #####
+0|SIGABRT|Protocol::end_statement|dispatch_command|do_command|do_handle_one_connection                                                                                         ## MDEV-44787
+SIGSEGV|Item_sum_sp::type_handler|Item::result_type|cmp_row_type|cmp_row_type                                                                                                  ## MDEV-44777
+SIGSEGV|cmp_row_type|cmp_row_type|cmp_row_type|cmp_row_type                                                                                                                    ## MDEV-44777
+SIGSEGV|Item::check_cols|cmp_row_type|cmp_row_type|cmp_row_type                                                                                                                ## MDEV-44777
+SIGSEGV|Query_arena::calloc<Item_cache*>|Item_cache_row::allocate|Item_cache_row::setup|Item_cache_row::setup                                                                  ## MDEV-44777
+#SIGSEGV|my_thread_var_dbug|code_state|_db_keyword_|alloc_root                                                                                                                 ## MDEV-44777 (generic frames, not filtered)
+!(starts_null && ends_null && !expression && execute_at_null)|SIGABRT|Event_queue_element::load_from_row|Events::load_events_from_db|Events::init|mysqld_main                  ## MDEV-44773
+!(starts_null && ends_null && !expression && execute_at_null)|SIGABRT|Event_queue_element::load_from_row|Event_timed::load_from_row|copy_event_to_schema_table|Event_db_repository::table_scan_all_for_i_s ## MDEV-44773
+SIGSEGV|copy_event_to_schema_table|Event_db_repository::table_scan_all_for_i_s|Event_db_repository::fill_schema_events|Events::fill_schema_events                              ## MDEV-44773
+!(starts_null && ends_null && !expression && execute_at_null)|SIGABRT|Event_queue_element::load_from_row|Event_timed::load_from_row|copy_event_to_schema_table|Event_db_repository::index_read_for_db_for_i_s ## MDEV-44773
+!(starts_null && ends_null && !expression && execute_at_null)|SIGABRT|Event_queue_element::load_from_row|Event_timed::load_from_row|Event_db_repository::load_named_event|Events::show_create_event ## MDEV-44773
+!(starts_null && ends_null && !expression && execute_at_null)|SIGABRT|Event_queue_element::load_from_row|Event_db_repository::load_named_event|Events::update_event|mysql_execute_command ## MDEV-44773
+SIGFPE|get_next_time|Event_queue_element::compute_next_execution_time|Event_queue::update_event|Events::update_event                                                           ## MDEV-44773
+SIGSEGV|Event_timed::get_create_event|send_show_create_event|Events::show_create_event|mysql_execute_command                                                                   ## MDEV-44773
+SIGFPE|get_next_time|Event_queue_element::compute_next_execution_time|Event_queue::create_event|Events::load_events_from_db                                                    ## MDEV-44773
+old_flags == ((my_flags & 0x10000U) ? 1 : 0)|SIGABRT|__libc_start_call_main|__libc_start_main_impl                                                                             ## MDEV-35696
+m_sp == __null|SIGABRT|Item_func_sp::fix_fields|create_view_field|Field_iterator_view::create_item|find_field_in_view                                                          ## MDEV-44768
+m_sp == __null|SIGABRT|Item_func_sp::fix_fields|create_view_field|find_field_in_view|find_field_in_table_ref                                                                   ## MDEV-44768
+open_cursors_counter() == 0|SIGABRT|Statement_rcontext::reinit|THD::statement_rcontext_reinit|THD::cleanup_after_query|mysql_parse                                             ## MDEV-44767
+open_cursors_counter() == 0|SIGABRT|Statement_rcontext::reinit|THD::statement_rcontext_reinit|THD::cleanup_after_query|Prepared_statement::cleanup_stmt                        ## MDEV-44767
+open_cursors_counter() == 0|SIGABRT|Statement_rcontext::reinit|THD::statement_rcontext_reinit|THD::cleanup_after_query|dispatch_command                                        ## MDEV-44767
+table_name->length <= (64*3)|SIGABRT|get_all_tables|get_schema_tables_result|JOIN::exec_inner|JOIN::exec                                                                       ## MDEV-44766
+strlen(name_arg) <= (64*3)|SIGABRT|MDL_key::mdl_key_init|MDL_request::init_with_source|find_db_tables_and_rm_known_files|mysql_rm_db_internal                                  ## MDEV-44766
+db_name->length <= (64*3)|SIGABRT|fill_schema_schemata|get_schema_tables_result|JOIN::exec_inner|JOIN::exec                                                                    ## MDEV-44766
+sphead->suid() == SP_IS_NOT_SUID|SIGABRT|Event_job_data::execute|Event_worker_thread::run|event_worker_thread|start_thread                                                     ## MDEV-44763
+sphead->suid() == SP_IS_NOT_SUID|SIGABRT|Event_job_data::execute|Event_worker_thread::run|event_worker_thread|asan_thread_start                                                ## MDEV-44763
+SIGSEGV|acl_getroot|Security_context::change_security_context|set_routine_security_ctx|sp_head::execute_procedure                                                              ## MDEV-44763
+SIGSEGV|__strcmp_evex|Security_context::change_security_context|set_routine_security_ctx|sp_head::execute_procedure                                                            ## MDEV-44763
+SIGSEGV|is_stopword|ft_simple_get_word|ft_parse_internal|ft_default_parser_parse                                                                                               ## MDEV-44761
+SIGSEGV|is_stopword|ft_simple_get_word|ft_parse_internal|ft_parse                                                                                                              ## MDEV-44761
 new_state->key_version != ENCRYPTION_KEY_NOT_ENCRYPTED|SIGABRT|ut_dbg_assertion_failed|fil_crypt_get_key_state|fil_crypt_space_needs_rotation|fil_crypt_find_space_to_rotate   ## MDEV-44740
 ((uchar) buff[(share)->keypage_header - 1U - 1U - 2U]) == page->keyinfo->key_nr|SIGABRT|_ma_write_keypage|w_search|w_search|_ma_ck_real_write_btree                            ## MDEV-44738
 ((uchar) buff[(share)->keypage_header - 1U - 1U - 2U]) == page->keyinfo->key_nr|SIGABRT|_ma_write_keypage|d_search|d_search|_ma_ck_real_delete                                 ## MDEV-44738

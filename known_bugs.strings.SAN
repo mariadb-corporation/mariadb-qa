@@ -23,6 +23,17 @@ ASAN|heap-use-after-free|sql/mdl.cc|MDL_context::release_lock|release_gtt_mdl_lo
 #LSAN|memory leak|mysys/my_malloc.c|malloc|my_malloc|get_new_start_alter_info|Query_log_event::handle_split_alter_query_log_event                                               ## MDEV-37770 (needs testcase)
 
 ##### CURRENT BUGS (Search key: Mac) #####
+ASAN|stack-overflow|sql/item_sum.cc|Item_sum_sp::type_handler|Item::result_type|cmp_row_type|cmp_row_type                                                                      ## MDEV-44777
+ASAN|stack-overflow|sql/item.cc|Item::check_cols|cmp_row_type|cmp_row_type|cmp_row_type                                                                                        ## MDEV-44777
+ASAN|stack-overflow|sql/item.h|Item::result_type|cmp_row_type|cmp_row_type|cmp_row_type                                                                                        ## MDEV-44777
+ASAN|stack-overflow|crtstuff.c|HandleDynamicTypeCacheMiss|__ubsan_handle_dynamic_type_cache_miss|Item_sum_sp::type_handler|Item::result_type                                   ## MDEV-44777
+#ASAN|stack-overflow|sql/lex_string.h|__asan_memcpy|Lex_cstring::Lex_cstring|Lex_ident<Compare_ident_ci>::Lex_ident|Lex_ident_ci::Lex_ident_ci                                 ## MDEV-44777 (generic frames, not filtered)
+UBSAN|load of value X, which is not a valid value for type 'interval_type'|sql/event_data_objects.cc|Event_queue_element::compute_next_execution_time|Event_queue::update_event|Events::update_event|mysql_execute_command ## MDEV-44773
+UBSAN|load of value X, which is not a valid value for type 'interval_type'|sql/event_data_objects.cc|Event_queue_element::compute_next_execution_time|Event_queue::create_event|Events::load_events_from_db|Events::init ## MDEV-44773
+UBSAN|load of null pointer of type 'const char'|sql/sql_acl.cc|acl_getroot|Security_context::change_security_context|set_routine_security_ctx|sp_head::execute_procedure       ## MDEV-44763
+ASAN|SEGV|sql/sql_class.cc|strcmp|Security_context::is_priv_user|Security_context::change_security_context|set_routine_security_ctx                                            ## MDEV-44763
+ASAN|SEGV|sql/sql_class.cc|strcmp|Security_context::change_security_context|set_routine_security_ctx|sp_head::execute_procedure                                                ## MDEV-44763
+UBSAN|member access within null pointer of type 'TREE' (aka 'struct st_tree')|storage/myisam/ft_stopwords.c|is_stopword|ft_simple_get_word|ft_parse_internal|ft_parse          ## MDEV-44761
 ASAN|stack-overflow|client/mysqlslap.c|parse_delimiter|get_options|main|__libc_start_call_main                                                                                 ## MDEV-44736
 UBSAN|member access within null pointer of type 'ROLE_GRANT_PAIR'|sql/sql_acl.cc|applicable_roles_insert|traverse_role_graph_impl|traverse_role_graph_down|fill_schema_applicable_roles ## MDEV-44734
 UBSAN|member access within null pointer of type 'const ROLE_GRANT_PAIR'|sql/sql_acl.cc|acl_role_map_get_key|rec_hashnr|my_hash_delete|update_role_mapping                      ## MDEV-44734
